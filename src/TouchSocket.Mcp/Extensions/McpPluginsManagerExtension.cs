@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Mcp;
 using TouchSocket.Rpc;
 
@@ -31,7 +32,7 @@ public static class McpPluginsManagerExtension
         var option = new McpHttpPluginOptions();
         options.Invoke(option);
 
-        var plugin = new McpHttpPlugin(pluginManager.Resolver.Resolve<IRpcServerProvider>(), option);
+        var plugin = new McpHttpPlugin(pluginManager.ServiceProvider.GetService<IRpcServerProvider>(), option);
         pluginManager.Add(plugin);
         return plugin;
     }

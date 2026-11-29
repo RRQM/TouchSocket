@@ -101,12 +101,17 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     public DateTimeOffset LastActiveTime { get; protected set; }
 
     /// <inheritdoc/>
-    public ILog Logger { get; set; }
+    public ILogger Logger { get; set; }
 
     /// <summary>
     /// 获取Dmtp关闭时的消息。仅在收到远程关闭报文时有效。
     /// </summary>
     public string ClosedMessage => this.m_closedMessage;
+
+    /// <summary>
+    /// 获取主动握手时服务端返回的元数据。连接进入在线状态后即可读取。
+    /// </summary>
+    public Metadata HandshakeResponseMetadata { get; private set; }
 
     /// <inheritdoc/>
     public virtual bool Online => this.m_online;
@@ -201,6 +206,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                                 throw new OperationCanceledException(this.ClosedToken);
                             }
                             this.m_id = response.Id;
+                            this.HandshakeResponseMetadata = response.Metadata;
                             this.m_online = true;
                             this.m_connecting = false;
                         }
@@ -232,6 +238,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
             this.m_connecting = true;
             this.m_finalized = false;
             this.m_closedMessage = null;
+            this.HandshakeResponseMetadata = null;
             this.m_closeCompletion = null;
             this.m_closeState = 0;
             this.m_handshakeFinished.Reset();
@@ -302,7 +309,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                 }
                 catch (Exception exception)
                 {
-                    this.Logger?.Debug(this, exception);
+                    this.Logger?.LogDebug(exception, exception.Message);
                 }
             }
             else
@@ -336,8 +343,6 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
         await this.FinalizeAsync(message).ConfigureDefaultAwait();
         return Result.Success;
     }
-
-
 
     /// <summary>
     /// 握手连接完成
@@ -488,7 +493,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
         if (this.IsReliable && (!this.Online || Volatile.Read(ref this.m_closeState) != 0)
             && message.ProtocolFlags is not P0_Close and not P1_Handshake_Request and not P2_Handshake_Response and not P10_CloseAcknowledge)
         {
-            throw new InvalidOperationException("Dmtp握手尚未完成或连接正在关闭。");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.DmtpHandshakeNotCompleted);
         }
         this.LastActiveTime = DateTimeOffset.UtcNow;
         using var readerOwner = new BytesReader(message.Memory);
@@ -507,7 +512,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Debug(this, ex);
+                        this.Logger?.LogDebug(ex, ex.Message);
                     }
                     finally
                     {
@@ -520,7 +525,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                 {
                     if (this.Online || this.m_connecting || this.m_finalized)
                     {
-                        throw new InvalidOperationException("当前连接不允许重复握手。");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.DmtpHandshakeAlreadyPerformed);
                     }
                     this.BeginConnection();
                     try
@@ -545,11 +550,11 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                             waitVerify.Id = this.m_id;
                             waitVerify.Status = 1;
                             waitVerify.Metadata = args.Metadata;
-                            waitVerify.Message = args.Message ?? TouchSocketCoreResource.OperationSuccessful;
+                            waitVerify.Message = args.Message ?? TouchSocket.Core.Strings.OperationSuccessful;
                             await this.SendJsonObjectAsync(P2_Handshake_Response, waitVerify).ConfigureDefaultAwait();
                             this.m_online = true;
                             Volatile.Write(ref this.m_closeState, 0);
-                            args.Message ??= TouchSocketCoreResource.OperationSuccessful;
+                            args.Message ??= TouchSocket.Core.Strings.OperationSuccessful;
                             this.m_connecting = false;
                             _ = EasyTask.SafeRun(this.PrivateOnConnected, args);
                         }
@@ -557,14 +562,14 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                         {
                             waitVerify.Status = 2;
                             waitVerify.Metadata = args.Metadata;
-                            waitVerify.Message = TouchSocketDmtpResource.RemoteRefuse.Format(args.Message);
+                            waitVerify.Message = TouchSocket.Core.Strings.FormatDmtpRemoteRefused(args.Message);
                             await this.SendJsonObjectAsync(P2_Handshake_Response, waitVerify).ConfigureDefaultAwait();
                             await this.OnTransportClosing(args.Message, false, CancellationToken.None).ConfigureDefaultAwait();
                         }
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                         await this.OnTransportClosing(ex.Message, false, CancellationToken.None).ConfigureDefaultAwait();
                     }
                     return true;
@@ -581,7 +586,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                     }
 
                     return true;
@@ -606,7 +611,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                     }
                     return true;
                 }
@@ -618,7 +623,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                     }
                     return true;
                 }
@@ -656,7 +661,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                     }
                     return true;
                 }
@@ -680,7 +685,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                     }
                     return true;
                 }
@@ -741,7 +746,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                     }
                     return true;
                 }
@@ -768,7 +773,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                     }
                     return true;
                 }
@@ -803,7 +808,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                     }
                     finally
                     {
@@ -820,7 +825,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     }
                     catch (Exception ex)
                     {
-                        this.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                        this.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
                     }
                     return true;
                 }
@@ -936,7 +941,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     {
         if (!this.Online)
         {
-            return Result.FromFail(TouchSocketResource.ClientNotConnected);
+            return Result.FromFail(TouchSocket.Core.Strings.ClientNotConnected);
         }
         var waitPing = new WaitPing
         {
@@ -1239,7 +1244,6 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
         }
     }
 
-  
     /// <inheritdoc/>
     public async Task SendAsync<TPackage>(ushort protocol, TPackage package, CancellationToken cancellationToken = default)
         where TPackage : IPackage
@@ -1287,7 +1291,6 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
         }
     }
 
-    
     /// <inheritdoc/>
     public async Task SendAsync(ushort protocol, string value, CancellationToken cancellationToken = default)
     {
@@ -1344,7 +1347,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     {
         if (string.IsNullOrEmpty(targetId))
         {
-            throw new ArgumentException($"“{nameof(targetId)}”不能为 null 或空。", nameof(targetId));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(targetId)), nameof(targetId));
         }
         if (this.AllowRoute && await this.TryFindDmtpActor(targetId).ConfigureDefaultAwait() is DmtpActor actor)
         {
@@ -1361,7 +1364,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     {
         if (string.IsNullOrEmpty(targetId))
         {
-            throw new ArgumentException($"“{nameof(targetId)}”不能为 null 或空。", nameof(targetId));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(targetId)), nameof(targetId));
         }
 
         if (this.AllowRoute && await this.TryFindDmtpActor(targetId).ConfigureDefaultAwait() is DmtpActor actor)
@@ -1413,7 +1416,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     {
         if (!this.IsReliable)
         {
-            throw new NotSupportedException("Channel不支持在不可靠协议使用。");
+            throw new NotSupportedException(TouchSocket.Core.Strings.ChannelUnsupportedOnUnreliableProtocol);
         }
     }
 

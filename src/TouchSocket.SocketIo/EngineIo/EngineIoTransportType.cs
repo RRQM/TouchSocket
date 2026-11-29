@@ -12,8 +12,17 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Engine.IO 传输方式。
+/// </summary>
 public enum EngineIoTransportType
 {
+    /// <summary>
+    /// HTTP 长轮询。
+    /// </summary>
     Polling,
+    /// <summary>
+    /// WebSocket 传输。
+    /// </summary>
     WebSocket,
 }

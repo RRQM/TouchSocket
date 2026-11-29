@@ -10,8 +10,6 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
-#nullable enable
-
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
@@ -132,7 +130,7 @@ public sealed class KcpCore : IDisposable
     /// <summary>
     /// KCP数据输出回调，将编码后的数据发往网络层。
     /// </summary>
-    public KcpOutputHandler? Output;
+    public KcpOutputHandler Output;
 
     /// <summary>
     /// 初始化KCP核心，指定会话标识符。

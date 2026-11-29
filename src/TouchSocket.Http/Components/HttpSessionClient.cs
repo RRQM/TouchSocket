@@ -49,7 +49,7 @@ public abstract partial class HttpSessionClient : TcpSessionClientBase, IHttpSes
     protected virtual async Task OnReceivedHttpRequest(HttpContext httpContext)
     {
         this.m_httpContextEventArgs.Reset(this.m_httpContext);
-        await this.PluginManager.RaiseIHttpPluginAsync(this.Resolver, this, this.m_httpContextEventArgs).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this, this.m_httpContextEventArgs).ConfigureDefaultAwait();
     }
 
     /// <inheritdoc/>
@@ -176,7 +176,7 @@ public abstract partial class HttpSessionClient : TcpSessionClientBase, IHttpSes
             }
             catch (Exception ex)
             {
-                this.Logger?.Exception(this, ex);
+                this.Logger?.LogError(ex, ex.Message);
             }
             finally
             {

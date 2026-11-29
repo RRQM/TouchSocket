@@ -12,8 +12,14 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Engine.IO 消息及其负载。
+/// </summary>
 public struct EngineIoMessage
 {
+    /// <summary>
+    /// 使用消息类型、文本标识和负载初始化消息，并复制负载。
+    /// </summary>
     public EngineIoMessage(EngineIoMessageType messageType, bool isText, ReadOnlyMemory<byte> rawData)
     {
         this.MessageType = messageType;
@@ -21,14 +27,26 @@ public struct EngineIoMessage
         this.RawData = rawData.ToArray();
     }
 
+    /// <summary>
+    /// 消息负载是否为文本。
+    /// </summary>
     public bool IsText { get; }
 
+    /// <summary>
+    /// Engine.IO 消息类型。
+    /// </summary>
     public EngineIoMessageType MessageType { get; }
 
+    /// <summary>
+    /// 消息负载，不包含 Engine.IO 类型前缀。
+    /// </summary>
     public ReadOnlyMemory<byte> RawData { get; }
 
     #region Create
 
+    /// <summary>
+    /// 创建包含会话标识、心跳参数和可用升级方式的握手消息。
+    /// </summary>
     public static EngineIoMessage CreateOpenMessage(string sid, int pingInterval, int pingTimeout, int maxPayload, params string[] upgrades)
     {
         var stringBuilder = new StringBuilder();
@@ -55,6 +73,9 @@ public struct EngineIoMessage
         return new EngineIoMessage(EngineIoMessageType.Open,true, stringBuilder.ToString().ToUtf8Bytes());
     }
 
+    /// <summary>
+    /// 创建包含会话标识、心跳参数和可用升级方式的握手消息。
+    /// </summary>
     public static EngineIoMessage CreateOpenMessage(string sid, int pingInterval, int pingTimeout, int maxPayload, bool upgrade)
     {
         return CreateOpenMessage(sid, pingInterval, pingTimeout, maxPayload, upgrade ? "websocket" : default);

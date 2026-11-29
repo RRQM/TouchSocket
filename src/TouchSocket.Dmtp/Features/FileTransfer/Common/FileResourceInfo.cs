@@ -30,7 +30,7 @@ public class FileResourceInfo : PackageBase
         // 检查文件是否存在，如果不存在则抛出FileNotFoundException异常
         if (!File.Exists(fileInfo.FullName))
         {
-            throw new FileNotFoundException("文件不存在", fileInfo.FullName);
+            throw new FileNotFoundException(TouchSocket.Core.Strings.FileNotFound, fileInfo.FullName);
         }
 
         // 使用FileInfo对象创建RemoteFileInfo对象，并用其初始化FileResourceInfo对象

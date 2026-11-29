@@ -193,7 +193,7 @@ public sealed class WSDataFrame : IRequestInfo, IBytesBuilder, IBigUnfixedHeader
     {
         if (mask.Length != 4)
         {
-            throw new OverlengthException("Mask只能为四位。");
+            throw new OverlengthException(TouchSocket.Core.Strings.WebSocketMaskMustBeFourBytes);
         }
         this.MaskingKey = mask;
         this.Mask = true;
@@ -207,7 +207,7 @@ public sealed class WSDataFrame : IRequestInfo, IBytesBuilder, IBigUnfixedHeader
         var masks = Encoding.ASCII.GetBytes(mask);
         if (masks.Length != 4)
         {
-            throw new OverlengthException("Mask只能为ASCII，且只能为四位。");
+            throw new OverlengthException(TouchSocket.Core.Strings.WebSocketMaskMustBeAsciiFourBytes);
         }
         this.MaskingKey = masks;
         this.Mask = true;

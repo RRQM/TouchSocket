@@ -128,6 +128,7 @@ public class FileResourceController : DisposableObject, IFileResourceController
         using (var stream = FilePool.GetStream(path))
         {
             stream.Write(new ReadOnlySpan<byte>(buffer, offset, length));
+            stream.SetLength(length);
         }
     }
 

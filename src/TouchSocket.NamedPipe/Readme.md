@@ -14,12 +14,11 @@ TouchSocket.NamedPipe 是一个基于命名管道的组件库。它模仿 Tcp �
 ## 支持的目标框架
 
 - net481
-- net462
 - net472
 - netstandard2.0
 - netstandard2.1
-- net6.0
 - net10.0
+- net11.0
 - net8.0
 
 ## 贡献与反馈

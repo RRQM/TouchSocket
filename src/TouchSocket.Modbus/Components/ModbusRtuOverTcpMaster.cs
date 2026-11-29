@@ -40,17 +40,17 @@ public class ModbusRtuOverTcpMaster : TcpClientBase, IModbusRtuOverTcpMaster
         try
         {
             var modbusRequest = new ModbusRtuRequest(request, this.FunctionHandlerRegistry);
-
+            var waiter = new TaskCompletionSource<ModbusRtuResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+            this.m_waitDataAsync = waiter;
             await this.ProtectedSendAsync(modbusRequest, cancellationToken).ConfigureDefaultAwait();
-
-            this.m_waitDataAsync = new TaskCompletionSource<ModbusRtuResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var response = await this.m_waitDataAsync.Task.WithCancellation(cancellationToken).ConfigureDefaultAwait();
+            var response = await waiter.Task.WithCancellation(cancellationToken).ConfigureDefaultAwait();
             response.Request = request;
             TouchSocketModbusThrowHelper.ThrowIfNotSuccess(response.ErrorCode);
             return response;
         }
         finally
         {
+            this.m_waitDataAsync = null;
             this.m_semaphoreSlimForRequest.Release();
         }
     }
@@ -74,7 +74,7 @@ public class ModbusRtuOverTcpMaster : TcpClientBase, IModbusRtuOverTcpMaster
     {
         if (e.RequestInfo is ModbusRtuResponse response)
         {
-            this.m_waitDataAsync.TrySetResult(response);
+            this.m_waitDataAsync?.TrySetResult(response);
         }
 
         return EasyTask.CompletedTask;

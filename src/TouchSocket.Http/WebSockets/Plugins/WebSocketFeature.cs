@@ -63,7 +63,7 @@ public sealed class WebSocketFeature : PluginBase, IHttpPlugin
 
                 if (!result.IsSuccess)
                 {
-                    client.Logger?.Debug(this, result.Message);
+                    client.Logger?.LogDebug(result.Message);
                     return;
                 }
 

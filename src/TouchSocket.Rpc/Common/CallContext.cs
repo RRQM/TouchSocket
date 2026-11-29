@@ -22,12 +22,12 @@ public abstract class CallContext : DependencyObject, ICallContext
     /// </summary>
     /// <param name="caller">调用者对象，表示触发RPC方法的实例。</param>
     /// <param name="rpcMethod">RpcMethod对象，表示将要调用的RPC方法。</param>
-    /// <param name="resolver">IResolver接口的实现，用于解析依赖注入。</param>
-    protected CallContext(object caller, RpcMethod rpcMethod, IResolver resolver)
+    /// <param name="resolver">IServiceProvider接口的实现，用于解析依赖注入。</param>
+    protected CallContext(object caller, RpcMethod rpcMethod, IServiceProvider resolver)
     {
         this.Caller = caller;
         this.RpcMethod = rpcMethod;
-        this.Resolver = resolver;
+        this.ServiceProvider = resolver;
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ public abstract class CallContext : DependencyObject, ICallContext
     public object[] Parameters { get; protected set; }
 
     /// <inheritdoc/>
-    public IResolver Resolver { get; protected set; }
+    public IServiceProvider ServiceProvider { get; protected set; }
 
     /// <inheritdoc/>
     public RpcMethod RpcMethod { get; protected set; }

@@ -19,13 +19,12 @@ DMTP（Duplex Message Transport Protocol 双工消息传输协议）是一个简
 - 客户端与会话端统一提供 `OnDmtpConnecting`、`OnDmtpConnected`、`OnDmtpCreatedChannel` 和 `OnDmtpRouting` 重写入口；原有重写入口保留兼容。
 
 ## 支持的目标框架
-- net462
 - net472
 - net481
 - netstandard2.0
 - netstandard2.1
-- net6.0
 - net10.0
+- net11.0
 - net8.0
 
 ## 使用方法

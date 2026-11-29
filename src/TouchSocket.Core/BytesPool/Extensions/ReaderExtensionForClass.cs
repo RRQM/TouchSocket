@@ -133,7 +133,7 @@ public static partial class ReaderExtension
         where TReader : class, IBytesReader
     {
         var status = ReadValue<TReader, byte>(reader);
-        return status == 0 || (status == 1 ? false : throw new Exception("标识既非Null，也非NotNull，可能是流位置发生了错误。"));
+        return status == 0 || (status == 1 ? false : throw new Exception(Strings.MarkerIsInvalid));
     }
 
     /// <summary>

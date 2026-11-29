@@ -10,8 +10,6 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
-using TouchSocket.Resources;
-
 namespace TouchSocket.Sockets;
 
 /// <summary>
@@ -79,7 +77,7 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
 
         if (this.m_options.LogReconnection)
         {
-            client.Logger?.Debug(this, TouchSocketResource.PollingBegin.Format(this.PollingInterval));
+            client.Logger?.LogDebug(TouchSocket.Core.Strings.FormatPollingReconnectionStarted(this.PollingInterval));
         }
 
         try
@@ -92,7 +90,7 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
                 {
                     if (this.m_options.LogReconnection)
                     {
-                        client.Logger?.Debug(this, TouchSocketResource.PauseReconnection);
+                        client.Logger?.LogDebug(TouchSocket.Core.Strings.ReconnectionPaused);
                     }
                     continue;
                 }
@@ -122,7 +120,7 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
                 {
                     if (this.m_options.LogReconnection)
                     {
-                        client.Logger?.Exception(this, ex);
+                        client.Logger?.LogError(ex, ex.Message);
                     }
                 }
             }
@@ -135,14 +133,14 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
         {
             if (this.m_options.LogReconnection)
             {
-                client.Logger?.Exception(this, ex);
+                client.Logger?.LogError(ex, ex.Message);
             }
         }
         finally
         {
             if (this.m_options.LogReconnection)
             {
-                client.Logger?.Debug(this, TouchSocketResource.PollingEnd);
+                client.Logger?.LogDebug(TouchSocket.Core.Strings.PollingReconnectionEnded);
             }
         }
     }
@@ -162,7 +160,7 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
             {
                 if (this.m_options.LogReconnection)
                 {
-                    client.Logger?.Debug(this, TouchSocketResource.PauseReconnection);
+                    client.Logger?.LogDebug(TouchSocket.Core.Strings.ReconnectionPaused);
                 }
                 await Task.Delay(this.m_options.BaseInterval, CancellationToken.None).ConfigureDefaultAwait();
                 continue;
@@ -184,11 +182,11 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
                     ReconnectionLogType.Success,
                     attempts,
                     this.m_options.MaxRetryCount,
-                    $"重连成功，尝试次数: {attempts}").ConfigureDefaultAwait();
+                    TouchSocket.Core.Strings.ReconnectSucceeded(attempts)).ConfigureDefaultAwait();
 
                 if (this.m_options.LogReconnection)
                 {
-                    client.Logger?.Info(this, $"重连成功，尝试次数: {attempts}");
+                    client.Logger?.LogInformation(TouchSocket.Core.Strings.ReconnectSucceeded(attempts));
                 }
                 return;
             }
@@ -199,12 +197,12 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
                     ReconnectionLogType.Failed,
                     attempts,
                     this.m_options.MaxRetryCount,
-                    $"重连失败，尝试次数: {attempts}，错误: {ex.Message}",
+                    TouchSocket.Core.Strings.ReconnectFailed(attempts, ex.Message),
                     ex).ConfigureDefaultAwait();
 
                 if (this.m_options.LogReconnection)
                 {
-                    client.Logger?.Warning(this, $"重连失败，尝试次数: {attempts}，错误: {ex.Message}");
+                    client.Logger?.LogWarning(TouchSocket.Core.Strings.ReconnectFailed(attempts, ex.Message));
                 }
 
                 if (this.m_options.MaxRetryCount > 0 && attempts >= this.m_options.MaxRetryCount)
@@ -215,10 +213,10 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
                         ReconnectionLogType.GiveUp,
                         attempts,
                         this.m_options.MaxRetryCount,
-                        $"达到最大重连次数 {this.m_options.MaxRetryCount}，放弃重连").ConfigureDefaultAwait();
+                        TouchSocket.Core.Strings.ReconnectLimitReached(this.m_options.MaxRetryCount)).ConfigureDefaultAwait();
                     if (this.m_options.LogReconnection)
                     {
-                        client.Logger?.Error(this, $"达到最大重连次数 {this.m_options.MaxRetryCount}，放弃重连");
+                        client.Logger?.LogError(TouchSocket.Core.Strings.ReconnectLimitReached(this.m_options.MaxRetryCount));
                     }
                     return;
                 }
@@ -235,7 +233,7 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
         int attempts,
         int maxRetryCount,
         string message,
-        Exception? exception = null)
+        Exception exception = null)
     {
         var onLog = this.m_options.OnLog;
         if (onLog is null)

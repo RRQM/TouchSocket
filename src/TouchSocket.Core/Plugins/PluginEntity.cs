@@ -54,7 +54,7 @@ internal sealed class PluginEntity
     public bool FromIoc => this.m_fromIoc;
     public Delegate SourceDelegate => this.m_sourceDelegate;
 
-    public async Task Run(IResolver resolver, object sender, PluginEventArgs e)
+    public async Task Run(IServiceProvider resolver, object sender, PluginEventArgs e)
     {
         if (this.m_isDelegate)
         {
@@ -62,7 +62,7 @@ internal sealed class PluginEntity
         }
         else if (this.m_fromIoc)
         {
-            var plugin = (IPlugin)resolver.Resolve(this.m_pluginType) ?? throw new Exception(Resources.TouchSocketCoreResource.PluginIsNull.Format(this.m_pluginType));
+            var plugin = (IPlugin)resolver.GetService(this.m_pluginType) ?? throw new Exception(Strings.FormatPluginIsNull(this.m_pluginType));
 
             plugin.Loaded(this.m_pluginManager);
             await this.m_method.InvokeAsync(plugin, sender, e).ConfigureDefaultAwait();

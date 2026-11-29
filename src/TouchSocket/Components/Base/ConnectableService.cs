@@ -56,7 +56,6 @@ public abstract class ConnectableService : ServiceBase, IConnectableService
     /// <inheritdoc cref="IConnectableService.GetClients"/>
     protected abstract IEnumerable<IClient> GetClients();
 
-
     /// <summary>
     /// 尝试获取下一个新的标识符。
     /// </summary>
@@ -71,7 +70,7 @@ public abstract class ConnectableService : ServiceBase, IConnectableService
         catch (Exception ex)
         {
             // 如果调用过程中发生异常，记录异常信息。
-            this.Logger?.Exception(this, ex);
+            this.Logger?.LogError(ex, ex.Message);
         }
         // 如果调用内部方法失败，则使用此方法作为回退，返回一个默认的新标识符。
         return this.GetDefaultNewId(client);

@@ -10,16 +10,17 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
 namespace TouchSocket.Rpc;
 
 internal sealed class InternalRpcServerProvider : IRpcServerProvider
 {
-    private readonly ILog m_logger;
+    private readonly ILogger m_logger;
     private readonly RpcStore m_rpcStore;
 
-    public InternalRpcServerProvider(ILog logger, RpcStore rpcStore)
+    public InternalRpcServerProvider(ILogger logger, RpcStore rpcStore)
     {
         this.m_logger = logger;
         this.m_rpcStore = rpcStore;
@@ -27,7 +28,7 @@ internal sealed class InternalRpcServerProvider : IRpcServerProvider
 
     public async Task<InvokeResult> ExecuteAsync(ICallContext callContext, InvokeResult invokeResult)
     {
-        var rpcCallContextAccessor = callContext.Resolver.Resolve<IRpcCallContextAccessor>();
+        var rpcCallContextAccessor = callContext.ServiceProvider.GetService<IRpcCallContextAccessor>();
         if (rpcCallContextAccessor is not null)
         {
             rpcCallContextAccessor.CallContext = callContext;
@@ -39,7 +40,7 @@ internal sealed class InternalRpcServerProvider : IRpcServerProvider
             return new InvokeResult(InvokeStatus.UnFound);
         }
 
-        var filters = method.GetFilters(this.m_rpcStore.Filters, callContext.Resolver);
+        var filters = method.GetFilters(this.m_rpcStore.Filters, callContext.ServiceProvider);
         try
         {
             for (var i = 0; i < filters.Count; i++)
@@ -67,7 +68,7 @@ internal sealed class InternalRpcServerProvider : IRpcServerProvider
         catch (TargetInvocationException ex)
         {
             invokeResult.Status = InvokeStatus.InvocationException;
-            invokeResult.Message = ex.InnerException != null ? "函数内部发生异常，信息：" + ex.InnerException.Message : "函数内部发生异常，信息：未知";
+            invokeResult.Message = ex.InnerException != null ? TouchSocket.Core.Strings.FunctionExceptionMessage(ex.InnerException.Message) : TouchSocket.Core.Strings.FunctionThrewUnknownException;
             invokeResult.Exception = ex.InnerException;
         }
         catch (Exception ex)
@@ -100,7 +101,7 @@ internal sealed class InternalRpcServerProvider : IRpcServerProvider
     {
         try
         {
-            var rpcServer = callContext.Resolver.Resolve(callContext.RpcMethod.ServerFromType);
+            var rpcServer = callContext.ServiceProvider.GetService(callContext.RpcMethod.ServerFromType);
             if (rpcServer is ITransientRpcServer transientRpcServer)
             {
                 transientRpcServer.CallContext = callContext;
@@ -113,7 +114,7 @@ internal sealed class InternalRpcServerProvider : IRpcServerProvider
         }
         catch (Exception ex)
         {
-            this.m_logger?.Exception(this, ex);
+            this.m_logger?.LogError(ex, ex.Message);
             throw;
         }
     }

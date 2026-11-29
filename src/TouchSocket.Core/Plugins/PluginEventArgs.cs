@@ -32,7 +32,7 @@ public class PluginEventArgs : TouchSocketEventArgs
     private object m_sender;
 
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private IResolver m_resolver;
+    private IServiceProvider m_resolver;
 
     /// <summary>
     /// 由使用者自定义的状态对象。
@@ -74,7 +74,7 @@ public class PluginEventArgs : TouchSocketEventArgs
         }
     }
 
-    internal void LoadModel(List<PluginEntity> pluginEntities, object sender, IResolver resolver)
+    internal void LoadModel(List<PluginEntity> pluginEntities, object sender, IServiceProvider resolver)
     {
         this.m_resolver = resolver;
         this.m_sender = sender;

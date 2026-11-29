@@ -12,13 +12,37 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Socket.IO 数据包类型。
+/// </summary>
 public enum SocketIoMessageType
 {
+    /// <summary>
+    /// 连接命名空间。
+    /// </summary>
     Connected = 0,
+    /// <summary>
+    /// 断开命名空间。
+    /// </summary>
     Disconnected,
+    /// <summary>
+    /// 普通事件。
+    /// </summary>
     Event,
+    /// <summary>
+    /// 普通确认响应。
+    /// </summary>
     Ack,
+    /// <summary>
+    /// 连接错误。
+    /// </summary>
     Error,
+    /// <summary>
+    /// 包含二进制附件的事件。
+    /// </summary>
     Binary,
+    /// <summary>
+    /// 包含二进制附件的确认响应。
+    /// </summary>
     BinaryAck,
 }

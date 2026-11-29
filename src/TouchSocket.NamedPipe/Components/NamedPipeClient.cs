@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -57,7 +57,7 @@ public class NamedPipeClient : NamedPipeClientBase, INamedPipeClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Log(LogLevel.Error, this, $"在事件{nameof(this.Closed)}中发生错误。", ex);
+            this.Logger?.Log(LogLevel.Error, ex, TouchSocket.Core.Strings.EventHandlerError(nameof(this.Closed)));
         }
     }
 
@@ -96,7 +96,7 @@ public class NamedPipeClient : NamedPipeClientBase, INamedPipeClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Log(LogLevel.Error, this, $"在事件{nameof(this.Connected)}中发生错误。", ex);
+            this.Logger?.Log(LogLevel.Error, ex, TouchSocket.Core.Strings.EventHandlerError(nameof(this.Connected)));
         }
     }
 
@@ -120,7 +120,7 @@ public class NamedPipeClient : NamedPipeClientBase, INamedPipeClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Log(LogLevel.Error, this, $"在事件{nameof(this.OnNamedPipeConnecting)}中发生错误。", ex);
+            this.Logger?.Log(LogLevel.Error, ex, TouchSocket.Core.Strings.EventHandlerError(nameof(this.OnNamedPipeConnecting)));
         }
     }
 
@@ -153,7 +153,6 @@ public class NamedPipeClient : NamedPipeClientBase, INamedPipeClient
     }
 
     #endregion Connect
-
 
     #region 异步发送
 

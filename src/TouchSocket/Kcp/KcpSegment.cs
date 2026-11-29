@@ -10,8 +10,6 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
-#nullable enable
-
 using System.Buffers;
 using System.Collections.Concurrent;
 
@@ -27,8 +25,8 @@ namespace TouchSocket.Sockets;
 internal sealed class KcpSegment
 {
     // 侵入式双向链表指针
-    internal KcpSegment? Next;
-    internal KcpSegment? Prev;
+    internal KcpSegment Next;
+    internal KcpSegment Prev;
 
     // 协议头字段
     internal uint Conv;
@@ -47,7 +45,7 @@ internal sealed class KcpSegment
     internal uint Xmit;
 
     // 负载缓冲区（从 ArrayPool<byte>.Shared 租用）
-    internal byte[]? Data;
+    internal byte[] Data;
     internal int DataCapacity;
 
     private static readonly ConcurrentStack<KcpSegment> s_pool = new ConcurrentStack<KcpSegment>();

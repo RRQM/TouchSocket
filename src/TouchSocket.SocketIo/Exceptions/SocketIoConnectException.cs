@@ -17,10 +17,16 @@ namespace TouchSocket.SocketIo;
 /// </summary>
 public class SocketIoConnectException : Exception
 {
+    /// <summary>
+    /// 初始化 Socket.IO 连接异常。
+    /// </summary>
     public SocketIoConnectException()
     {
     }
 
+    /// <summary>
+    /// 初始化 Socket.IO 连接异常。
+    /// </summary>
     public SocketIoConnectException(string message) : base(message)
     {
     }

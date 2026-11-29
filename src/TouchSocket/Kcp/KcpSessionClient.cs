@@ -10,8 +10,6 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
-#nullable enable
-
 using System;
 using System.Buffers;
 using System.Net;
@@ -33,14 +31,14 @@ public sealed class KcpSessionClient : IDisposable
 {
     private readonly KcpService m_service;
     private readonly KcpCore m_kcp;
-    private CancellationTokenSource? m_cts;
+    private CancellationTokenSource m_cts;
 
-    internal KcpSessionClient(KcpService service, uint conv, EndPoint remoteEndPoint, IResolver resolver)
+    internal KcpSessionClient(KcpService service, uint conv, EndPoint remoteEndPoint, IServiceProvider resolver)
     {
         this.m_service = service;
         this.Conv = conv;
         this.RemoteEndPoint = remoteEndPoint;
-        this.Resolver = resolver;
+        this.ServiceProvider = resolver;
 
         this.m_kcp = new KcpCore(conv);
         this.m_kcp.Output = this.KcpOutput;
@@ -61,7 +59,7 @@ public sealed class KcpSessionClient : IDisposable
     /// <summary>
     /// 依赖注入解析器（来自所属服务）。
     /// </summary>
-    public IResolver Resolver { get; }
+    public IServiceProvider ServiceProvider { get; }
 
     /// <summary>
     /// 底层 <see cref="KcpCore"/> 实例，可用于调整KCP参数。

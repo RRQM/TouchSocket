@@ -44,12 +44,9 @@ internal sealed class DmtpRedisActor : DisposableObject, IDmtpRedisActor
     {
         var cache = new CacheEntry<string, ReadOnlyMemory<byte>>(key)
         {
-            Duration = TimeSpan.FromSeconds(duration)
+            Duration = TimeSpan.FromSeconds(duration),
+            Value = value is ReadOnlyMemory<byte> bytes ? bytes : this.Converter.Serialize(null, value)
         };
-        if (value is not ReadOnlyMemory<byte>)
-        {
-            cache.Value = this.Converter.Serialize(null, value);
-        }
         return await this.AddCacheAsync(cache, cancellationToken).ConfigureDefaultAwait();
     }
 
@@ -108,7 +105,7 @@ internal sealed class DmtpRedisActor : DisposableObject, IDmtpRedisActor
     {
         if (string.IsNullOrEmpty(key))
         {
-            throw new ArgumentException($"“{nameof(key)}”不能为 null 或空。", nameof(key));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(key)), nameof(key));
         }
 
         var package = new RedisRequestWaitPackage
@@ -174,7 +171,7 @@ internal sealed class DmtpRedisActor : DisposableObject, IDmtpRedisActor
     {
         if (string.IsNullOrEmpty(key))
         {
-            throw new ArgumentException($"“{nameof(key)}”不能为 null 或空。", nameof(key));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(key)), nameof(key));
         }
 
         var package = new RedisRequestWaitPackage()
@@ -315,7 +312,7 @@ internal sealed class DmtpRedisActor : DisposableObject, IDmtpRedisActor
     {
         if (string.IsNullOrEmpty(key))
         {
-            throw new ArgumentException($"“{nameof(key)}”不能为 null 或空。", nameof(key));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(key)), nameof(key));
         }
 
         var package = new RedisRequestWaitPackage
@@ -341,12 +338,12 @@ internal sealed class DmtpRedisActor : DisposableObject, IDmtpRedisActor
                             ? true
                             : waitData.CompletedData.Status == byte.MaxValue ? false : throw new Exception(waitData.CompletedData.Message);
                     }
-                case WaitDataStatus.Overtime: throw new TimeoutException(Resources.TouchSocketDmtpStatus.Overtime.GetDescription());
+                case WaitDataStatus.Overtime: throw new TimeoutException(TouchSocket.Core.Strings.OperationOvertime);
                 case WaitDataStatus.Canceled: return false;
                 case WaitDataStatus.Default:
                 case WaitDataStatus.Disposed:
                 default:
-                    throw new TimeoutException(Resources.TouchSocketDmtpStatus.UnknownError.GetDescription());
+                    throw new TimeoutException(TouchSocket.Core.Strings.DmtpStatusUnknownError);
             }
         }
         finally
@@ -371,7 +368,7 @@ internal sealed class DmtpRedisActor : DisposableObject, IDmtpRedisActor
     {
         if (string.IsNullOrEmpty(cache.Key))
         {
-            throw new ArgumentException($"“{nameof(cache.Key)}”不能为 null 或空。", nameof(cache.Key));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(cache.Key)), nameof(cache.Key));
         }
 
         if (cache is null)
@@ -402,7 +399,7 @@ internal sealed class DmtpRedisActor : DisposableObject, IDmtpRedisActor
                     {
                         return waitData.CompletedData.Status == 1 || (waitData.CompletedData.Status == byte.MaxValue ? false : throw new Exception(waitData.CompletedData.Message));
                     }
-                case WaitDataStatus.Overtime: throw new TimeoutException(Resources.TouchSocketDmtpStatus.Overtime.GetDescription());
+                case WaitDataStatus.Overtime: throw new TimeoutException(TouchSocket.Core.Strings.OperationOvertime);
                 case WaitDataStatus.Canceled: return false;
                 case WaitDataStatus.Default:
                 case WaitDataStatus.Disposed:

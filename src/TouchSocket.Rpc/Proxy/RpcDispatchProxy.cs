@@ -103,7 +103,7 @@ public abstract class RpcDispatchProxy<TClient, TAttribute> : DispatchProxy wher
     [UnconditionalSuppressMessage("Trimming", "IL3050:使用动态代码可能与修剪不兼容")]
     private ProxyModel AddMethod(MethodInfo info)
     {
-        var attribute = info.GetCustomAttribute<TAttribute>(true) ?? throw new Exception($"在方法{info.Name}中没有找到{typeof(TAttribute)}的特性。");
+            var attribute = info.GetCustomAttribute<TAttribute>(true) ?? throw new Exception(TouchSocket.Core.Strings.RpcAttributeIsNotFound(info.Name, typeof(TAttribute)));
         var rpcMethod = new RpcMethod(info);
         var invokeKey = attribute.GetInvokeKey(rpcMethod);
         var invokeOption = false;

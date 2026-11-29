@@ -187,7 +187,7 @@ public static partial class WriterExtension
         }
         else
         {
-            ThrowHelper.ThrowNotSupportedException($"Unsupported enum underlying type: {underlyingType}");
+            ThrowHelper.ThrowNotSupportedException(Strings.FormatUnsupportedEnumUnderlyingType(underlyingType));
         }
     }
 

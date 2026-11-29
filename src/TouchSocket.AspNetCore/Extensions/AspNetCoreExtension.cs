@@ -17,7 +17,7 @@ using TouchSocket.Http;
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
-/// AspNetCoreContainerExtension
+/// ASP.NET Core 服务注册扩展。
 /// </summary>
 public static class AspNetCoreExtension
 {

@@ -120,7 +120,7 @@ public sealed class AsyncExchange<T> : IValueTaskSource<ReadLease<T>>, IValueTas
             }
             if (this.m_readerWaiting)
             {
-                throw new InvalidOperationException("A reader is already pending.");
+                throw new InvalidOperationException(Strings.ReaderAlreadyPending);
             }
             this.m_readerCore.Reset();
             this.m_readerWaiting = true;
@@ -152,11 +152,11 @@ public sealed class AsyncExchange<T> : IValueTaskSource<ReadLease<T>>, IValueTas
             cancellationToken.ThrowIfCancellationRequested();
             if (this.m_completed)
             {
-                throw new InvalidOperationException("Completed; cannot write.");
+                throw new InvalidOperationException(Strings.CannotWriteAfterCompletion);
             }
             if (this.m_hasItem || this.m_writerWaiting)
             {
-                throw new InvalidOperationException("Previous write not yet completed.");
+                throw new InvalidOperationException(Strings.PreviousWriteNotCompleted);
             }
             this.m_item = value;
             this.m_hasItem = true;
@@ -190,11 +190,11 @@ public sealed class AsyncExchange<T> : IValueTaskSource<ReadLease<T>>, IValueTas
         {
             if (!this.m_completed)
             {
-                throw new InvalidOperationException("Not completed.");
+                throw new InvalidOperationException(Strings.OperationNotCompleted);
             }
             if (this.m_hasItem || this.m_readerWaiting || this.m_writerWaiting)
             {
-                throw new InvalidOperationException("Pending state exists.");
+                throw new InvalidOperationException(Strings.PendingStateExists);
             }
             this.m_item = default!;
             this.m_completed = false;

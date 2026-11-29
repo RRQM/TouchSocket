@@ -101,7 +101,7 @@ public class RedisClient : TcpClientBase, IRedisClient
     /// </summary>
     protected virtual async Task OnRedisReceived(RedisReceivedEventArgs e)
     {
-        await this.PluginManager.RaiseIRedisReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIRedisReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private bool TrySetNext(RedisValue value)

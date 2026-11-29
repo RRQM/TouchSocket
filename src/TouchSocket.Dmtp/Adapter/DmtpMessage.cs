@@ -109,7 +109,7 @@ public sealed class DmtpMessage : IBytesBuilder, IRequestInfo
         var span = memory.Span;
         if (span.Length < 8 || span[offset++] != Head[0] || span[offset++] != Head[1])
         {
-            throw new Exception("这可能不是Dmtp协议数据");
+            throw new Exception(TouchSocket.Core.Strings.DataMayNotBeDmtp);
         }
         var protocolFlags = TouchSocketBitConverter.BigEndian.To<ushort>(span.Slice(offset));
         offset += 2;
@@ -117,7 +117,7 @@ public sealed class DmtpMessage : IBytesBuilder, IRequestInfo
         offset += 4;
         if (bodyLength < 0 || bodyLength != memory.Length - 8)
         {
-            throw new ArgumentException("Dmtp报文长度与实际数据不一致。", nameof(memory));
+            throw new ArgumentException(TouchSocket.Core.Strings.DmtpMessageLengthMismatch, nameof(memory));
         }
         return new DmtpMessage(protocolFlags, memory.Slice(offset, bodyLength));
     }

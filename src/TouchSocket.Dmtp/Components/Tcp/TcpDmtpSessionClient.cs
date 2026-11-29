@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Sockets;
 
 namespace TouchSocket.Dmtp;
@@ -79,7 +80,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
         }
         else
         {
-            e.Message = "Token不受理";
+            e.Message = TouchSocket.Core.Strings.TokenNotAccepted;
         }
 
         await this.OnDmtpConnecting(e).ConfigureDefaultAwait();
@@ -108,7 +109,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
         }
 
         // 异步调用所有IDmtpCreatedChannelPlugin类型的插件，并传递当前实例和事件参数
-        await this.PluginManager.RaiseIDmtpCreatedChannelPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpCreatedChannelPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -123,7 +124,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
             return;
         }
         // 通知插件管理器，Dmtp已经关闭
-        await this.PluginManager.RaiseIDmtpClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -142,7 +143,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
             return;
         }
         // 通知插件管理器，Dmtp即将被关闭
-        await this.PluginManager.RaiseIDmtpClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -157,7 +158,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
             return;
         }
         // 触发插件管理器中的握手完成插件事件
-        await this.PluginManager.RaiseIDmtpConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -172,7 +173,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
             return;
         }
         // 异步调用插件管理器，执行握手验证插件
-        await this.PluginManager.RaiseIDmtpConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -187,7 +188,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
             return;
         }
         // 异步调用插件管理器，执行路由转发插件
-        await this.PluginManager.RaiseIDmtpRoutingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpRoutingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     #endregion 事件
@@ -240,7 +241,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
     {
         var allowRoute = false;
         Func<string, Task<IDmtpActor>> findDmtpActor = default;
-        var dmtpRouteService = this.Resolver.Resolve<IDmtpRouteService>();
+        var dmtpRouteService = this.ServiceProvider.GetService<IDmtpRouteService>();
         if (dmtpRouteService != null)
         {
             allowRoute = true;
@@ -302,7 +303,17 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
 
     private async Task ThisOnResetId(DmtpActor rpcActor, IdChangedEventArgs e)
     {
+        await this.OnDmtpIdChanging(e.NewId).ConfigureDefaultAwait();
         await this.ProtectedResetIdAsync(e.NewId).ConfigureDefaultAwait();
+    }
+
+    /// <summary>
+    /// 在 DMTP 握手或远程请求修改会话 ID 前执行。抛出异常可拒绝修改。
+    /// </summary>
+    /// <param name="newId">拟使用的新会话 ID。</param>
+    protected virtual Task OnDmtpIdChanging(string newId)
+    {
+        return Task.CompletedTask;
     }
 
     #region Override
@@ -349,7 +360,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
                 await Task.Delay(this.VerifyTimeout, transport.ClosedToken).ConfigureDefaultAwait();
                 if (!actor.Online)
                 {
-                    await transport.CloseAsync("握手验证超时").ConfigureDefaultAwait();
+                    await transport.CloseAsync(TouchSocket.Core.Strings.HandshakeVerificationTimedOut).ConfigureDefaultAwait();
                 }
             }
             catch (OperationCanceledException)
@@ -373,7 +384,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
     //    var message = (DmtpMessage)e.RequestInfo;
     //    if (!await this.m_dmtpActor.InputReceivedData(message).ConfigureDefaultAwait())
     //    {
-    //        await this.PluginManager.RaiseAsync(typeof(IDmtpReceivedPlugin), this.Resolver, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
+    //        await this.PluginManager.RaiseAsync(typeof(IDmtpReceivedPlugin), this.ServiceProvider, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
     //    }
     //}
 
@@ -390,7 +401,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
             {
                 if (!await this.m_dmtpActor.InputReceivedData(message).ConfigureDefaultAwait())
                 {
-                    await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.Resolver, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
+                    await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.ServiceProvider, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
                 }
             }
             else

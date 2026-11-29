@@ -55,7 +55,7 @@ public class SnowflakeIdGenerator
         // 检查 workerId 是否在有效范围内，如果不在，则抛出异常
         if (workerId > MaxWorkerId || workerId < 0)
         {
-            throw new Exception(string.Format("worker Id can't be greater than {0} or less than 0 ", MaxWorkerId));
+            throw new Exception(Strings.FormatWorkerIdOutOfRange(MaxWorkerId));
         }
 
         // 设置工作机器ID
@@ -100,7 +100,7 @@ public class SnowflakeIdGenerator
                 var offset = this.m_lastTimestamp - timestamp;
                 if (offset > 5)
                 {
-                    throw new Exception(string.Format("时钟回拨幅度过大，拒绝生成Id，回拨时间差：{0}毫秒", offset));
+                    throw new Exception(Strings.ClockMovedBackwards(offset));
                 }
                 // 时钟回拨在容忍范围内（≤5ms），等待时钟追上
                 timestamp = this.TillNextMillis(this.m_lastTimestamp);
@@ -132,7 +132,7 @@ public class SnowflakeIdGenerator
 #if NET6_0_OR_GREATER
         return Environment.TickCount64;
 #else
-        // net462/netstandard 先转 uint
+        // .NET Framework 和 .NET Standard 先转 uint
         return (uint)Environment.TickCount;
 #endif
     }

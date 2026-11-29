@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -58,7 +58,7 @@ public class SerialPortClient : SerialPortClientBase, ISerialPortClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Log(LogLevel.Error, this, $"在事件{nameof(this.Closed)}中发生错误。", ex);
+            this.Logger?.Log(LogLevel.Error, ex, TouchSocket.Core.Strings.EventHandlerError(nameof(this.Closed)));
         }
     }
 
@@ -82,7 +82,7 @@ public class SerialPortClient : SerialPortClientBase, ISerialPortClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Log(LogLevel.Error, this, $"在事件{nameof(this.Closing)}中发生错误。", ex);
+            this.Logger?.Log(LogLevel.Error, ex, TouchSocket.Core.Strings.EventHandlerError(nameof(this.Closing)));
         }
     }
 
@@ -105,7 +105,7 @@ public class SerialPortClient : SerialPortClientBase, ISerialPortClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Log(LogLevel.Error, this, $"在事件{nameof(this.Connected)}中发生错误。", ex);
+            this.Logger?.Log(LogLevel.Error, ex, TouchSocket.Core.Strings.EventHandlerError(nameof(this.Connected)));
         }
     }
 
@@ -129,7 +129,7 @@ public class SerialPortClient : SerialPortClientBase, ISerialPortClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Log(LogLevel.Error, this, $"在事件{nameof(this.OnSerialConnecting)}中发生错误。", ex);
+            this.Logger?.Log(LogLevel.Error, ex, TouchSocket.Core.Strings.EventHandlerError(nameof(this.OnSerialConnecting)));
         }
     }
 
@@ -149,7 +149,6 @@ public class SerialPortClient : SerialPortClientBase, ISerialPortClient
     }
 
     #endregion 事件
-
 
     #region 异步发送
 

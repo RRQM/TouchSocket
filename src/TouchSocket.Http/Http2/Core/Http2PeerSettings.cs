@@ -66,7 +66,7 @@ internal sealed class Http2PeerSettings
             case Http2SettingsParameter.EnablePush:
                 if (value > 1)
                 {
-                    throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, "SETTINGS_ENABLE_PUSH 值必须为 0 或 1");
+            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, TouchSocket.Core.Strings.Http2SettingsEnablePushInvalid);
                 }
                 this.EnablePush = value == 1;
                 break;
@@ -76,14 +76,14 @@ internal sealed class Http2PeerSettings
             case Http2SettingsParameter.InitialWindowSize:
                 if (value > MaxWindowSize)
                 {
-                    throw new Http2ConnectionException(Http2ErrorCode.FlowControlError, $"SETTINGS_INITIAL_WINDOW_SIZE 值 {value} 超过最大值 {MaxWindowSize}");
+            throw new Http2ConnectionException(Http2ErrorCode.FlowControlError, TouchSocket.Core.Strings.Http2InitialWindowSizeIsTooLarge(value, MaxWindowSize));
                 }
                 this.InitialWindowSize = value;
                 break;
             case Http2SettingsParameter.MaxFrameSize:
                 if (value < MinMaxFrameSize || value > MaxMaxFrameSize)
                 {
-                    throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, $"SETTINGS_MAX_FRAME_SIZE 值 {value} 超出合法范围 [{MinMaxFrameSize}, {MaxMaxFrameSize}]");
+            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, TouchSocket.Core.Strings.Http2MaxFrameSizeIsOutOfRange(value, MinMaxFrameSize, MaxMaxFrameSize));
                 }
                 this.MaxFrameSize = value;
                 break;

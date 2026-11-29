@@ -22,7 +22,7 @@ namespace TouchSocket.Sockets;
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)]
 public abstract class TcpCommandLinePlugin : PluginBase, ITcpReceivedPlugin
 {
-    private readonly ILog m_logger;
+    private readonly ILogger m_logger;
     private readonly Dictionary<string, Method> m_pairs = new Dictionary<string, TouchSocket.Core.Method>();
 
     /// <summary>
@@ -32,7 +32,7 @@ public abstract class TcpCommandLinePlugin : PluginBase, ITcpReceivedPlugin
     /// </summary>
     /// <param name="logger">用于日志记录的接口。确保外部提供的logger不为<see langword="null"/>，否则将抛出ArgumentNullException异常。</param>
     /// <exception cref="ArgumentNullException">如果logger参数为<see langword="null"/>，则抛出此异常。</exception>
-    protected TcpCommandLinePlugin(ILog logger)
+    protected TcpCommandLinePlugin(ILogger logger)
     {
         // 初始化成员变量m_logger，用于后续的日志记录。
         this.m_logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -119,7 +119,7 @@ public abstract class TcpCommandLinePlugin : PluginBase, ITcpReceivedPlugin
         }
         catch (Exception ex)
         {
-            this.m_logger.Log(LogLevel.Error, this, ex.Message, ex);
+            this.m_logger.Log(LogLevel.Error, ex, ex.Message);
         }
 
         await e.InvokeNext().ConfigureDefaultAwait();

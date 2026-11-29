@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.Runtime.CompilerServices;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Core;
 
@@ -24,7 +23,7 @@ public abstract class ConfigObject : DependencyObject, IConfigObject
     public abstract TouchSocketConfig Config { get; }
 
     /// <inheritdoc/>
-    public ILog Logger { get; protected set; }
+    public ILogger Logger { get; protected set; }
 
     /// <summary>
     /// 如果<see cref="Config"/>为空，则抛出<see cref="ArgumentNullException"/>的异常。
@@ -34,7 +33,7 @@ public abstract class ConfigObject : DependencyObject, IConfigObject
     {
         if (this.Config == null)
         {
-            ThrowHelper.ThrowArgumentNullException(nameof(this.Config), TouchSocketCoreResource.ConfigIsNull);
+            ThrowHelper.ThrowArgumentNullException(nameof(this.Config), Strings.ConfigIsNull);
         }
     }
 }

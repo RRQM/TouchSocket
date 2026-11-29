@@ -29,7 +29,7 @@ public static class DmtpFileTransferPluginManagerExtension
 
         options.Invoke(option);
 
-        var dmtpFileTransferFeature = new DmtpFileTransferFeature(pluginManager.Resolver, option);
+        var dmtpFileTransferFeature = new DmtpFileTransferFeature(pluginManager.ServiceProvider, option);
         pluginManager.Add(dmtpFileTransferFeature);
 
         return dmtpFileTransferFeature;

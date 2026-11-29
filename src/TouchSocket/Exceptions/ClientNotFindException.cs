@@ -10,7 +10,6 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -23,7 +22,7 @@ public class ClientNotFindException : Exception
     /// <summary>
     /// 默认构造函数
     /// </summary>
-    public ClientNotFindException() : this(TouchSocketResource.ClientNotFind)
+    public ClientNotFindException() : this(TouchSocket.Core.Strings.ClientNotFoundGeneric)
     { }
 
     /// <summary>

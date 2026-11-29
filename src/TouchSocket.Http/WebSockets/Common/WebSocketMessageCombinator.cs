@@ -47,12 +47,12 @@ public sealed class WebSocketMessageCombinator
                 {
                     if (!this.m_combining)
                     {
-                        ThrowHelper.ThrowInvalidOperationException("收到中继帧但没有待合并的消息");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.RelayFrameWithoutPendingMessage);
                     }
 
                     if (this.m_writer is null)
                     {
-                        ThrowHelper.ThrowInvalidOperationException("合并器处于无效状态");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.WebSocketCombinatorInvalidState);
                     }
 
                     this.m_writer.Write(data.Span);
@@ -81,7 +81,7 @@ public sealed class WebSocketMessageCombinator
                     {
                         if (this.m_combining)
                         {
-                            ThrowHelper.ThrowInvalidOperationException("上个合并数据没有完成处理");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.PreviousCombinedDataNotProcessed);
                         }
                         webSocketMessage = new WebSocketMessage(dataFrame.Opcode, new ReadOnlySequence<byte>(dataFrame.PayloadData), null);
                         return true;
@@ -90,7 +90,7 @@ public sealed class WebSocketMessageCombinator
                     {
                         if (this.m_combining)
                         {
-                            ThrowHelper.ThrowInvalidOperationException("上个合并数据没有完成处理");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.PreviousCombinedDataNotProcessed);
                         }
 
                         this.m_wSDataType = dataFrame.Opcode;

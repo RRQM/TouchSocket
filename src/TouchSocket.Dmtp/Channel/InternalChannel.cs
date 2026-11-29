@@ -27,6 +27,7 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
     private int m_using;
     private int m_reading;
     private ChannelPackage m_readPackage;
+    private Task<Result> m_terminalOperation;
 
     internal void SetId(int id)
     {
@@ -40,9 +41,9 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
 
     internal bool TryMakeUsing() => !this.DisposedValue && Interlocked.CompareExchange(ref this.m_using, 1, 0) == 0;
 
-    public bool CanRead => !this.m_closed && !this.DisposedValue && (this.Status == ChannelStatus.Default || this.Status == ChannelStatus.HoldOn);
+    public bool CanRead => !this.m_closed && !this.DisposedValue && this.Status == ChannelStatus.Default;
 
-    public bool CanWrite => !this.m_closed && !this.DisposedValue && this.m_actor.Online && (byte)this.Status <= 1;
+    public bool CanWrite => this.CanRead && this.m_actor.Online;
 
     public int Id { get; private set; }
 
@@ -65,17 +66,26 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
         this.ThrowIfDisposed();
         if (!this.CanRead)
         {
-            throw new InvalidOperationException($"通道状态为{this.Status}，无法读取数据");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.DmtpChannelReadStatusIsInvalid(this.Status));
         }
         if (Interlocked.CompareExchange(ref this.m_reading, 1, 0) != 0)
         {
-            throw new InvalidOperationException("同一通道不支持并发读取。");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.ConcurrentChannelReadsNotSupported);
         }
         ChannelPackage package = null;
         try
         {
             Interlocked.Exchange(ref this.m_readPackage, null).SafeDispose();
-            package = await this.WaitAsync(cancellationToken).ConfigureDefaultAwait();
+            while (true)
+            {
+                package = await this.WaitAsync(cancellationToken).ConfigureDefaultAwait();
+                if (package.DataType != ChannelDataType.LegacyHoldOn)
+                {
+                    break;
+                }
+                package.Dispose();
+                package = null;
+            }
             lock (this.m_syncRoot)
             {
                 if (this.m_closed)
@@ -84,8 +94,10 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
                 }
                 if (package.DataType == ChannelDataType.Data)
                 {
-                    this.Status = ChannelStatus.Default;
-                    this.LastOperationMes = string.Empty;
+                    if (this.Status == ChannelStatus.Default)
+                    {
+                        this.LastOperationMes = string.Empty;
+                    }
                     Interlocked.Exchange(ref this.m_readPackage, package).SafeDispose();
                     var memory = package.Data;
                     package = null;
@@ -100,17 +112,11 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
                 case ChannelDataType.Canceled:
                     this.Status = ChannelStatus.Cancel;
                     break;
-                case ChannelDataType.HoldOn:
-                    this.Status = ChannelStatus.HoldOn;
-                    break;
                 default:
-                    throw new InvalidOperationException("未知的通道数据类型");
+                    throw new InvalidOperationException(TouchSocket.Core.Strings.UnknownChannelDataType);
             }
             this.LastOperationMes = package.Message;
-            if ((byte)this.Status > 1)
-            {
-                this.Dispose();
-            }
+            this.Dispose();
             return ReadOnlyMemory<byte>.Empty;
         }
         finally
@@ -134,99 +140,62 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
 
     #region 操作
 
-    public async Task<Result> CancelAsync(string operationMes = null, CancellationToken cancellationToken = default)
+    public Task<Result> CancelAsync(string operationMes = null, CancellationToken cancellationToken = default)
     {
-        if ((byte)this.Status > 1)
-        {
-            return Result.Success;
-        }
-        try
-        {
-            this.Status = ChannelStatus.Cancel;
-            this.LastOperationMes = operationMes;
-            var channelPackage = new ChannelPackage()
-            {
-                ChannelId = this.Id,
-                DataType = ChannelDataType.Canceled,
-                Message = operationMes,
-                SourceId = this.m_actor.Id,
-                TargetId = this.TargetId
-            };
-            await this.m_actor.SendChannelPackageAsync(channelPackage, cancellationToken).ConfigureDefaultAwait();
-            this.m_lastOperationTime = DateTimeOffset.UtcNow;
-            if ((byte)this.Status > 1)
-            {
-                this.Dispose();
-            }
-            return Result.Success;
-        }
-        catch (Exception ex)
-        {
-            return Result.FromException(ex);
-        }
+        return this.SendOperationAsync(ChannelStatus.Cancel, ChannelDataType.Canceled, operationMes, cancellationToken);
     }
 
-    public async Task<Result> CompleteAsync(string operationMes = null, CancellationToken cancellationToken = default)
+    public Task<Result> CompleteAsync(string operationMes = null, CancellationToken cancellationToken = default)
     {
-        if ((byte)this.Status > 1)
-        {
-            return Result.Success;
-        }
-        try
-        {
-            this.Status = ChannelStatus.Completed;
-            this.LastOperationMes = operationMes;
-            var channelPackage = new ChannelPackage()
-            {
-                ChannelId = this.Id,
-                DataType = ChannelDataType.Completed,
-                Message = operationMes,
-                SourceId = this.m_actor.Id,
-                TargetId = this.TargetId
-            };
-            await this.m_actor.SendChannelPackageAsync(channelPackage, cancellationToken).ConfigureDefaultAwait();
-            this.m_lastOperationTime = DateTimeOffset.UtcNow;
-            if ((byte)this.Status > 1)
-            {
-                this.Dispose();
-            }
-            return Result.Success;
-        }
-        catch (Exception ex)
-        {
-            return Result.FromException(ex);
-        }
+        return this.SendOperationAsync(ChannelStatus.Completed, ChannelDataType.Completed, operationMes, cancellationToken);
     }
 
-    public async Task<Result> HoldOnAsync(string operationMes = null, CancellationToken cancellationToken = default)
+    private Task<Result> SendOperationAsync(ChannelStatus status, ChannelDataType dataType, string message, CancellationToken cancellationToken)
     {
-        if ((byte)this.Status > 1)
+        TaskCompletionSource<Result> completion;
+        lock (this.m_syncRoot)
         {
-            return Result.Success;
+            if (this.m_terminalOperation != null)
+            {
+                return this.m_terminalOperation;
+            }
+            if (this.Status != ChannelStatus.Default)
+            {
+                return Task.FromResult(Result.Success);
+            }
+            completion = new TaskCompletionSource<Result>(TaskCreationOptions.RunContinuationsAsynchronously);
+            this.m_terminalOperation = completion.Task;
+            this.Status = status;
+            this.LastOperationMes = message;
         }
+        _ = this.SendOperationCoreAsync(dataType, message, cancellationToken, completion);
+        return completion.Task;
+    }
+
+    private async Task SendOperationCoreAsync(ChannelDataType dataType, string message, CancellationToken cancellationToken, TaskCompletionSource<Result> completion)
+    {
+        var result = Result.Success;
         try
         {
-            this.Status = ChannelStatus.HoldOn;
-            this.LastOperationMes = operationMes;
             var channelPackage = new ChannelPackage()
             {
                 ChannelId = this.Id,
-                DataType = ChannelDataType.HoldOn,
-                Message = operationMes,
+                DataType = dataType,
+                Message = message,
                 SourceId = this.m_actor.Id,
                 TargetId = this.TargetId
             };
             await this.m_actor.SendChannelPackageAsync(channelPackage, cancellationToken).ConfigureDefaultAwait();
             this.m_lastOperationTime = DateTimeOffset.UtcNow;
-            if ((byte)this.Status > 1)
-            {
-                this.Dispose();
-            }
-            return Result.Success;
         }
         catch (Exception ex)
         {
-            return Result.FromException(ex);
+            result = Result.FromException(ex);
+        }
+        finally
+        {
+            this.Dispose();
+            completion.TrySetResult(result);
         }
     }
 
@@ -241,7 +210,7 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
         }
         if (!this.CanWrite)
         {
-            throw new InvalidOperationException($"通道已{this.Status}");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.DmtpChannelStatusIsInvalid(this.Status));
         }
         var channelPackage = new ChannelPackage()
         {

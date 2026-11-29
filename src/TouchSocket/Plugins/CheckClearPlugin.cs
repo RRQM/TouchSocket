@@ -10,8 +10,6 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
-using TouchSocket.Resources;
-
 namespace TouchSocket.Sockets;
 
 /// <summary>
@@ -23,7 +21,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
 {
     private static readonly DependencyProperty<bool> s_isClosingProperty =new("IsCheckClearClosing", false);
 
-    private readonly ILog m_logger;
+    private readonly ILogger m_logger;
     private readonly CheckClearType m_checkClearType;
     private readonly TimeSpan m_tick;
     private readonly Func<TClient, CheckClearType, Task> m_onClose;
@@ -33,7 +31,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
     /// </summary>
     /// <param name="logger">日志记录器</param>
     /// <param name="options">配置选项</param>
-    public CheckClearPlugin(ILog logger, CheckClearOption<TClient> options)
+    public CheckClearPlugin(ILogger logger, CheckClearOption<TClient> options)
     {
         ThrowHelper.ThrowIfNull(logger, nameof(logger));
         ThrowHelper.ThrowIfNull(options, nameof(options));
@@ -57,14 +55,14 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
         switch (type)
         {
             case CheckClearType.OnlyReceive:
-                await client.CloseAsync(TouchSocketResource.TimedoutWithoutReceiving).ConfigureDefaultAwait();
+                await client.CloseAsync(TouchSocket.Core.Strings.TimeoutWithoutReceiving).ConfigureDefaultAwait();
                 break;
             case CheckClearType.OnlySend:
-                await client.CloseAsync(TouchSocketResource.TimedoutWithoutSending).ConfigureDefaultAwait();
+                await client.CloseAsync(TouchSocket.Core.Strings.TimeoutWithoutSending).ConfigureDefaultAwait();
                 break;
             case CheckClearType.All:
             default:
-                await client.CloseAsync(TouchSocketResource.TimedoutWithoutAll).ConfigureDefaultAwait();
+                await client.CloseAsync(TouchSocket.Core.Strings.TimeoutWithoutTraffic).ConfigureDefaultAwait();
                 break;
         }
     }
@@ -97,7 +95,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
         {
             if (DateTimeOffset.UtcNow - client.LastReceivedTime > this.m_tick)
             {
-                this.m_logger.Debug(this, $"客户端 {client} 接收超时，准备关闭连接");
+                this.m_logger.LogDebug(TouchSocket.Core.Strings.ClientReceiveTimedOutClosing(client));
                 this.CloseClient(client, this.m_checkClearType);
             }
         }
@@ -105,7 +103,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
         {
             if (DateTimeOffset.UtcNow - client.LastSentTime > this.m_tick)
             {
-                this.m_logger.Debug(this, $"客户端 {client} 发送超时，准备关闭连接");
+                this.m_logger.LogDebug(TouchSocket.Core.Strings.ClientSendTimedOutClosing(client));
                 this.CloseClient(client, this.m_checkClearType);
             }
         }
@@ -113,7 +111,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
         {
             if (DateTimeOffset.UtcNow - client.GetLastActiveTime() > this.m_tick)
             {
-                this.m_logger.Debug(this, $"客户端 {client} 活动超时，准备关闭连接");
+                this.m_logger.LogDebug(TouchSocket.Core.Strings.ClientIdleTimedOutClosing(client));
                 this.CloseClient(client, this.m_checkClearType);
             }
         }
@@ -135,7 +133,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
             }
             catch (Exception ex)
             {
-                this.m_logger.Debug(this, ex.Message);
+                this.m_logger.LogDebug(ex.Message);
             }
         });
     }
@@ -144,7 +142,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
     {
         try
         {
-            this.m_logger.Debug(this, $"{this.GetType()} begin polling");
+            this.m_logger.LogDebug($"{this.GetType()} begin polling");
             while (true)
             {
                 if (this.DisposedValue)
@@ -166,23 +164,23 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
                     }
                     else
                     {
-                        this.m_logger.Warning(this, $"发送者类型不支持，期望类型: IConnectableService 或 {typeof(TClient).Name}，实际类型: {sender?.GetType().Name ?? "null"}");
+                        this.m_logger.LogWarning(TouchSocket.Core.Strings.CheckClearSenderTypeNotSupported(typeof(TClient).Name, sender?.GetType().Name ?? "null"));
                         return;
                     }
                 }
                 catch (Exception ex)
                 {
-                    this.m_logger.Debug(this, ex.Message);
+                    this.m_logger.LogDebug(ex.Message);
                 }
             }
         }
         catch (Exception ex)
         {
-            this.m_logger.Debug(this, ex.Message);
+            this.m_logger.LogDebug(ex.Message);
         }
         finally
         {
-            this.m_logger.Debug(this, $"{this.GetType()} end polling");
+            this.m_logger.LogDebug($"{this.GetType()} end polling");
         }
     }
 }

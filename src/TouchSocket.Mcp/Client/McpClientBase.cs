@@ -151,8 +151,7 @@ public abstract class McpClientBase : IMcpClient
         object paramsObj;
         if (arguments != null && arguments.Count > 0)
         {
-            var argsJson = JsonSerializer.Serialize(arguments, this.ClientOptions.JsonSerializerOptions);
-            var argsElement = JsonDocument.Parse(argsJson).RootElement.Clone();
+            var argsElement = JsonSerializer.SerializeToElement(arguments, this.ClientOptions.JsonSerializerOptions.GetTypeInfo(typeof(Dictionary<string, object>)));
             paramsObj = new McpCallToolParams { Name = name, Arguments = argsElement };
         }
         else
@@ -366,7 +365,7 @@ public abstract class McpClientBase : IMcpClient
         JsonElement? paramsElement = null;
         if (paramObj != null)
         {
-            var json = JsonSerializer.Serialize(paramObj, paramObj.GetType(), this.ClientOptions.JsonSerializerOptions);
+            var json = JsonSerializer.Serialize(paramObj, this.ClientOptions.JsonSerializerOptions.GetTypeInfo(paramObj.GetType()));
             using var doc = JsonDocument.Parse(json);
             paramsElement = doc.RootElement.Clone();
         }
@@ -415,6 +414,6 @@ public abstract class McpClientBase : IMcpClient
             return default;
         }
 
-        return JsonSerializer.Deserialize<T>(response.Result.Value.GetRawText(), this.ClientOptions.JsonSerializerOptions);
+        return (T)JsonSerializer.Deserialize(response.Result.Value.GetRawText(), this.ClientOptions.JsonSerializerOptions.GetTypeInfo(typeof(T)));
     }
 }

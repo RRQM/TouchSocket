@@ -10,8 +10,6 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
-#nullable enable
-
 using System;
 using System.Buffers;
 using System.Net;
@@ -30,25 +28,25 @@ namespace TouchSocket.Sockets;
 /// </remarks>
 public class KcpClient : UdpSessionBase
 {
-    private KcpCore? m_kcp;
-    private CancellationTokenSource? m_cts;
-    private EndPoint? m_remoteEndPoint;
+    private KcpCore m_kcp;
+    private CancellationTokenSource m_cts;
+    private EndPoint m_remoteEndPoint;
     private readonly byte[] m_recvBuf = new byte[64 * 1024];
 
     /// <summary>
     /// 连接建立事件（KCP已就绪，可以发送数据）。
     /// </summary>
-    public ConnectedEventHandler<KcpClient>? Connected;
+    public ConnectedEventHandler<KcpClient> Connected;
 
     /// <summary>
     /// 连接断开事件。
     /// </summary>
-    public ClosedEventHandler<KcpClient>? Closed;
+    public ClosedEventHandler<KcpClient> Closed;
 
     /// <summary>
     /// 收到应用层数据事件。
     /// </summary>
-    public Func<KcpClient, KcpReceivedEventArgs, Task>? Received;
+    public Func<KcpClient, KcpReceivedEventArgs, Task> Received;
 
     #region 属性
 
@@ -60,7 +58,7 @@ public class KcpClient : UdpSessionBase
     /// <summary>
     /// 底层 <see cref="KcpCore"/> 实例，可用于调整KCP参数。
     /// </summary>
-    public KcpCore? Kcp => this.m_kcp;
+    public KcpCore Kcp => this.m_kcp;
 
     /// <summary>
     /// 是否已连接（KCP已初始化且Update循环正在运行）。
@@ -133,7 +131,7 @@ public class KcpClient : UdpSessionBase
     public Task SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         var kcp = this.m_kcp;
-        ThrowHelper.ThrowIfNull(kcp, "KCP未连接，请先调用ConnectAsync");
+        ThrowHelper.ThrowIfNull(kcp, TouchSocket.Core.Strings.KcpNotConnected);
 
         kcp!.Send(memory.Span);
         return EasyTask.CompletedTask;
@@ -254,7 +252,7 @@ public class KcpClient : UdpSessionBase
         {
             await this.Connected.Invoke(this, e).ConfigureDefaultAwait();
         }
-        await this.PluginManager.RaiseIKcpConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIKcpConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -266,7 +264,7 @@ public class KcpClient : UdpSessionBase
         {
             await this.Closed.Invoke(this, e).ConfigureDefaultAwait();
         }
-        await this.PluginManager.RaiseIKcpClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIKcpClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -280,7 +278,7 @@ public class KcpClient : UdpSessionBase
             await this.Received.Invoke(this, e).ConfigureDefaultAwait();
             if (e.Handled) return;
         }
-        await this.PluginManager.RaiseIKcpClientReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIKcpClientReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     #endregion

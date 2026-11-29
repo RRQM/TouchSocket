@@ -44,7 +44,7 @@ public interface IDmtpActor : IDisposableObject, IOnlineClient, IClosableClient,
     /// <summary>
     /// 日志
     /// </summary>
-    ILog Logger { get; }
+    ILogger Logger { get; }
 
     /// <summary>
     /// 等待返回池

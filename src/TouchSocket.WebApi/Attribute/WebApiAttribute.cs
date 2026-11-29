@@ -251,7 +251,7 @@ public sealed class WebApiAttribute : RpcAttribute
         var codeString = new StringBuilder();
         codeString.AppendLine("if(this.Client==null)");
         codeString.AppendLine("{");
-        codeString.AppendLine("throw new RpcException(\"IRpcClient为空，请先初始化或者进行赋值\");");
+            codeString.AppendLine($"throw new RpcException(\"{TouchSocket.Core.Strings.RpcClientInstanceNull}\");");
         codeString.AppendLine("}");
 
         codeString.AppendLine("var _request=new WebApiRequest();");

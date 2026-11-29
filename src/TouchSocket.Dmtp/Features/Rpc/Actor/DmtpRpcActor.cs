@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
@@ -31,9 +32,9 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
     /// </summary>
     /// <param name="dmtpActor">IDmtpActor接口的实现，提供Dmtp通信能力。</param>
     /// <param name="rpcServerProvider">IRpcServerProvider接口的实现，用于提供RPC服务。</param>
-    /// <param name="m_resolver">IResolver接口的实现，用于解析服务提供者。</param>
+    /// <param name="m_resolver">IServiceProvider接口的实现，用于解析服务提供者。</param>
     /// <param name="dispatcher">RPC分发器。</param>
-    public DmtpRpcActor(IDmtpActor dmtpActor, IRpcServerProvider rpcServerProvider, IResolver m_resolver, IRpcDispatcher<IDmtpActor, IDmtpRpcCallContext> dispatcher)
+    public DmtpRpcActor(IDmtpActor dmtpActor, IRpcServerProvider rpcServerProvider, IServiceProvider m_resolver, IRpcDispatcher<IDmtpActor, IDmtpRpcCallContext> dispatcher)
     {
         this.DmtpActor = dmtpActor;
         this.m_rpcServerProvider = rpcServerProvider;
@@ -57,7 +58,7 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
 
     #region 字段
 
-    private readonly IResolver m_resolver;
+    private readonly IServiceProvider m_resolver;
     private readonly IRpcServerProvider m_rpcServerProvider;
     private ushort m_cancelInvoke;
     private ushort m_invoke_Request;
@@ -108,6 +109,20 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
                 else
                 {
                     var rpcMethod = this.GetInvokeMethod.Invoke(rpcPackage.InvokeKey);
+                    if (rpcMethod == null)
+                    {
+                        if (rpcPackage.Feedback == FeedbackType.WaitInvoke)
+                        {
+                            await this.DmtpActor.SendAsync(this.m_invoke_Response,
+                                new DmtpRpcResponsePackage(rpcPackage, this.m_serializationSelector, TouchSocketDmtpStatus.RpcMethodNotFind, default)).ConfigureDefaultAwait();
+                        }
+                        else if (rpcPackage.Feedback == FeedbackType.WaitSend)
+                        {
+                            await this.DmtpActor.SendAsync(this.m_invoke_Response,
+                                new DmtpRpcResponsePackage(rpcPackage, this.m_serializationSelector, null)).ConfigureDefaultAwait();
+                        }
+                        return true;
+                    }
                     DmtpRpcCallContext callContext;
                     if (rpcMethod.Reenterable == false || this.Dispatcher.Reenterable == false)
                     {
@@ -116,18 +131,27 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
                     }
                     else
                     {
-                        callContext = new DmtpRpcCallContext(this.DmtpActor, rpcMethod, rpcPackage, this.m_resolver.CreateScopedResolver());
+                        callContext = new DmtpRpcCallContext(this.DmtpActor, rpcMethod, rpcPackage, this.m_resolver.CreateScope());
                     }
 
-                    rpcPackage.LoadInfo(callContext, this.m_serializationSelector);
-                    rpcPackage.UnpackageBody(ref reader);
-                    await this.Dispatcher.Dispatcher(this.DmtpActor, callContext, this.InvokeThisAsync)
-                        .ConfigureDefaultAwait();
+                    try
+                    {
+                        rpcPackage.LoadInfo(callContext, this.m_serializationSelector);
+                        rpcPackage.UnpackageBody(ref reader);
+                        await this.Dispatcher.Dispatcher(this.DmtpActor, callContext, this.InvokeThisAsync)
+                            .ConfigureDefaultAwait();
+                    }
+                    catch
+                    {
+                        // 调度成功后由执行路径释放；解包或调度失败时仍由接收路径持有。
+                        callContext.SafeDispose();
+                        throw;
+                    }
                 }
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -159,7 +183,7 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -188,7 +212,7 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -282,11 +306,6 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
                 //调用方不关心结果
                 return;
             }
-            else
-            {
-                this.m_callContextDic.TryRemove(rpcRequestPackage.Sign, out _);
-            }
-
             switch (invokeResult.Status)
             {
                 case InvokeStatus.UnFound:
@@ -321,10 +340,14 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
         }
         catch (Exception ex)
         {
-            this.DmtpActor.Logger?.Exception(this, ex);
+            this.DmtpActor.Logger?.LogError(ex, ex.Message);
         }
         finally
         {
+            if (rpcRequestPackage.Feedback == FeedbackType.WaitInvoke)
+            {
+                this.m_callContextDic.TryRemove(rpcRequestPackage.Sign, out _);
+            }
             callContext.Dispose();
         }
     }
@@ -420,7 +443,7 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
     {
         if (string.IsNullOrEmpty(targetId))
         {
-            throw new ArgumentException($"“{nameof(targetId)}”不能为 null 或空。", nameof(targetId));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(targetId)), nameof(targetId));
         }
 
         if (this.DmtpActor.AllowRoute && this.TryFindDmtpRpcActor(targetId).GetFalseAwaitResult() is DmtpRpcActor actor)

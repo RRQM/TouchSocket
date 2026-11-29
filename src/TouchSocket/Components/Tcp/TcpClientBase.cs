@@ -13,7 +13,6 @@
 using System.Buffers;
 using System.Net;
 using System.Net.Sockets;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -64,7 +63,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     protected virtual async Task OnTcpClosed(ClosedEventArgs e)
     {
         // 调用插件管理器，触发所有ITcpClosedPlugin类型的插件
-        await this.PluginManager.RaiseITcpClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -77,7 +76,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     protected virtual async Task OnTcpClosing(ClosingEventArgs e)
     {
         // 调用插件管理器，触发所有ITcpClosingPlugin类型的插件事件
-        await this.PluginManager.RaiseITcpClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -90,7 +89,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     protected virtual async Task OnTcpConnected(ConnectedEventArgs e)
     {
         // 调用插件管理器，异步触发所有ITcpConnectedPlugin类型的插件
-        await this.PluginManager.RaiseITcpConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -103,7 +102,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     protected virtual async Task OnTcpConnecting(ConnectingEventArgs e)
     {
         // 调用插件管理器，触发ITcpConnectingPlugin类型的插件进行相应操作
-        await this.PluginManager.RaiseITcpConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private Task PrivateOnTcpClosing(ClosingEventArgs e)
@@ -111,7 +110,8 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         return this.OnTcpClosing(e);
     }
 
-    private async Task PrivateOnTcpConnecting(ConnectingEventArgs e)
+    /// <summary>执行原生 Connecting 通知，并安装配置的接收适配器。</summary>
+    protected async Task PrepareTcpConnectingAsync(ConnectingEventArgs e)
     {
         await this.OnTcpConnecting(e).ConfigureDefaultAwait();
         if (this.m_dataHandlingAdapter == null)
@@ -124,7 +124,16 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         }
     }
 
-    private async Task RunSessionAsync(TcpTransport transport)
+    /// <summary>复用原生连接通知、接收解析与关闭收束，传输的建立和 TLS 由派生类完成。</summary>
+    protected void StartSession(ITransport transport)
+    {
+        this.ThrowIfDisposed();
+        this.m_online = true;
+        Interlocked.Exchange(ref this.m_closeFlag, 0);
+        this.m_runTask = this.RunSessionAsync(transport);
+    }
+
+    private async Task RunSessionAsync(ITransport transport)
     {
         // 标记当前异步流程属于本会话，回调中调用关闭或重连时不再等待会话任务自身，避免死锁。
         SessionRunContext.Enter(this);
@@ -136,14 +145,21 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
 
             // 后台收发完全退出后才允许复用 TcpCore。
             await transport.CloseAsync(transport.ClosedEventArgs.Message).ConfigureDefaultAwait();
-            transport.SafeDispose();
+            if (transport is IDisposableObject disposableObject)
+            {
+                disposableObject.SafeDispose();
+            }
+            else if (transport is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
 
             this.m_online = false;
             var adapter = this.m_dataHandlingAdapter;
@@ -159,7 +175,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     #region 属性
 
     /// <inheritdoc/>
-    public CancellationToken ClosedToken => this.m_transport == null ? new CancellationToken(true) : this.m_transport.ClosedToken;
+    public CancellationToken ClosedToken => this.Transport?.ClosedToken ?? new CancellationToken(true);
 
     /// <inheritdoc/>
     public SingleStreamDataHandlingAdapter DataHandlingAdapter => this.m_dataHandlingAdapter;
@@ -171,13 +187,13 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     public bool IsClient => true;
 
     /// <inheritdoc/>
-    public DateTimeOffset LastReceivedTime => this.m_transport == null ? default : this.m_transport.ReceiveCounter.LastIncrement;
+    public virtual DateTimeOffset LastReceivedTime => this.m_transport == null ? default : this.m_transport.ReceiveCounter.LastIncrement;
 
     /// <inheritdoc/>
-    public DateTimeOffset LastSentTime => this.m_transport == null ? default : this.m_transport.SendCounter.LastIncrement;
+    public virtual DateTimeOffset LastSentTime => this.m_transport == null ? default : this.m_transport.SendCounter.LastIncrement;
 
     /// <inheritdoc/>
-    public EndPoint LocalEndPoint => this.m_localEndPoint;
+    public virtual EndPoint LocalEndPoint => this.m_localEndPoint;
 
     /// <inheritdoc/>
     public virtual bool Online => this.m_online;
@@ -189,7 +205,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     public Protocol Protocol { get; protected set; }
 
     /// <inheritdoc/>
-    public EndPoint RemoteEndPoint => this.m_remoteEndPoint;
+    public virtual EndPoint RemoteEndPoint => this.m_remoteEndPoint;
 
     /// <summary>
     /// 远程IPHost
@@ -197,12 +213,12 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     public IPHost RemoteIPHost => this.Config.GetValue(TouchSocketConfigExtension.RemoteIPHostProperty);
 
     /// <inheritdoc/>
-    public bool UseSsl => this.m_transport.UseSsl;
+    public virtual bool UseSsl => this.m_transport.UseSsl;
 
     /// <summary>
     /// 获取当前TCP传输层对象。
     /// </summary>
-    protected ITransport Transport => this.m_transport;
+    protected virtual ITransport Transport => this.m_transport;
 
     #endregion 属性
 
@@ -211,7 +227,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     /// <inheritdoc/>
     public virtual async Task<Result> CloseAsync(string msg, CancellationToken cancellationToken = default)
     {
-        TcpTransport transport = null;
+        ITransport transport = null;
         Task runTask;
 
         await this.m_semaphoreForConnectAndClose.WaitAsync(cancellationToken).ConfigureDefaultAwait();
@@ -231,11 +247,17 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
             }
             else
             {
-                transport = this.m_transport;
+                transport = this.Transport;
                 runTask = this.m_runTask;
 
                 // 先占用关闭原因：若远端断开等已先记录了原因，本次关闭不再视为主动关闭，不触发 Closing，保证 Closing 与 Closed 的原因一致。
-                if (transport == null || transport.TrySetClosedEventArgs(new ClosedEventArgs(msg)))
+                var notifyClosing = transport?.ClosedToken.IsCancellationRequested != true;
+                if (transport is TcpTransport tcpTransport)
+                {
+                    var closed = new ClosedEventArgs(msg);
+                    notifyClosing = tcpTransport.TrySetClosedEventArgs(closed);
+                }
+                if (notifyClosing)
                 {
                     await this.PrivateOnTcpClosing(new ClosingEventArgs(msg)).ConfigureDefaultAwait();
                 }
@@ -287,7 +309,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     {
         try
         {
-            await this.CloseAsync(TouchSocketResource.DisposeClose).ConfigureDefaultAwait();
+            await this.CloseAsync(TouchSocket.Core.Strings.DisposeActivelyDisconnects).ConfigureDefaultAwait();
             var runTask = this.m_runTask;
             if (runTask != null)
             {
@@ -297,7 +319,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -324,7 +346,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     /// <param name="e">包含接收到的数据事件的相关信息。</param>
     protected virtual async Task OnTcpReceived(ReceivedDataEventArgs e)
     {
-        await this.PluginManager.RaiseITcpReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -336,7 +358,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     /// </returns>
     protected virtual ValueTask<bool> OnTcpReceiving(IBytesReader reader)
     {
-        return this.PluginManager.RaiseITcpReceivingPluginAsync(this.Resolver, this, m_bytesReaderEventArgs.Reset(reader));
+        return this.PluginManager.RaiseITcpReceivingPluginAsync(this.ServiceProvider, this, m_bytesReaderEventArgs.Reset(reader));
     }
 
     /// <summary>
@@ -346,7 +368,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     /// <returns>返回值意义：表示是否继续发送数据的指示，true为继续，false为取消发送。</returns>
     protected virtual ValueTask<bool> OnTcpSending(ReadOnlyMemory<byte> memory)
     {
-        return this.PluginManager.RaiseITcpSendingPluginAsync(this.Resolver, this, m_sendingEventArgs.Reset(memory));
+        return this.PluginManager.RaiseITcpSendingPluginAsync(this.ServiceProvider, this, m_sendingEventArgs.Reset(memory));
     }
 
     #region ReceiveLoopAsync
@@ -439,7 +461,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
                 }
                 catch (Exception ex)
                 {
-                    this.Logger?.Exception(this, ex);
+                    this.Logger?.LogError(ex, ex.Message);
                     // 处理数据出现异常时，关闭连接并退出循环
                     await transport.CloseAsync(ex.Message).ConfigureDefaultAwait();
                     break; // 关闭连接后退出循环
@@ -458,7 +480,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -497,7 +519,6 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         await this.OnTcpReceived(m_receivedDataEventArgs.Reset(memory, requestInfo)).ConfigureDefaultAwait();
     }
 
-
     private void SetSocket(Socket socket)
     {
         if (socket == null)
@@ -531,7 +552,6 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         await this.AuthenticateAsync(sslOption).ConfigureDefaultAwait();
     }
 
-
     #region 内置常规数据发送
 
     #region Throw
@@ -555,7 +575,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     {
         if (this.m_dataHandlingAdapter == null || !this.m_dataHandlingAdapter.CanSendRequestInfo)
         {
-            ThrowHelper.ThrowNotSupportedException(TouchSocket.Resources.TouchSocketResource.CannotSendRequestInfo);
+            ThrowHelper.ThrowNotSupportedException(TouchSocket.Core.Strings.CannotSendRequestInfo);
         }
     }
 
@@ -572,7 +592,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         this.ThrowIfDisposed();
         this.ThrowIfClientNotConnected();
 
-        var transport = this.m_transport;
+        var transport = this.Transport;
         var adapter = this.m_dataHandlingAdapter;
         var locker = transport.WriteLocker;
 
@@ -611,7 +631,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         this.ThrowIfDisposed();
         this.ThrowIfClientNotConnected();
 
-        var transport = this.m_transport;
+        var transport = this.Transport;
         var adapter = this.m_dataHandlingAdapter;
         var locker = transport.WriteLocker;
 
@@ -664,7 +684,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         this.ThrowIfDisposed();
         this.ThrowIfClientNotConnected();
 
-        var transport = this.m_transport;
+        var transport = this.Transport;
         var adapter = this.m_dataHandlingAdapter;
         var locker = transport.WriteLocker;
 
@@ -694,7 +714,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         this.ThrowIfDisposed();
         this.ThrowIfClientNotConnected();
 
-        var transport = this.m_transport;
+        var transport = this.Transport;
         var locker = transport.WriteLocker;
 
         await locker.WaitAsync(cancellationToken).ConfigureDefaultAwait();

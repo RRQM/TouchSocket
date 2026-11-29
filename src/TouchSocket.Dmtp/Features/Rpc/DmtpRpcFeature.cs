@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Rpc;
 
 namespace TouchSocket.Dmtp.Rpc;
@@ -38,7 +39,7 @@ public class DmtpRpcFeature : PluginBase, IDmtpFeature, IDmtpConnectingPlugin, I
         // 设置默认的调度器为并发调度器
         this.m_option.CreateDispatcher ??= (actor) => new ConcurrencyRpcDispatcher<IDmtpActor, IDmtpRpcCallContext>();
 
-        var rpcServerProvider = resolver.Resolve<IRpcServerProvider>();
+        var rpcServerProvider = resolver.GetService<IRpcServerProvider>();
 
         if (rpcServerProvider != null)
         {
@@ -76,7 +77,7 @@ public class DmtpRpcFeature : PluginBase, IDmtpFeature, IDmtpConnectingPlugin, I
 
     private static DmtpRpcActor PrivateCreateDmtpRpcActor(IDmtpActor dmtpActor, IRpcServerProvider rpcServerProvider, IRpcDispatcher<IDmtpActor, IDmtpRpcCallContext> dispatcher)
     {
-        return new DmtpRpcActor(dmtpActor, rpcServerProvider, dmtpActor.Client.Resolver, dispatcher);
+        return new DmtpRpcActor(dmtpActor, rpcServerProvider, dmtpActor.Client.ServiceProvider, dispatcher);
     }
 
     private RpcMethod GetInvokeMethod(string name)

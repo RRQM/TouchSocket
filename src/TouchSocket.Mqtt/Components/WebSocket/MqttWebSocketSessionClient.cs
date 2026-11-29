@@ -40,11 +40,11 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
     public bool IsClient => false;
     public DateTimeOffset LastReceivedTime => this.m_client.LastReceivedTime;
     public DateTimeOffset LastSentTime => this.m_client.LastSentTime;
-    public ILog Logger => this.m_client.Logger;
+    public ILogger Logger => this.m_client.Logger;
     public bool Online => this.m_webSocket.Online;
     public IPluginManager PluginManager => this.m_client.PluginManager;
     public Protocol Protocol => new Protocol("mqtt");
-    public IResolver Resolver => this.m_client.Resolver;
+    public IServiceProvider ServiceProvider => this.m_client.ServiceProvider;
 
     public async Task Start(CancellationToken cancellationToken)
     {
@@ -117,7 +117,7 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
                 {
                     this.m_mqttBroker.RemoveMqttSessionActor(mqttActor.Id);
                 }
-                await this.PluginManager.RaiseIMqttClosedPluginAsync(this.Resolver, this, new MqttClosedEventArgs(string.Empty)).ConfigureDefaultAwait();
+                await this.PluginManager.RaiseIMqttClosedPluginAsync(this.ServiceProvider, this, new MqttClosedEventArgs(string.Empty)).ConfigureDefaultAwait();
             }
         }
     }
@@ -128,7 +128,7 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
         {
             if (mqttMessage is not MqttConnectMessage mqttConnectMessage)
             {
-                ThrowHelper.ThrowInvalidOperationException("在未初始化时，必须先进行初始化");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.MqttNotInitialized);
                 return;
             }
 
@@ -145,7 +145,7 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
             this.m_mqttActor = actor;
         }
 
-        await this.PluginManager.RaiseIMqttReceivingPluginAsync(this.Resolver, this, new MqttReceivingEventArgs(mqttMessage)).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttReceivingPluginAsync(this.ServiceProvider, this, new MqttReceivingEventArgs(mqttMessage)).ConfigureDefaultAwait();
 
         await this.m_mqttActor.InputMqttMessageAsync(mqttMessage, CancellationToken.None).ConfigureDefaultAwait();
 
@@ -154,7 +154,7 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
             _ = Task.Run(async () =>
             {
                 await Task.Yield();
-                await this.m_client.CloseAsync("Mqtt连接被拒绝").ConfigureDefaultAwait();
+                await this.m_client.CloseAsync(TouchSocket.Core.Strings.MqttConnectionRefused).ConfigureDefaultAwait();
             });
         }
     }
@@ -176,12 +176,12 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
 
     private async Task PrivateMqttOnClosing(MqttActor actor, MqttClosingEventArgs e)
     {
-        await this.PluginManager.RaiseIMqttClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnConnected(MqttActor mqttActor, MqttConnectedEventArgs args)
     {
-        await this.PluginManager.RaiseIMqttConnectedPluginAsync(this.Resolver, this, args).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttConnectedPluginAsync(this.ServiceProvider, this, args).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnConnecting(MqttActor mqttActor, MqttConnectingEventArgs e)
@@ -191,17 +191,17 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
             await this.m_client.ResetIdAsync(e.ConnectMessage.ClientId, CancellationToken.None).ConfigureDefaultAwait();
         }
 
-        await this.PluginManager.RaiseIMqttConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnMessageArrived(MqttActor actor, MqttReceivedEventArgs e)
     {
-        await this.PluginManager.RaiseIMqttReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnMessageDiscarded(MqttSessionActor actor, MqttMessageDiscardedEventArgs e)
     {
-        await this.PluginManager.RaiseIMqttMessageDiscardedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttMessageDiscardedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)

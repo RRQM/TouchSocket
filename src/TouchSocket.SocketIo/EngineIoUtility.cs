@@ -12,6 +12,9 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Engine.IO 数据包拆分和协议参数解析工具。
+/// </summary>
 public static class EngineIoUtility
 {
     /// <summary>
@@ -84,23 +87,29 @@ public static class EngineIoUtility
         return list;
     }
 
+    /// <summary>
+    /// 将协议版本字符串解析为 Engine.IO 版本。
+    /// </summary>
     public static EngineIoVersion ParserEIO(string value)
     {
         return string.IsNullOrEmpty(value)
-            ? throw new ArgumentException($"“{nameof(value)}”不能为 null 或空。", nameof(value))
+            ? throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(value)), nameof(value))
             : value.Equals("3", StringComparison.OrdinalIgnoreCase)
             ? EngineIoVersion.V3
-            : value.Equals("4", StringComparison.OrdinalIgnoreCase) ? EngineIoVersion.V4 : throw new Exception("未能识别的EIO版本");
+            : value.Equals("4", StringComparison.OrdinalIgnoreCase) ? EngineIoVersion.V4 : throw new Exception(TouchSocket.Core.Strings.EngineIoVersionNotRecognized);
     }
 
+    /// <summary>
+    /// 将传输名称解析为 Engine.IO 传输方式。
+    /// </summary>
     public static EngineIoTransportType ParserTransport(string value)
     {
         return string.IsNullOrEmpty(value)
-            ? throw new ArgumentException($"“{nameof(value)}”不能为 null 或空。", nameof(value))
+            ? throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(value)), nameof(value))
             : value.Equals("polling", StringComparison.OrdinalIgnoreCase)
             ? EngineIoTransportType.Polling
             : value.Equals("websocket", StringComparison.OrdinalIgnoreCase)
                 ? EngineIoTransportType.WebSocket
-                : throw new Exception("未能识别的通信方式");
+            : throw new Exception(TouchSocket.Core.Strings.CommunicationModeNotRecognized);
     }
 }

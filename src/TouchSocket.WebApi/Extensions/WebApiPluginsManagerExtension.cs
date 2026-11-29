@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Rpc;
 using TouchSocket.WebApi;
 
@@ -28,12 +29,12 @@ public static class WebApiPluginManagerExtension
     /// <returns>WebApi解析插件</returns>
     public static WebApiParserPlugin UseWebApi(this IPluginManager pluginManager, Action<WebApiOption> options)
     {
-        var resolver = pluginManager.Resolver;
+        var resolver = pluginManager.ServiceProvider;
         WebApiOption option = new WebApiOption();
 
         options.Invoke(option);
 
-        var webApiParserPlugin = new WebApiParserPlugin(resolver.Resolve<IRpcServerProvider>(), option);
+        var webApiParserPlugin = new WebApiParserPlugin(resolver.GetService<IRpcServerProvider>(), option);
 
         pluginManager.Add(webApiParserPlugin);
 
@@ -59,7 +60,7 @@ public static class WebApiPluginManagerExtension
     {
         var option = new OpenApiOption();
         options.Invoke(option);
-        var plugin = new OpenApiPlugin(pluginManager.Resolver.Resolve<ILog>(), option);
+        var plugin = new OpenApiPlugin(pluginManager.ServiceProvider.GetLogger(typeof(OpenApiPlugin)), option);
         pluginManager.Add(plugin);
     }
 

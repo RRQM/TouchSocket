@@ -17,7 +17,7 @@ namespace TouchSocket.Core;
 /// <summary>
 /// 插件管理器接口
 /// </summary>
-public interface IPluginManager : IDisposableObject, IResolverObject
+public interface IPluginManager : IDisposableObject, IServiceProviderObject
 {
     /// <summary>
     /// 标识该插件管理器是否可用。
@@ -70,7 +70,7 @@ public interface IPluginManager : IDisposableObject, IResolverObject
     /// <param name="sender">事件发送者</param>
     /// <param name="e">事件参数</param>
     /// <returns>表示在执行的插件中，是否处理<see cref="TouchSocketEventArgs.Handled"/>为<see langword="true"/>。</returns>
-    ValueTask<bool> RaiseAsync([DynamicallyAccessedMembers(AOT.PluginMemberType)] Type pluginType, IResolver resolver, object sender, PluginEventArgs e);
+    ValueTask<bool> RaiseAsync([DynamicallyAccessedMembers(AOT.PluginMemberType)] Type pluginType, IServiceProvider resolver, object sender, PluginEventArgs e);
 
     /// <summary>
     /// 移除指定的插件实例

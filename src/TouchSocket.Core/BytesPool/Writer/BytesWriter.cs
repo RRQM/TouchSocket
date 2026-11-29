@@ -68,7 +68,7 @@ public struct BytesWriter : IBytesWriter
         this.m_position += count;
         if (this.m_position > this.m_memory.Length)
         {
-            throw new InvalidOperationException("Advance exceeds the available buffer.");
+            throw new InvalidOperationException(Strings.AdvanceExceedsAvailableBuffer);
         }
     }
 
@@ -77,7 +77,7 @@ public struct BytesWriter : IBytesWriter
     {
         if (this.m_position + sizeHint > this.m_memory.Length)
         {
-            throw new InvalidOperationException("Insufficient space to get memory.");
+            throw new InvalidOperationException(Strings.InsufficientSpaceForMemory);
         }
         return this.m_memory.Slice(this.m_position, sizeHint);
     }
@@ -86,7 +86,7 @@ public struct BytesWriter : IBytesWriter
     public readonly Span<byte> GetSpan(int sizeHint = 0)
     {
         return this.m_position + sizeHint > this.m_memory.Length
-            ? throw new InvalidOperationException("Insufficient space to get span.")
+            ? throw new InvalidOperationException(Strings.InsufficientSpaceForSpan)
             : this.m_memory.Span.Slice(this.m_position, sizeHint);
     }
 

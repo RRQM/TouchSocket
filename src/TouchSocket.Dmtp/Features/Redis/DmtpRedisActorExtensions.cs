@@ -10,7 +10,6 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
-using TouchSocket.Resources;
 
 namespace TouchSocket.Dmtp.Redis;
 
@@ -28,7 +27,7 @@ public static class DmtpRedisActorExtensions
     public static IDmtpRedisActor GetDmtpRedisActor(this IDmtpActorObject client)
     {
         var actor = client.DmtpActor.GetDmtpRedisActor();
-        ThrowHelper.ThrowIfNull(actor, nameof(actor), TouchSocketDmtpResource.RedisActorNull);
+        ThrowHelper.ThrowIfNull(actor, nameof(actor), TouchSocket.Core.Strings.RedisActorArgumentNull);
         return actor;
     }
 

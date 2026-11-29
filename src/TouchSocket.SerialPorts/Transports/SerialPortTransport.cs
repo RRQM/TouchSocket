@@ -12,7 +12,6 @@
 
 using System.IO.Ports;
 using System.Net.Sockets;
-using TouchSocket.Resources;
 
 namespace TouchSocket.SerialPorts;
 
@@ -82,7 +81,7 @@ internal sealed class SerialPortTransport : BaseTransport
                 var result = await this.m_serialCore.ReceiveAsync(memory, cancellationToken).ConfigureDefaultAwait();
                 if (result.BytesTransferred == 0)
                 {
-                    this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocketResource.RemoteDisconnects));
+                    this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
                     await this.m_pipeReceive.Writer.CompleteAsync().ConfigureDefaultAwait();
                     return;
                 }

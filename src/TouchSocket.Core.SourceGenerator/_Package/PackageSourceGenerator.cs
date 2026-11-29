@@ -15,72 +15,14 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System.Collections.Immutable;
 using System.Linq;
-using System.Reflection;
 
 namespace TouchSocket;
 
 [Generator]
 public class PackageSourceGenerator : IIncrementalGenerator
 {
-    private const string GeneratorPackageAttribute = @"
-
-
-/*
-此代码由SourceGenerator工具直接生成，非必要请不要修改此处代码
-*/
-
-#pragma warning disable
-
-using System;
-using System.CodeDom.Compiler;
-
-namespace TouchSocket.Core
-{
-    /// <summary>
-    /// 标识源生成<see cref=""IPackage""/>的实现。
-    /// </summary>
-    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct)]
-    /*GeneratedCode*/
-    internal class GeneratorPackageAttribute : Attribute
-    {
-    }
-
-    /// <summary>
-    /// 标识源生成<see cref=""IPackage""/>成员的特性。
-    /// </summary>
-    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
-    /*GeneratedCode*/
-    internal class PackageMemberAttribute : Attribute
-    {
-        /// <summary>
-        /// 生成行为。一般来说，对于非只读、非重写、且同时拥有get，set（可以私有）访问器的属性，会自动生成。
-        /// 对于字段，均不会自动生成。所以可以使用该设置，来指示生成器的生成行为。
-        /// </summary>
-        public PackageBehavior Behavior { get; set; }
-        public int Index { get; set; }
-        public Type Converter { get; set; }
-    }
-
-    /*GeneratedCode*/
-    internal enum PackageBehavior:byte
-    {
-        Ignore,
-        Include
-    }
-}
-
-";
-
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // 注册预生成的属性代码
-        context.RegisterPostInitializationOutput(ctx =>
-        {
-            var sourceCode = GeneratorPackageAttribute.Replace("/*GeneratedCode*/", $"[global::System.CodeDom.Compiler.GeneratedCode(\"TouchSocket.SourceGenerator\",\"{Assembly.GetExecutingAssembly().GetName().Version.ToString()}\")]");
-
-            ctx.AddSource("GeneratorPackageAttributes.g.cs", sourceCode);
-        });
-
         // 筛选包含GeneratorPackageAttribute的类
         var classDeclarations = context.SyntaxProvider
             .CreateSyntaxProvider(

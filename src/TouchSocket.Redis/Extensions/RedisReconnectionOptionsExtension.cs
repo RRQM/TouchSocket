@@ -27,12 +27,12 @@ public static class RedisReconnectionOptionsExtension
 
         if (span <= TimeSpan.Zero)
         {
-            throw new ArgumentOutOfRangeException(nameof(activeTimeSpan), "活动时间间隔必须大于零");
+            throw new ArgumentOutOfRangeException(nameof(activeTimeSpan), TouchSocket.Core.Strings.IntervalMustBePositive);
         }
 
         if (interval <= TimeSpan.Zero)
         {
-            throw new ArgumentOutOfRangeException(nameof(pingInterval), "PING 间隔必须大于零");
+            throw new ArgumentOutOfRangeException(nameof(pingInterval), TouchSocket.Core.Strings.IntervalMustBePositive);
         }
 
         var lastPingTime = DateTimeOffset.MinValue;
@@ -65,7 +65,7 @@ public static class RedisReconnectionOptionsExtension
                     }
 
                     using var closeCts = new CancellationTokenSource(pingOperationTimeout);
-                    await client.CloseAsync("Redis PING 失败，主动断开连接", closeCts.Token).ConfigureDefaultAwait();
+                    await client.CloseAsync(TouchSocket.Core.Strings.RedisPingFailedDisconnect, closeCts.Token).ConfigureDefaultAwait();
                     return ConnectionCheckResult.Dead;
                 }
                 catch

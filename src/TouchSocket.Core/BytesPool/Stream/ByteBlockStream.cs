@@ -279,7 +279,7 @@ internal sealed partial class ByteBlockStream : Stream
 
         if (!destination.CanWrite)
         {
-            throw new NotSupportedException("目标流不支持写入");
+            throw new NotSupportedException(Strings.TargetStreamCannotWrite);
         }
 
         // 直接使用内存块复制，避免额外的缓冲区分配
@@ -311,7 +311,7 @@ internal sealed partial class ByteBlockStream : Stream
 
         if (!destination.CanWrite)
         {
-            throw new NotSupportedException("目标流不支持写入");
+            throw new NotSupportedException(Strings.TargetStreamCannotWrite);
         }
 
         // 直接使用内存块异步复制

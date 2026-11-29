@@ -50,7 +50,7 @@ public abstract class CustomBetweenAndDataHandlingAdapter<TBetweenAndRequestInfo
         // 检查终止字符是否为空
         if (endCode.IsEmpty)
         {
-            ThrowHelper.ThrowException("区间字符适配器的终止字符不能为空");
+            ThrowHelper.ThrowException(Strings.TerminatorCannotBeEmpty);
         }
         // 获取可读取的字节范围
         var canReadSpan = reader.Sequence;

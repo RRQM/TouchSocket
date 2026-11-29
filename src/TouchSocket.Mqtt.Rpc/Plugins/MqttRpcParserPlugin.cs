@@ -68,7 +68,7 @@ public sealed class MqttRpcParserPlugin : PluginBase, IMqttConnectedPlugin, IMqt
             var actor = new MqttRpcActor
             {
                 SerializerOptions = this.SerializerOptions,
-                Resolver = client.Resolver,
+                ServiceProvider = client.ServiceProvider,
                 ResponseTopic = responseTopic,
                 Logger = client.Logger,
                 SendRequestAction = (payload, ct) => mqttClient.PublishAsync(

@@ -12,8 +12,14 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Socket.IO 编码后的文本数据项或二进制附件。
+/// </summary>
 public readonly struct DataItem
 {
+    /// <summary>
+    /// 使用文本或二进制负载初始化数据项。
+    /// </summary>
     public DataItem(string text)
     {
         this.Text = text;
@@ -21,6 +27,9 @@ public readonly struct DataItem
         this.Bytes = default;
     }
 
+    /// <summary>
+    /// 使用文本或二进制负载初始化数据项。
+    /// </summary>
     public DataItem(ReadOnlyMemory<byte> bytes)
     {
         this.Bytes = bytes;
@@ -28,10 +37,20 @@ public readonly struct DataItem
         this.Text = default;
     }
 
+    /// <summary>
+    /// 二进制负载；文本数据项返回空内存。
+    /// </summary>
     public ReadOnlyMemory<byte> Bytes { get; }
+    /// <summary>
+    /// 数据项是否包含文本负载。
+    /// </summary>
     public bool IsText { get; }
+    /// <summary>
+    /// 文本负载；二进制数据项返回 null。
+    /// </summary>
     public string Text { get; }
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         return this.IsText ? $"IsText={this.IsText},Text={this.Text}" : $"IsText={this.IsText},Length={this.Bytes.Length}";

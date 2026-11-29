@@ -96,7 +96,7 @@ internal sealed class OpenApiDataTypesJsonConverter : JsonConverter<OpenApiDataT
             return dataType;
         }
 
-        throw new JsonException($"不支持的 OpenAPI 数据类型：{value}");
+            throw new JsonException(TouchSocket.Core.Strings.OpenApiDataTypeIsNotSupported(value));
     }
 
     /// <inheritdoc/>

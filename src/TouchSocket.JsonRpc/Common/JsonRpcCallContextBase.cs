@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Rpc;
 
 namespace TouchSocket.JsonRpc;
@@ -27,7 +28,7 @@ public abstract class JsonRpcCallContextBase : CallContext, IJsonRpcCallContext
         this.Token = cancellationToken;
         this.Caller = caller;
     }
-    private IScopedResolver m_scopedResolver;
+    private IServiceScope m_serviceScope;
 
     /// <inheritdoc/>
     public int? JsonRpcId { get; protected set; }
@@ -50,15 +51,15 @@ public abstract class JsonRpcCallContextBase : CallContext, IJsonRpcCallContext
         this.Parameters = parameters;
     }
 
-    internal void SetResolver(IResolver resolver)
+    internal void SetServiceProvider(IServiceProvider resolver)
     {
-        this.Resolver = resolver;
+        this.ServiceProvider = resolver;
     }
 
-    internal void SetResolver(IScopedResolver scopedResolver)
+    internal void SetServiceProvider(IServiceScope serviceScope)
     {
-        this.Resolver = scopedResolver.Resolver;
-        this.m_scopedResolver = scopedResolver;
+        this.ServiceProvider = serviceScope.ServiceProvider;
+        this.m_serviceScope = serviceScope;
     }
 
     /// <inheritdoc/>
@@ -66,7 +67,7 @@ public abstract class JsonRpcCallContextBase : CallContext, IJsonRpcCallContext
     {
         if (disposing)
         {
-            this.m_scopedResolver.SafeDispose();
+            this.m_serviceScope.SafeDispose();
         }
         base.SafetyDispose(disposing);
     }

@@ -61,7 +61,7 @@ internal static class ModbusRtuResponseParser
         }
 
         var handler = registry.GetHandler(functionCode)
-            ?? throw new NotSupportedException($"不支持的Modbus功能码: {functionCode}");
+            ?? throw new NotSupportedException(TouchSocket.Core.Strings.ModbusFunctionCodeIsNotSupported(functionCode));
 
         var firstByte = ReaderExtension.ReadValue<TReader, byte>(ref reader);
         var afterFirstByteLength = handler.GetRtuResponseAfterFirstByteLength(firstByte);

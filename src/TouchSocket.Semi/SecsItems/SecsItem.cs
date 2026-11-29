@@ -63,7 +63,7 @@ public abstract class SecsItem : IPackage
             SecsFormat.U1 => new U1SecsItem(),
             SecsFormat.U2 => new U2SecsItem(),
             SecsFormat.U4 => new U4SecsItem(),
-            _ => throw new NotSupportedException($"不支持的 SecsFormat：{secsFormat}。")
+            _ => throw new NotSupportedException(TouchSocket.Core.Strings.SecsFormatIsNotSupported(secsFormat))
         };
     }
 
@@ -134,7 +134,7 @@ public abstract class SecsItem : IPackage
                     return v;
                 }
             default:
-                throw new NotSupportedException($"不支持的长度字节数：{lenCount}。");
+            throw new NotSupportedException(TouchSocket.Core.Strings.SecsLengthByteCountIsNotSupported(lenCount));
         }
     }
 

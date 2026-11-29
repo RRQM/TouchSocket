@@ -12,6 +12,9 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// 可建立连接的 Socket.IO 客户端。
+/// </summary>
 public interface ISocketIoClient : ISocketIoSession, IConnectableClient
 {
 }

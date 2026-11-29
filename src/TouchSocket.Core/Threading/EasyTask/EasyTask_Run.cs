@@ -10,7 +10,6 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
-using TouchSocket.Resources;
 
 namespace TouchSocket.Core;
 
@@ -27,7 +26,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return Result.FromFail(TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return Result.FromFail(TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         try
@@ -51,7 +50,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return Result.FromFail(TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return Result.FromFail(TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         if (ct.IsCancellationRequested)
@@ -84,7 +83,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return new Result<TResult>(ResultCode.Failure, TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return new Result<TResult>(ResultCode.Failure, TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         try
@@ -109,7 +108,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return new Result<TResult>(ResultCode.Failure, TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return new Result<TResult>(ResultCode.Failure, TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         if (ct.IsCancellationRequested)
@@ -143,7 +142,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return Result.FromFail(TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return Result.FromFail(TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         try
@@ -169,7 +168,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return Result.FromFail(TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return Result.FromFail(TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         if (ct.IsCancellationRequested)
@@ -204,7 +203,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return new Result<TResult>(ResultCode.Failure, TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return new Result<TResult>(ResultCode.Failure, TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         try
@@ -231,7 +230,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return new Result<TResult>(ResultCode.Failure, TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return new Result<TResult>(ResultCode.Failure, TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         if (ct.IsCancellationRequested)
@@ -267,7 +266,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return Result.FromFail(TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return Result.FromFail(TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         try
@@ -295,7 +294,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return Result.FromFail(TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return Result.FromFail(TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         if (ct.IsCancellationRequested)
@@ -332,7 +331,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return new Result<TResult>(ResultCode.Failure, TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return new Result<TResult>(ResultCode.Failure, TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         try
@@ -361,7 +360,7 @@ public static partial class EasyTask
     {
         if (func is null)
         {
-            return new Result<TResult>(ResultCode.Failure, TouchSocketCoreResource.ArgumentIsNull.Format(nameof(func)));
+            return new Result<TResult>(ResultCode.Failure, TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(func)));
         }
 
         if (ct.IsCancellationRequested)
@@ -395,7 +394,7 @@ public static partial class EasyTask
     {
         if (task is null)
         {
-            return Result.FromFail(TouchSocketCoreResource.ArgumentIsNull.Format(nameof(task)));
+            return Result.FromFail(TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(task)));
         }
 
         try
@@ -419,7 +418,7 @@ public static partial class EasyTask
     {
         if (task is null)
         {
-            return new Result<T>(ResultCode.Failure, TouchSocketCoreResource.ArgumentIsNull.Format(nameof(task)));
+            return new Result<T>(ResultCode.Failure, TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(task)));
         }
 
         try

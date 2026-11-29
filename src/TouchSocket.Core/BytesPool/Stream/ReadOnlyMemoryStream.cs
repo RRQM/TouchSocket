@@ -116,7 +116,7 @@ public sealed class ReadOnlyMemoryStream : Stream
 
         if (offset + count > buffer.Length)
         {
-            throw new ArgumentException("Invalid offset and count combination");
+            throw new ArgumentException(Strings.InvalidOffsetAndCount);
         }
 
         var remainingBytes = this.m_memory.Length - this.m_position;
@@ -149,7 +149,7 @@ public sealed class ReadOnlyMemoryStream : Stream
             SeekOrigin.Begin => offset,
             SeekOrigin.Current => this.m_position + offset,
             SeekOrigin.End => this.m_memory.Length + offset,
-            _ => throw new ArgumentException("Invalid seek origin", nameof(origin))
+            _ => throw new ArgumentException(Strings.InvalidSeekOrigin, nameof(origin))
         };
 
         if (newPosition < 0 || newPosition > this.m_memory.Length)
@@ -169,7 +169,7 @@ public sealed class ReadOnlyMemoryStream : Stream
     /// </remarks>
     public override void SetLength(long value)
     {
-        throw new NotSupportedException("Cannot set length on a read-only stream");
+        throw new NotSupportedException(Strings.ReadOnlyStreamCannotSetLength);
     }
 
     /// <summary>
@@ -184,6 +184,6 @@ public sealed class ReadOnlyMemoryStream : Stream
     /// </remarks>
     public override void Write(byte[] buffer, int offset, int count)
     {
-        throw new NotSupportedException("Cannot write to a read-only stream");
+        throw new NotSupportedException(Strings.ReadOnlyStreamCannotWrite);
     }
 }

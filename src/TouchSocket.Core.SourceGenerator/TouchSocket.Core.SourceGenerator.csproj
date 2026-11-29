@@ -25,4 +25,7 @@
 	</ItemGroup>
 
 	<Import Project="..\TouchSocket.SourceGenerator.SharedProject\TouchSocket.SourceGenerator.SharedProject.projitems" Label="Shared" />
+<ItemGroup>
+  <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
+</ItemGroup>
 </Project>

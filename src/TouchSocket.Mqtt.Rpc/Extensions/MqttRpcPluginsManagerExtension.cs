@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Mqtt.Rpc;
 using TouchSocket.Rpc;
 
@@ -31,7 +32,7 @@ public static class MqttRpcPluginsManagerExtension
         var option = new MqttRpcOption();
         options?.Invoke(option);
 
-        var plugin = new MqttRpcParserPlugin(pluginManager.Resolver.Resolve<IRpcServerProvider>(), option);
+        var plugin = new MqttRpcParserPlugin(pluginManager.ServiceProvider.GetService<IRpcServerProvider>(), option);
         pluginManager.Add(plugin);
         return plugin;
     }

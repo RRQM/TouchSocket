@@ -36,12 +36,12 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
 
     private async Task PrivateMqttOnClosing(MqttActor actor, MqttClosingEventArgs e)
     {
-        await this.PluginManager.RaiseIMqttClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnConnected(MqttActor mqttActor, MqttConnectedEventArgs args)
     {
-        await this.PluginManager.RaiseIMqttConnectedPluginAsync(this.Resolver, this, args).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttConnectedPluginAsync(this.ServiceProvider, this, args).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnConnecting(MqttActor mqttActor, MqttConnectingEventArgs e)
@@ -51,17 +51,17 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
             await this.ResetIdAsync(e.ConnectMessage.ClientId, CancellationToken.None).ConfigureDefaultAwait();
         }
 
-        await this.PluginManager.RaiseIMqttConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnMessageArrived(MqttActor actor, MqttReceivedEventArgs e)
     {
-        await this.PluginManager.RaiseIMqttReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnMessageDiscarded(MqttSessionActor actor, MqttMessageDiscardedEventArgs e)
     {
-        await this.PluginManager.RaiseIMqttMessageDiscardedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIMqttMessageDiscardedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)
@@ -116,7 +116,7 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
             {
                 this.m_mqttBroker.RemoveMqttSessionActor(mqttActor.Id);
             }
-            await this.PluginManager.RaiseIMqttClosedPluginAsync(this.Resolver, this, new MqttClosedEventArgs(e.Message)).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseIMqttClosedPluginAsync(this.ServiceProvider, this, new MqttClosedEventArgs(e.Message)).ConfigureDefaultAwait();
         }
         await base.OnTcpClosed(e).ConfigureDefaultAwait();
     }
@@ -137,7 +137,7 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
             {
                 if (mqttMessage is not MqttConnectMessage mqttConnectMessage)
                 {
-                    ThrowHelper.ThrowInvalidOperationException("在未初始化时，必须先进行初始化");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.MqttNotInitialized);
                     return;
                 }
 
@@ -154,7 +154,7 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
                 this.m_mqttActor = actor;
             }
 
-            await this.PluginManager.RaiseIMqttReceivingPluginAsync(this.Resolver, this, new MqttReceivingEventArgs(mqttMessage)).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseIMqttReceivingPluginAsync(this.ServiceProvider, this, new MqttReceivingEventArgs(mqttMessage)).ConfigureDefaultAwait();
 
             await this.m_mqttActor.InputMqttMessageAsync(mqttMessage, CancellationToken.None).ConfigureDefaultAwait();
             //issue:https://github.com/RRQM/TouchSocket/issues/143
@@ -163,7 +163,7 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
                 _ = Task.Run(async () =>
                 {
                     await Task.Yield();
-                    await this.CloseAsync("Mqtt连接被拒绝").ConfigureDefaultAwait();
+                    await this.CloseAsync(TouchSocket.Core.Strings.MqttConnectionRefused).ConfigureDefaultAwait();
                 });
             }
         }

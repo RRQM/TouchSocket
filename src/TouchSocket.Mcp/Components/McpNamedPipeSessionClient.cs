@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.NamedPipe;
 using TouchSocket.Rpc;
 using TouchSocket.Sockets;
@@ -29,11 +30,11 @@ public class McpNamedPipeSessionClient : NamedPipeSessionClient
         await base.OnInitialized().ConfigureDefaultAwait();
         this.m_actor = new McpActor(this.Config.GetValue(McpConfigExtension.McpServerOptionsProperty))
         {
-            Resolver = this.Resolver,
+            ServiceProvider = this.ServiceProvider,
             Logger = this.Logger,
             SendAction = this.SendAsync
         };
-        this.m_actor.SetRpcServerProvider(this.Resolver.Resolve<IRpcServerProvider>());
+        this.m_actor.SetRpcServerProvider(this.ServiceProvider.GetService<IRpcServerProvider>());
     }
 
     /// <inheritdoc/>

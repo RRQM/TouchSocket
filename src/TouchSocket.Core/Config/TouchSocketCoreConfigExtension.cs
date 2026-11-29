@@ -10,6 +10,8 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace TouchSocket.Core;
 
 /// <summary>
@@ -56,30 +58,16 @@ public static class TouchSocketCoreConfigExtension
     /// <summary>
     /// 配置容器注入。
     /// </summary>
-    public static readonly DependencyProperty<Action<IRegistrator>> ConfigureContainerProperty =
+    public static readonly DependencyProperty<Action<IServiceCollection>> ConfigureContainerProperty =
         new("ConfigureContainer", null);
-
-    /// <summary>
-    /// 容器注册
-    /// </summary>
-    [GeneratorProperty(TargetType = typeof(TouchSocketConfig))]
-    public static readonly DependencyProperty<IRegistrator> RegistratorProperty =
-        new("Registrator", default);
-
-    /// <summary>
-    /// 容器提供者
-    /// </summary>
-    [GeneratorProperty(TargetType = typeof(TouchSocketConfig))]
-    public static readonly DependencyProperty<IResolver> ResolverProperty =
-        new("Resolver", null);
 
     /// <summary>
     /// 配置容器注入。
     /// </summary>
     /// <param name="config">待配置的TouchSocketConfig对象。</param>
-    /// <param name="value">一个Action委托，用于注册依赖项。</param>
+    /// <param name="value">用于配置服务集合的委托。</param>
     /// <returns>返回配置对象，允许链式调用。</returns>
-    public static TouchSocketConfig ConfigureContainer(this TouchSocketConfig config, Action<IRegistrator> value)
+    public static TouchSocketConfig ConfigureContainer(this TouchSocketConfig config, Action<IServiceCollection> value)
     {
         // 尝试从配置中获取已存在的Action委托
         if (config.TryGetValue(ConfigureContainerProperty, out var action))

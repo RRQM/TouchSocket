@@ -46,7 +46,7 @@ public class WebApiClientSlim : Http.HttpClientSlim, IWebApiClientBase
     {
         if (parameters.Length != 1 || parameters[0] is not WebApiRequest webApiRequest)
         {
-            throw new Exception("参数不正确");
+            throw new Exception(TouchSocket.Core.Strings.HttpClientParameterInvalid);
         }
 
         var request = new HttpRequestMessage();
@@ -79,11 +79,11 @@ public class WebApiClientSlim : Http.HttpClientSlim, IWebApiClientBase
 
         invokeOption ??= InvokeOption.WaitInvoke;
 
-        await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.Resolver, this, new WebApiEventArgs(request, default)).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, default)).ConfigureDefaultAwait();
 
         var response = await this.HttpClient.SendAsync(request, invokeOption.Token).ConfigureDefaultAwait();
 
-        await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.Resolver, this, new WebApiEventArgs(request, response)).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, response)).ConfigureDefaultAwait();
 
         if (invokeOption.FeedbackType != FeedbackType.WaitInvoke)
         {

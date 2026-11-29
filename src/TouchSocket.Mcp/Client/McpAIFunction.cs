@@ -82,7 +82,7 @@ public sealed class McpAIFunction : AIFunction
             var structured = result.StructuredContent.Value;
             result.Content.RemoveAll(content => content is McpTextContent text && IsDuplicateText(text.Text, structured));
         }
-        return JsonSerializer.SerializeToElement(result, JsonOptions);
+        return JsonSerializer.SerializeToElement(result, JsonOptions.GetTypeInfo(typeof(McpCallToolResult)));
     }
 
     private static bool IsDuplicateText(string text, JsonElement structured)
@@ -112,6 +112,6 @@ public sealed class McpAIFunction : AIFunction
 
     private static JsonElement CreateJsonElement<T>(T value)
     {
-        return JsonSerializer.SerializeToElement(value, JsonOptions);
+        return JsonSerializer.SerializeToElement(value, JsonOptions.GetTypeInfo(typeof(T)));
     }
 }

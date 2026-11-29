@@ -127,7 +127,7 @@ public sealed class SerializObject
                     var fastMemberInfo = new FastMemberInfo(memberInfo, true);
                     if (this.FastMemberInfoDicForIndex.ContainsKey(fastMemberInfo.Index))
                     {
-                        throw new Exception($"类型：{type}中的成员{memberInfo.Name}，在标识{nameof(FastMemberAttribute)}特性时Index重复。");
+                        throw new Exception(Strings.MemberIndexIsAlreadyUsed(fastMemberInfo.Index, memberInfo.Name, type, nameof(FastMemberAttribute)));
                     }
                     this.FastMemberInfoDicForIndex.Add(fastMemberInfo.Index, fastMemberInfo);
                 }

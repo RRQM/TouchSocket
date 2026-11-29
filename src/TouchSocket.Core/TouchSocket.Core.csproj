@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFrameworks>net462;netstandard2.0;netstandard2.1;net6.0;net10.0;net8.0</TargetFrameworks>
+		<TargetFrameworks>net472;netstandard2.0;netstandard2.1;net8.0;net10.0;net11.0</TargetFrameworks>
 		<PackageTags>Message;ArrayPool;Logger;Plugin;3DES;Xml;FilePool;Serialize;TouchSocket</PackageTags>
 		<Description>这是一个基础服务功能的库，其中包含：内存池、对象池、文件池、流式数据解包器、等待逻辑池、AppMessenger、3DES加密、Xml快速存储、运行时间测量器、文件快捷操作、高性能二进制序列化器、规范日志接口等。
 
@@ -9,17 +9,16 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" Condition="'$(TargetFramework)'!='net10.0' And '$(TargetFramework)'!='net11.0'" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" Condition="'$(TargetFramework)'=='net10.0' Or '$(TargetFramework)'=='net11.0'" />
 		<None Include="..\TouchSocket.SourceGenerator.SharedProject\tools\*.ps1" PackagePath="tools" Pack="true" Visible="false" />
 		<Compile Include="..\TouchSocket.Shared\Core\ThrowHelperCore.cs" Link="Exceptions\ThrowHelperCore.cs" />
+		<Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
 		<None Include="..\TouchSocket.Core.SourceGenerator\bin\$(Configuration)\netstandard2.0\TouchSocket.Core.SourceGenerator.dll" PackagePath="analyzers\dotnet\cs" Pack="true" Visible="false" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)'=='netstandard2.0'">
-		<PackageReference Include="System.Text.Json" Version="8.0.5" />
-		<PackageReference Include="System.IO.Pipelines" Version="6.0.3" />
-	</ItemGroup>
-
-	<ItemGroup Condition="'$(TargetFramework)'=='net462'">
 		<PackageReference Include="System.Text.Json" Version="8.0.5" />
 		<PackageReference Include="System.IO.Pipelines" Version="6.0.3" />
 	</ItemGroup>
@@ -39,11 +38,6 @@
 		<PackageReference Include="System.IO.Pipelines" Version="6.0.3" />
 	</ItemGroup>
 
-	<ItemGroup Condition="'$(TargetFramework)'=='net6.0'">
-		<PackageReference Include="System.Text.Json" Version="8.0.5" />
-		<PackageReference Include="System.IO.Pipelines" Version="6.0.3" />
-	</ItemGroup>
-
 	<ItemGroup Condition="'$(TargetFramework)'=='net10.0'">
 	</ItemGroup>
 
@@ -51,19 +45,4 @@
 		<PackageReference Include="System.IO.Pipelines" Version="8.0.0" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <Compile Update="Resources\TouchSocketCoreResource.Designer.cs">
-	    <DesignTime>True</DesignTime>
-	    <AutoGen>True</AutoGen>
-	    <DependentUpon>TouchSocketCoreResource.resx</DependentUpon>
-	  </Compile>
-	</ItemGroup>
-
-	<ItemGroup>
-		<EmbeddedResource Update="Resources\TouchSocketCoreResource.resx">
-			<Generator>PublicResXFileCodeGenerator</Generator>
-			<LastGenOutput>TouchSocketCoreResource.Designer.cs</LastGenOutput>
-			<CustomToolNamespace>TouchSocket.Resources</CustomToolNamespace>
-		</EmbeddedResource>
-	</ItemGroup>
 </Project>

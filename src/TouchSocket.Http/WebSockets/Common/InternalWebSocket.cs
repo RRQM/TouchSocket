@@ -46,10 +46,10 @@ internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSo
     public bool IsClient => !this.m_isServer;
     public DateTimeOffset LastReceivedTime => this.Client.LastReceivedTime;
     public DateTimeOffset LastSentTime => this.Client.LastSentTime;
-    public ILog Logger => this.Client.Logger;
+    public ILogger Logger => this.Client.Logger;
     public bool Online { get; set; }
     public Protocol Protocol => Protocol.WebSocket;
-    public IResolver Resolver => this.m_isServer ? this.m_httpSocketClient.Resolver : this.m_httpClientBase.Resolver;
+    public IServiceProvider ServiceProvider => this.m_isServer ? this.m_httpSocketClient.ServiceProvider : this.m_httpClientBase.ServiceProvider;
     public string Version { get; set; }
 
     public Task<Result> CloseAsync(string msg, CancellationToken cancellationToken = default)
@@ -213,7 +213,7 @@ internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSo
     {
         if (this.m_autoReceive)
         {
-            ThrowHelper.ThrowInvalidOperationException("在自动接收模式下不能调用ReadAsync");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.ReadAsyncNotAllowedInAutoReceiveMode);
         }
 
         return this.InternalReadAsync(cancellationToken);

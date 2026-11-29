@@ -12,7 +12,6 @@
 
 using System.IO.Ports;
 using System.Runtime.CompilerServices;
-using TouchSocket.Resources;
 
 namespace TouchSocket.SerialPorts;
 
@@ -53,7 +52,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
     /// </summary>
     protected virtual async Task OnSerialClosed(ClosedEventArgs e)
     {
-        await this.PluginManager.RaiseISerialClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseISerialClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -61,7 +60,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
     /// </summary>
     protected virtual async Task OnSerialClosing(ClosingEventArgs e)
     {
-        await this.PluginManager.RaiseISerialClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseISerialClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -69,7 +68,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
     /// </summary>
     protected virtual async Task OnSerialConnected(ConnectedEventArgs e)
     {
-        await this.PluginManager.RaiseISerialConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseISerialConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -77,7 +76,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
     /// </summary>
     protected virtual async Task OnSerialConnecting(ConnectingEventArgs e)
     {
-        await this.PluginManager.RaiseISerialConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseISerialConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -86,7 +85,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
     /// <returns>如果返回<see langword="true"/>则表示数据已被处理，且不会再向下传递。</returns>
     protected virtual async Task OnSerialReceived(ReceivedDataEventArgs e)
     {
-        await this.PluginManager.RaiseISerialReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseISerialReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -100,7 +99,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
     protected virtual ValueTask<bool> OnSerialReceiving(IBytesReader byteBlock)
     {
         // 将原始数据传递给所有相关的预处理插件，以进行初步的数据处理
-        return this.PluginManager.RaiseISerialReceivingPluginAsync(this.Resolver, this, m_bytesReaderEventArgs.Reset(byteBlock));
+        return this.PluginManager.RaiseISerialReceivingPluginAsync(this.ServiceProvider, this, m_bytesReaderEventArgs.Reset(byteBlock));
     }
 
     /// <summary>
@@ -114,7 +113,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
     /// </remarks>
     protected virtual ValueTask<bool> OnSerialSending(ReadOnlyMemory<byte> memory)
     {
-        return this.PluginManager.RaiseISerialSendingPluginAsync(this.Resolver, this, m_sendingEventArgs.Reset(memory));
+        return this.PluginManager.RaiseISerialSendingPluginAsync(this.ServiceProvider, this, m_sendingEventArgs.Reset(memory));
     }
 
     private Task PrivateOnClosing(ClosingEventArgs e)
@@ -147,7 +146,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -270,7 +269,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
         {
             _ = EasyTask.SafeRun(async () =>
             {
-                await this.CloseAsync(TouchSocketResource.DisposeClose).ConfigureDefaultAwait();
+                await this.CloseAsync(TouchSocket.Core.Strings.DisposeActivelyDisconnects).ConfigureDefaultAwait();
                 this.m_semaphoreForConnectAndClose.SafeDispose();
             });
         }
@@ -386,7 +385,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
 
         if (!serialPort.IsOpen)
         {
-            ThrowHelper.ThrowException(TouchSocketCoreResource.UnknownError);
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.UnknownError);
         }
         return new SerialCore(serialPort, option.StreamAsync);
     }

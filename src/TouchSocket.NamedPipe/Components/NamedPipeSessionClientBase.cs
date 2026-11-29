@@ -10,9 +10,9 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using TouchSocket.Resources;
 
 namespace TouchSocket.NamedPipe;
 
@@ -22,7 +22,7 @@ namespace TouchSocket.NamedPipe;
 [DebuggerDisplay("Id={Id},IP={IP},Port={Port}")]
 [CodeInject.RegionInject(FileName = "TcpClientBase.cs", RegionName = "ReceiveLoopAsync", Placeholders = new[] { "OnTcpReceiving", "OnNamedPipeReceiving" })]
 [CodeInject.RegionInject(FileName = "TcpClientBase.cs", RegionName = "内置常规数据发送", Placeholders = new[] { "OnTcpSending", "OnNamedPipeSending" })]
-public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject, INamedPipeSession, INamedPipeListenableClient, IIdClient
+public abstract partial class NamedPipeSessionClientBase : ServiceProviderConfigObject, INamedPipeSession, INamedPipeListenableClient, IIdClient
 {
     #region 字段
 
@@ -33,7 +33,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     private volatile bool m_online;
     private IPluginManager m_pluginManager;
     private Task m_runTask;
-    private IScopedResolver m_scopedResolver;
+    private IServiceScope m_serviceScope;
     private INamedPipeServiceBase m_service;
     private NamedPipeTransport m_transport;
     private Func<NamedPipeSessionClientBase, bool> m_tryAddAction;
@@ -85,7 +85,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     public Protocol Protocol { get; protected set; }
 
     /// <inheritdoc/>
-    public override IResolver Resolver => this.m_scopedResolver.Resolver;
+    public override IServiceProvider ServiceProvider => this.m_serviceScope.ServiceProvider;
 
     /// <inheritdoc/>
     public INamedPipeServiceBase Service => this.m_service;
@@ -119,15 +119,15 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
         }
     }
 
-    internal async Task InternalInitialized(TouchSocketConfig config, NamedPipeListenOption option, IResolver resolver, IPluginManager pluginManager, INamedPipeServiceBase serviceBase, Func<NamedPipeSessionClientBase, bool> tryAddAction, TryOutEventHandler<NamedPipeSessionClientBase> tryRemoveAction, TryOutEventHandler<NamedPipeSessionClientBase> tryGet)
+    internal async Task InternalInitialized(TouchSocketConfig config, NamedPipeListenOption option, IServiceProvider resolver, IPluginManager pluginManager, INamedPipeServiceBase serviceBase, Func<NamedPipeSessionClientBase, bool> tryAddAction, TryOutEventHandler<NamedPipeSessionClientBase> tryRemoveAction, TryOutEventHandler<NamedPipeSessionClientBase> tryGet)
     {
         this.m_config = config;
         this.m_pluginManager = pluginManager;
 
         this.m_listenOption = option;
 
-        this.m_scopedResolver = resolver.CreateScopedResolver();
-        this.Logger ??= this.m_scopedResolver.Resolver.Resolve<ILog>();
+        this.m_serviceScope = resolver.CreateScope();
+        this.Logger ??= this.m_serviceScope.ServiceProvider.GetLogger(this.GetType());
 
         this.m_service = serviceBase;
 
@@ -165,7 +165,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -242,7 +242,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     /// <returns>表示异步操作的任务。</returns>
     protected virtual async Task IdChanged(string sourceId, string targetId)
     {
-        await this.PluginManager.RaiseIIdChangedPluginAsync(this.Resolver, this, new IdChangedEventArgs(sourceId, targetId)).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIIdChangedPluginAsync(this.ServiceProvider, this, new IdChangedEventArgs(sourceId, targetId)).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -251,7 +251,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     /// </summary>
     protected virtual async Task OnNamedPipeReceived(ReceivedDataEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -261,7 +261,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     protected virtual ValueTask<bool> OnNamedPipeReceiving(IBytesReader reader)
     {
         // 将原始数据传递给所有相关的预处理插件，以进行初步的数据处理
-        return this.PluginManager.RaiseINamedPipeReceivingPluginAsync(this.Resolver, this, m_bytesReaderEventArgs.Reset(reader));
+        return this.PluginManager.RaiseINamedPipeReceivingPluginAsync(this.ServiceProvider, this, m_bytesReaderEventArgs.Reset(reader));
     }
 
     /// <summary>
@@ -272,7 +272,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     protected virtual ValueTask<bool> OnNamedPipeSending(ReadOnlyMemory<byte> memory)
     {
         // 将发送事件委托给插件管理器处理，异步调用相关插件的发送逻辑
-        return this.PluginManager.RaiseINamedPipeSendingPluginAsync(this.Resolver, this, m_sendingEventArgs.Reset(memory));
+        return this.PluginManager.RaiseINamedPipeSendingPluginAsync(this.ServiceProvider, this, m_sendingEventArgs.Reset(memory));
     }
 
     /// <summary>
@@ -286,7 +286,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
         // 检查新Id是否为空或null
         if (string.IsNullOrEmpty(newId))
         {
-            throw new ArgumentException($"“{nameof(newId)}”不能为 null 或空。", nameof(newId));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(newId)), nameof(newId));
         }
 
         // 如果新旧Id相同，则无需进行更改
@@ -319,12 +319,12 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
                 // 再次尝试添加，如果失败，则抛出异常
                 if (this.m_tryAddAction(sessionClient))
                 {
-                    ThrowHelper.ThrowException(TouchSocketResource.IdAlreadyExists.Format(newId));
+                    ThrowHelper.ThrowException(TouchSocket.Core.Strings.IdIsAlreadyUsed(newId));
                 }
                 else
                 {
                     // 如果恢复旧Id也失败，则关闭Socket客户端
-                    await sessionClient.CloseAsync("修改新Id时操作失败，且回退旧Id时也失败。").ConfigureDefaultAwait();
+                    await sessionClient.CloseAsync(TouchSocket.Core.Strings.ResetIdAndRollbackFailed).ConfigureDefaultAwait();
                 }
             }
         }
@@ -352,7 +352,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     {
         if (disposing)
         {
-            _ = EasyTask.SafeRun(async () => await this.CloseAsync(TouchSocketResource.DisposeClose).ConfigureDefaultAwait());
+            _ = EasyTask.SafeRun(async () => await this.CloseAsync(TouchSocket.Core.Strings.DisposeActivelyDisconnects).ConfigureDefaultAwait());
         }
         base.SafetyDispose(disposing);
     }
@@ -410,7 +410,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     /// </summary>
     protected virtual async Task OnNamedPipeClosed(ClosedEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -418,7 +418,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     /// </summary>
     protected virtual async Task OnNamedPipeClosing(ClosingEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -426,7 +426,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     /// </summary>
     protected virtual async Task OnNamedPipeConnected(ConnectedEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -434,7 +434,7 @@ public abstract partial class NamedPipeSessionClientBase : ResolverConfigObject,
     /// </summary>
     protected virtual async Task OnNamedPipeConnecting(ConnectingEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private Task PrivateOnNamedPipeClosing(ClosingEventArgs e)

@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
@@ -39,12 +40,12 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
     /// <summary>
     /// 获取或设置日志记录器。
     /// </summary>
-    public ILog Logger { get; set; }
+    public ILogger Logger { get; set; }
 
     /// <summary>
     /// 获取或设置解析器。
     /// </summary>
-    public IResolver Resolver { get; set; }
+    public IServiceProvider ServiceProvider { get; set; }
 
     /// <summary>
     /// 获取或设置RPC调度器。
@@ -98,11 +99,11 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
                 var rpcMethod = callContext.RpcMethod;
                 if (rpcMethod == null || rpcMethod.Reenterable == false || this.RpcDispatcher.Reenterable == false)
                 {
-                    callContext.SetResolver(this.Resolver);
+                    callContext.SetServiceProvider(this.ServiceProvider);
                 }
                 else
                 {
-                    callContext.SetResolver(this.Resolver.CreateScopedResolver());
+                    callContext.SetServiceProvider(this.ServiceProvider.CreateScope());
                 }
 
                 this.BuildRequestContext(callContext, jsonRpcRequest);
@@ -117,12 +118,12 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
             else
             {
                 //throw new RpcException(Resources.TouchSocketCoreResource.JsonRpcParseError);
-                throw new RpcException("无法解析的JsonRpc数据");
+            throw new RpcException(TouchSocket.Core.Strings.JsonRpcDataInvalid);
             }
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex.Message);
+            this.Logger?.LogDebug(ex.Message);
         }
     }
 
@@ -197,7 +198,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
                                     }
                                 }
                             case WaitDataStatus.Overtime:
-                                throw new TimeoutException(Resources.TouchSocketCoreResource.OperationOvertime);
+                                throw new TimeoutException(TouchSocket.Core.Strings.OperationOvertime);
                             case WaitDataStatus.Canceled:
                                 return default;
 
@@ -264,11 +265,11 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
                 }
             case InvokeStatus.UnFound:
                 {
-                    return new JsonRpcError(-32601, "函数未找到");
+                    return new JsonRpcError(-32601, TouchSocket.Core.Strings.RpcFunctionNotFound);
                 }
             case InvokeStatus.UnEnable:
                 {
-                    return new JsonRpcError(-32601, "函数已被禁用");
+                    return new JsonRpcError(-32601, TouchSocket.Core.Strings.RpcFunctionDisabled);
                 }
             case InvokeStatus.InvocationException:
                 {
@@ -308,7 +309,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
                     }
                     else if (parameter.IsFromServices)
                     {
-                        ps[i] = callContext.Resolver.Resolve(parameter.Type);
+                        ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
                     }
                     else if (parameter.Type == typeof(CancellationToken))
                     {
@@ -337,7 +338,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
                         }
                         else if (parameter.IsFromServices)
                         {
-                            ps[i] = callContext.Resolver.Resolve(parameter.Type);
+                            ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
                         }
                         else if (parameter.Type == typeof(CancellationToken))
                         {
@@ -370,7 +371,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
                         }
                         else if (parameter.IsFromServices)
                         {
-                            ps[i] = callContext.Resolver.Resolve(parameter.Type);
+                            ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
                         }
                         else if (parameter.Type == typeof(CancellationToken))
                         {
@@ -393,7 +394,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
             }
             else
             {
-                throw new RpcException("未知参数类型");
+            throw new RpcException(TouchSocket.Core.Strings.UnknownParameterType);
             }
 
             callContext.SetParameters(ps);
@@ -424,7 +425,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex.Message);
+            this.Logger?.LogDebug(ex.Message);
         }
     }
 
@@ -472,7 +473,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex.Message);
+            this.Logger?.LogDebug(ex.Message);
         }
         finally
         {

@@ -19,6 +19,7 @@ namespace TouchSocket.Mcp;
 /// </summary>
 [JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(object))]
+[JsonSerializable(typeof(Dictionary<string, object>))]
 [JsonSerializable(typeof(McpRequest))]
 [JsonSerializable(typeof(McpResponse))]
 [JsonSerializable(typeof(McpNotification))]

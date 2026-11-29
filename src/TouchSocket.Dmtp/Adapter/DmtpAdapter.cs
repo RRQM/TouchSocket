@@ -33,7 +33,7 @@ public sealed class DmtpAdapter : CustomDataHandlingAdapter<DmtpMessage>
         var offset = 0;
         if (header[offset++] != DmtpMessage.Head[0] || header[offset++] != DmtpMessage.Head[1])
         {
-            throw new Exception("这可能不是Dmtp协议数据");
+            throw new Exception(TouchSocket.Core.Strings.DataMayNotBeDmtp);
         }
         var protocolFlags = TouchSocketBitConverter.BigEndian.To<ushort>(header.Slice(offset));
         offset += 2;
@@ -41,7 +41,7 @@ public sealed class DmtpAdapter : CustomDataHandlingAdapter<DmtpMessage>
 
         if (bodyLength < 0 || bodyLength > int.MaxValue - 8)
         {
-            throw new ArgumentOutOfRangeException(nameof(bodyLength), "Dmtp报文长度无效。");
+            throw new ArgumentOutOfRangeException(nameof(bodyLength), TouchSocket.Core.Strings.DmtpMessageLengthInvalid);
         }
         this.ThrowIfMoreThanMaxPackageSize(bodyLength + 8);
         if (reader.BytesRemaining < bodyLength + 8L)
@@ -63,7 +63,7 @@ public sealed class DmtpAdapter : CustomDataHandlingAdapter<DmtpMessage>
     {
         if (requestInfo is not DmtpMessage message)
         {
-            throw new Exception($"无法将{nameof(requestInfo)}转换为{nameof(DmtpMessage)}");
+            throw new Exception(TouchSocket.Core.Strings.DmtpMessageConversionIsFailed(nameof(requestInfo), nameof(DmtpMessage)));
         }
         this.ThrowIfMoreThanMaxPackageSize(message.MaxLength);
         message.Build(ref writer);

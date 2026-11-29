@@ -40,6 +40,6 @@ internal abstract class ModbusUdpCustomDataHandlingAdapter<TRequest> : UdpDataHa
             return this.GoSendAsync(endPoint, builder.BuildAsBytes(), cancellationToken);
         }
 
-        throw new NotSupportedException($"不支持发送类型为{nameof(IBytesBuilder)}以外的请求。");
+            throw new NotSupportedException(TouchSocket.Core.Strings.ModbusRequestTypeIsNotSupported(nameof(IBytesBuilder)));
     }
 }

@@ -4,6 +4,7 @@
 	<Import Project="Props\*.props" />
 
 	<PropertyGroup>
+		<Nullable>disable</Nullable>
 		<Version>$(TouchSocketVersion)</Version>
 		<SolutionDir Condition="'$(SolutionDir)'==''">$(MSBuildThisFileDirectory)..\</SolutionDir>
 		<CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
@@ -50,9 +51,6 @@
 	<PropertyGroup Condition="'$(TargetFramework)'=='netstandard2.0'">
 		<DefineConstants></DefineConstants>
 	</PropertyGroup>
-	<PropertyGroup Condition="'$(TargetFramework)'=='net462'">
-		<DefineConstants></DefineConstants>
-	</PropertyGroup>
 	<PropertyGroup Condition="'$(TargetFramework)'=='net472'">
 		<DefineConstants></DefineConstants>
 	</PropertyGroup>
@@ -62,10 +60,7 @@
 	<PropertyGroup Condition="'$(TargetFramework)'=='netstandard2.1'">
 		<DefineConstants>AsyncEnumerable;DefaultInterfaceMethods;</DefineConstants>
 	</PropertyGroup>
-	<PropertyGroup Condition="'$(TargetFramework)'=='net6.0'">
-		<DefineConstants>AsyncEnumerable;DisposeAsync;DefaultInterfaceMethods;CollectionsMarshal</DefineConstants>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(TargetFramework)'=='net10.0'">
+	<PropertyGroup Condition="'$(TargetFramework)'=='net10.0' Or '$(TargetFramework)'=='net11.0'">
 		<DefineConstants>AsyncEnumerable;DisposeAsync;DefaultInterfaceMethods;CollectionsMarshal</DefineConstants>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(TargetFramework)'=='net8.0'">
@@ -145,8 +140,13 @@
 		</PackageReference>
 	</ItemGroup>
 
+	<!--日志相关的全局 using，确保 CodeInject 生成的代码也能解析 ILogger 扩展方法-->
+	<ItemGroup Condition="'$(IsSourceGenerator)'!='True'">
+		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
+
 	<ItemGroup>
-		<PackageReference Include="PolySharp" Version="1.15.0">
+		<PackageReference Include="PolySharp" Version="1.17.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>

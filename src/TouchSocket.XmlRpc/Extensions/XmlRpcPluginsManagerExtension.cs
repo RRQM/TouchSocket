@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Rpc;
 using TouchSocket.XmlRpc;
 
@@ -31,7 +32,7 @@ public static class XmlRpcPluginManagerExtension
         var option = new XmlRpcOption();
 
         options.Invoke(option);
-        var plugin = new XmlRpcParserPlugin(pluginManager.Resolver.Resolve<IRpcServerProvider>(), option);
+        var plugin = new XmlRpcParserPlugin(pluginManager.ServiceProvider.GetService<IRpcServerProvider>(), option);
         pluginManager.Add(plugin);
         return plugin;
     }

@@ -158,7 +158,7 @@ public static partial class ReaderExtension
         }
         else
         {
-            throw new NotSupportedException($"不支持枚举的底层类型{underlyingType}。");
+            throw new NotSupportedException(Strings.FormatUnsupportedEnumUnderlyingType(underlyingType));
         }
     }
 
@@ -176,7 +176,7 @@ public static partial class ReaderExtension
         where TReader : IBytesReader
     {
         var status = ReadValue<TReader, byte>(ref reader);
-        return status == 0 || (status == 1 ? false : throw new Exception("标识既非Null，也非NotNull，可能是流位置发生了错误。"));
+        return status == 0 || (status == 1 ? false : throw new Exception(Strings.MarkerIsInvalid));
     }
 
     /// <summary>

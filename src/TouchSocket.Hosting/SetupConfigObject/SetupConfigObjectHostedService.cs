@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using Microsoft.Extensions.Hosting;
-using TouchSocket.Core.AspNetCore;
 
 namespace TouchSocket.Hosting;
 
@@ -22,7 +21,7 @@ public class SetupConfigObjectHostedService<TConfigObject> : IHostedService wher
 {
     private TouchSocketConfig m_config;
     private TConfigObject m_configObject;
-    private IResolver m_resolver;
+    private IServiceProvider m_resolver;
 
     /// <summary>
     /// Config配置
@@ -35,9 +34,9 @@ public class SetupConfigObjectHostedService<TConfigObject> : IHostedService wher
     public TConfigObject ConfigObject => this.m_configObject;
 
     /// <summary>
-    /// IResolver
+    /// IServiceProvider
     /// </summary>
-    public IResolver Resolver => this.m_resolver;
+    public IServiceProvider ServiceProvider => this.m_resolver;
 
     #region Internal
 
@@ -51,19 +50,18 @@ public class SetupConfigObjectHostedService<TConfigObject> : IHostedService wher
         this.m_configObject = configObject;
     }
 
-    internal void SetProvider(IServiceProvider serviceProvider, AspNetCoreContainer container)
+    internal void SetServiceProvider(IServiceProvider resolver)
     {
-        container.BuildResolver(serviceProvider);
-        this.m_resolver = container;
-        this.OnSetResolver(this.Resolver);
+        this.m_resolver = resolver;
+        this.OnSetServiceProvider(this.ServiceProvider);
     }
 
     #endregion Internal
 
     /// <summary>
-    /// 在设置完成<see cref="IResolver"/>时调用。
+    /// 在设置完成<see cref="IServiceProvider"/>时调用。
     /// </summary>
-    protected virtual void OnSetResolver(IResolver resolver)
+    protected virtual void OnSetServiceProvider(IServiceProvider resolver)
     {
     }
 
@@ -72,9 +70,9 @@ public class SetupConfigObjectHostedService<TConfigObject> : IHostedService wher
     /// </summary>
     public virtual async Task StartAsync(CancellationToken cancellationToken)
     {
-        this.m_config.RemoveValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty);
-        this.m_config.SetResolver(this.m_resolver);
-        await this.m_configObject.SetupAsync(this.m_config.Clone()).ConfigureDefaultAwait();
+        var config = this.m_config.Clone();
+        config.SetServiceProvider(this.m_resolver);
+        await this.m_configObject.SetupAsync(config).ConfigureDefaultAwait();
     }
 
     /// <inheritdoc/>

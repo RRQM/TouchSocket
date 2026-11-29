@@ -24,14 +24,14 @@ namespace TouchSocket.WebApi.Swagger;
 [PluginOption(Singleton = true)]
 internal sealed class SwaggerPlugin : PluginBase, IServerStartedPlugin, IHttpPlugin
 {
-    private readonly ILog m_logger;
+    private readonly ILogger m_logger;
     private readonly SwaggerOption m_options;
     private readonly Dictionary<string, ReadOnlyMemory<byte>> m_resources = new();
 
     /// <summary>
     /// 初始化 <see cref="SwaggerPlugin"/> 的新实例。
     /// </summary>
-    public SwaggerPlugin(ILog logger, SwaggerOption options)
+    public SwaggerPlugin(ILogger logger, SwaggerOption options)
     {
         this.m_logger = logger;
         this.m_options = options;
@@ -49,7 +49,7 @@ internal sealed class SwaggerPlugin : PluginBase, IServerStartedPlugin, IHttpPlu
         var openApiPlugin = sender.PluginManager.Plugins.OfType<OpenApiPlugin>().FirstOrDefault();
         if (openApiPlugin == null)
         {
-            this.m_logger?.Warning($"该服务器中似乎没有添加{nameof(OpenApiPlugin)}，Swagger UI 的 JSON 端点可能无法访问。");
+            this.m_logger?.LogWarning(TouchSocket.Core.Strings.OpenApiPluginMissing(nameof(OpenApiPlugin)));
         }
 
         this.LoadUiResources(openApiPlugin);
@@ -104,7 +104,7 @@ internal sealed class SwaggerPlugin : PluginBase, IServerStartedPlugin, IHttpPlu
             }
             catch (Exception ex)
             {
-                this.m_logger?.Exception(this, ex);
+                this.m_logger?.LogError(ex, ex.Message);
             }
         }
     }
@@ -143,7 +143,7 @@ internal sealed class SwaggerPlugin : PluginBase, IServerStartedPlugin, IHttpPlu
         }
         catch (Exception ex)
         {
-            this.m_logger?.Debug(this, ex);
+            this.m_logger?.LogDebug(ex, ex.Message);
         }
     }
 

@@ -13,7 +13,6 @@
 using System.IO.Pipes;
 using System.Runtime.CompilerServices;
 using System.Security.Principal;
-using TouchSocket.Resources;
 
 namespace TouchSocket.NamedPipe;
 
@@ -56,7 +55,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
     /// </summary>
     protected virtual async Task OnNamedPipeClosed(ClosedEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -64,7 +63,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
     /// </summary>
     protected virtual async Task OnNamedPipeClosing(ClosingEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -72,7 +71,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
     /// </summary>
     protected virtual async Task OnNamedPipeConnected(ConnectedEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -80,7 +79,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
     /// </summary>
     protected virtual async Task OnNamedPipeConnecting(ConnectingEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task PrivateOnNamedPipeClosing(ClosingEventArgs e)
@@ -113,7 +112,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -241,7 +240,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
     {
         try
         {
-            await this.CloseAsync(TouchSocketResource.DisposeClose).ConfigureDefaultAwait();
+            await this.CloseAsync(TouchSocket.Core.Strings.DisposeActivelyDisconnects).ConfigureDefaultAwait();
             var runTask = this.m_runTask;
             if (runTask != null)
             {
@@ -251,7 +250,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -299,7 +298,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
 
                 if (!namedPipe.IsConnected)
                 {
-                    ThrowHelper.ThrowException(TouchSocketCoreResource.UnknownError);
+                    ThrowHelper.ThrowException(TouchSocket.Core.Strings.UnknownError);
                 }
 
                 transport = new NamedPipeTransport(namedPipe, this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty));
@@ -350,7 +349,6 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
 
     #endregion Connect
 
-
     /// <summary>
     /// 处理已接收到的数据。
     /// <para>根据不同的数据处理适配器，会传递不同的数据</para>
@@ -358,7 +356,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
     /// <returns>如果返回<see langword="true"/>则表示数据已被处理，且不会再向下传递。</returns>
     protected virtual async Task OnNamedPipeReceived(ReceivedDataEventArgs e)
     {
-        await this.PluginManager.RaiseINamedPipeReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseINamedPipeReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -368,7 +366,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
     protected virtual ValueTask<bool> OnNamedPipeReceiving(IBytesReader reader)
     {
         // 将原始数据传递给所有相关的预处理插件，以进行初步的数据处理
-        return this.PluginManager.RaiseINamedPipeReceivingPluginAsync(this.Resolver, this, m_bytesReaderEventArgs.Reset(reader));
+        return this.PluginManager.RaiseINamedPipeReceivingPluginAsync(this.ServiceProvider, this, m_bytesReaderEventArgs.Reset(reader));
     }
 
     /// <summary>
@@ -379,7 +377,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
     protected virtual ValueTask<bool> OnNamedPipeSending(ReadOnlyMemory<byte> memory)
     {
         // 将发送任务委托给插件管理器，以便在所有相关的插件中引发命名管道发送事件
-        return this.PluginManager.RaiseINamedPipeSendingPluginAsync(this.Resolver, this, m_sendingEventArgs.Reset(memory));
+        return this.PluginManager.RaiseINamedPipeSendingPluginAsync(this.ServiceProvider, this, m_sendingEventArgs.Reset(memory));
     }
 
     /// <summary>

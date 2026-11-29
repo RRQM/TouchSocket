@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Rpc;
 
 namespace TouchSocket.Dmtp.Rpc;
@@ -17,24 +18,24 @@ namespace TouchSocket.Dmtp.Rpc;
 internal sealed class DmtpRpcCallContext : CallContext, IDmtpRpcCallContext
 {
     private readonly Lock m_locker = new Lock();
-    private readonly IScopedResolver m_scopedResolver;
+    private readonly IServiceScope m_serviceScope;
     private bool m_canceled;
     private CancellationTokenSource m_tokenSource;
 
-    public DmtpRpcCallContext(IDmtpActor actor, RpcMethod rpcMethod, DmtpRpcRequestPackage dmtpRpcPackage, IScopedResolver scopedResolver)
-        : base(actor.Client, rpcMethod, scopedResolver.Resolver)
+    public DmtpRpcCallContext(IDmtpActor actor, RpcMethod rpcMethod, DmtpRpcRequestPackage dmtpRpcPackage, IServiceScope serviceScope)
+        : base(actor.Client, rpcMethod, serviceScope.ServiceProvider)
     {
         this.Actor = actor;
         this.DmtpRpcPackage = dmtpRpcPackage;
-        this.m_scopedResolver = scopedResolver;
+        this.m_serviceScope = serviceScope;
     }
 
-    public DmtpRpcCallContext(IDmtpActor actor, RpcMethod rpcMethod, DmtpRpcRequestPackage dmtpRpcPackage, IResolver resolver)
+    public DmtpRpcCallContext(IDmtpActor actor, RpcMethod rpcMethod, DmtpRpcRequestPackage dmtpRpcPackage, IServiceProvider resolver)
         : base(actor.Client, rpcMethod, resolver)
     {
         this.Actor = actor;
         this.DmtpRpcPackage = dmtpRpcPackage;
-        this.m_scopedResolver = default;
+        this.m_serviceScope = default;
     }
 
     public IDmtpActor Actor { get; }
@@ -97,7 +98,7 @@ internal sealed class DmtpRpcCallContext : CallContext, IDmtpRpcCallContext
     {
         if (disposing)
         {
-            this.m_scopedResolver?.Dispose();
+            this.m_serviceScope?.Dispose();
             lock (this.m_locker)
             {
                 this.m_tokenSource?.Dispose();

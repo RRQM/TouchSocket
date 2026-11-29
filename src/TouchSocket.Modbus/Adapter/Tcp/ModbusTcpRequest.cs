@@ -48,7 +48,7 @@ internal sealed class ModbusTcpRequest : ModbusTcpBase, IBytesBuilder, IRequestI
         where TWriter : IBytesWriter
     {
         var handler = this.m_registry.GetHandler(this.FunctionCode)
-            ?? throw new InvalidOperationException($"不支持的Modbus功能码: {this.FunctionCode}");
+            ?? throw new InvalidOperationException(TouchSocket.Core.Strings.ModbusFunctionCodeIsNotSupported(this.FunctionCode));
 
         // Modbus单帧不超过2048字节，直接预留，无需提前计算PDU长度
         var memory = writer.GetMemory(2048);

@@ -21,6 +21,10 @@ namespace TouchSocket.Mcp;
 /// <summary>
 /// 提供 MCP JSON Schema 生成能力。
 /// </summary>
+/// <remarks>
+/// 属性描述从 <see cref="JsonPropertyInfo.AttributeProvider"/> 读取。使用源生成上下文时，
+/// 可通过元数据解析器为属性提供描述特性，避免在运行时枚举未保留的类型成员。
+/// </remarks>
 public static class McpJsonSchemaGenerator
 {
     #region Methods
@@ -30,6 +34,7 @@ public static class McpJsonSchemaGenerator
     /// </summary>
     /// <typeparam name="T">目标类型。</typeparam>
     /// <param name="jsonSerializerOptions">JSON 序列化选项。</param>
+    /// <param name="requireValueTypes">是否将不可空值类型属性标记为必填。</param>
     /// <returns>JSON Schema。</returns>
     public static McpToolProperty Generate<T>(JsonSerializerOptions jsonSerializerOptions = null, bool requireValueTypes = true)
     {
@@ -42,6 +47,7 @@ public static class McpJsonSchemaGenerator
     /// <param name="type">目标类型。</param>
     /// <param name="description">Schema 描述。</param>
     /// <param name="jsonSerializerOptions">JSON 序列化选项。</param>
+    /// <param name="requireValueTypes">是否将不可空值类型属性标记为必填。</param>
     /// <returns>JSON Schema。</returns>
     public static McpToolProperty Generate(Type type, string description = null, JsonSerializerOptions jsonSerializerOptions = null, bool requireValueTypes = true)
     {
@@ -59,6 +65,7 @@ public static class McpJsonSchemaGenerator
     /// </summary>
     /// <typeparam name="T">目标类型。</typeparam>
     /// <param name="jsonSerializerOptions">JSON 序列化选项。</param>
+    /// <param name="requireValueTypes">是否将不可空值类型属性标记为必填。</param>
     /// <returns>JSON Schema 字符串。</returns>
     public static string GenerateJson<T>(JsonSerializerOptions jsonSerializerOptions = null, bool requireValueTypes = true)
     {
@@ -71,6 +78,7 @@ public static class McpJsonSchemaGenerator
     /// <param name="type">目标类型。</param>
     /// <param name="description">Schema 描述。</param>
     /// <param name="jsonSerializerOptions">JSON 序列化选项。</param>
+    /// <param name="requireValueTypes">是否将不可空值类型属性标记为必填。</param>
     /// <returns>JSON Schema 字符串。</returns>
     public static string GenerateJson(Type type, string description = null, JsonSerializerOptions jsonSerializerOptions = null, bool requireValueTypes = true)
     {
@@ -155,7 +163,7 @@ public static class McpJsonSchemaGenerator
             {
                 properties[propertyInfo.Name] = Generate(
                     jsonSerializerOptions.GetTypeInfo(propertyInfo.PropertyType),
-                    GetDescription(jsonTypeInfo.Type, propertyInfo, jsonSerializerOptions),
+                    GetDescription(propertyInfo.AttributeProvider),
                     jsonSerializerOptions,
                     requireValueTypes,
                     visitingTypes);
@@ -184,30 +192,6 @@ public static class McpJsonSchemaGenerator
         }
     }
 
-    private static string GetDescription(Type type, JsonPropertyInfo jsonPropertyInfo, JsonSerializerOptions jsonSerializerOptions)
-    {
-        var description = GetDescription(jsonPropertyInfo.AttributeProvider);
-        if (!string.IsNullOrEmpty(description))
-        {
-            return description;
-        }
-
-        foreach (var propertyInfo in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
-        {
-            if (propertyInfo.GetMethod is null || propertyInfo.GetIndexParameters().Length > 0)
-            {
-                continue;
-            }
-
-            if (jsonPropertyInfo.Name == GetJsonPropertyName(propertyInfo, jsonSerializerOptions))
-            {
-                return GetDescription(propertyInfo);
-            }
-        }
-
-        return null;
-    }
-
     private static string GetDescription(ICustomAttributeProvider attributeProvider)
     {
         if (attributeProvider is null)
@@ -217,17 +201,6 @@ public static class McpJsonSchemaGenerator
 
         var attributes = attributeProvider.GetCustomAttributes(typeof(DescriptionAttribute), true);
         return attributes.Length > 0 ? ((DescriptionAttribute)attributes[0]).Description : null;
-    }
-
-    private static string GetJsonPropertyName(PropertyInfo propertyInfo, JsonSerializerOptions jsonSerializerOptions)
-    {
-        var jsonPropertyName = propertyInfo.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name;
-        if (!string.IsNullOrEmpty(jsonPropertyName))
-        {
-            return jsonPropertyName;
-        }
-
-        return jsonSerializerOptions.PropertyNamingPolicy?.ConvertName(propertyInfo.Name) ?? propertyInfo.Name;
     }
 
     private static bool IsRequired(JsonPropertyInfo propertyInfo, bool requireValueTypes)

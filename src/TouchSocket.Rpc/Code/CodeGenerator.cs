@@ -429,7 +429,7 @@ public static class CodeGenerator
                 return targetMethod;
             }
         }
-        throw new RpcException($"未找到{serverFromType}映射的{method}方法。");
+            throw new RpcException(TouchSocket.Core.Strings.RpcMethodMappingIsNotFound(serverFromType, method));
     }
 
     /// <summary>
@@ -450,12 +450,12 @@ public static class CodeGenerator
     {
         if (!typeof(IRpcServer).IsAssignableFrom(serverFromType))
         {
-            throw new RpcException($"服务类型必须从{nameof(IRpcServer)}派生。");
+            throw new RpcException(TouchSocket.Core.Strings.RpcTypeMustDeriveFromMessage(nameof(IRpcServer)));
         }
 
         if (!serverFromType.IsAssignableFrom(serverToType))
         {
-            throw new RpcException($"{serverToType}类型必须从{serverFromType}派生。");
+            throw new RpcException(TouchSocket.Core.Strings.RpcTargetTypeMustDeriveFromMessage(serverToType, serverFromType));
         }
 
         var instances = new List<RpcMethod>();

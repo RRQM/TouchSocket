@@ -12,11 +12,23 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Socket.IO 消息传输接口。
+/// </summary>
 public interface ISocketIoTransport
 {
+    /// <summary>
+    /// 开始接收消息，直到取消或传输结束。
+    /// </summary>
     Task BeginPolling(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// 发送心跳消息。
+    /// </summary>
     Task PingAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// 按顺序发送文本数据项和二进制附件。
+    /// </summary>
     Task SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken = default);
 }

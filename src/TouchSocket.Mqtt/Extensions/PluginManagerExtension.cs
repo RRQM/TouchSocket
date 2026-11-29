@@ -10,6 +10,8 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace TouchSocket.Mqtt;
 
 /// <summary>
@@ -26,10 +28,10 @@ public static class PluginManagerExtension
     {
         var options = new MqttWebSocketFeatureOption();
         configure?.Invoke(options);
-        var service = pluginManager.Resolver.Resolve<IMqttWebSocketService>();
+        var service = pluginManager.ServiceProvider.GetService<IMqttWebSocketService>();
         if (service is null)
         {
-            ThrowHelper.ThrowException($"未能从容器中解析{nameof(IMqttWebSocketService)}服务，请确保已注册该服务。");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.RpcRateLimitServiceIsNotRegistered(nameof(IMqttWebSocketService)));
         }
         var feature = new MqttWebSocketFeature(service, options);
         pluginManager.Add(feature);

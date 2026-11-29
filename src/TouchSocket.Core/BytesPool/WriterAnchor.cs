@@ -78,7 +78,7 @@ public readonly ref struct WriterAnchor<TWriter>
         }
         else
         {
-            ThrowHelper.ThrowInvalidOperationException("Writer version mismatch or does not support rewind.");
+            ThrowHelper.ThrowInvalidOperationException(Strings.WriterVersionMismatch);
             return [];
         }
     }

@@ -25,7 +25,7 @@ public class RpcProxyAttribute : Attribute
     {
         if (string.IsNullOrEmpty(className))
         {
-            throw new ArgumentException($"“{nameof(className)}”不能为 null 或空。", nameof(className));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(className)), nameof(className));
         }
 
         this.ClassName = className;

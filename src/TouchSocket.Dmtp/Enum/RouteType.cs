@@ -30,7 +30,7 @@ public readonly struct RouteType
         // 检查参数value是否为<see langword="null"/>或空，如果是则抛出ArgumentException异常
         if (string.IsNullOrEmpty(value))
         {
-            throw new ArgumentException($"“{nameof(value)}”不能为 null 或空。", nameof(value));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(value)), nameof(value));
         }
 
         // 将value转换为小写并去除首尾空格，然后赋值给m_value

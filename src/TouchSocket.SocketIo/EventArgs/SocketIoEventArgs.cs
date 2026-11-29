@@ -12,23 +12,38 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Socket.IO 接收事件参数，提供事件数据读取和确认响应能力。
+/// </summary>
 public class SocketIoEventArgs : PluginEventArgs, ISocketIoResponse
 {
     private readonly ISocketIoCore m_socketIo;
     private readonly ISocketIoMessage m_socketIoMessage;
 
+    /// <summary>
+    /// 使用接收消息和所属 Socket.IO 核心初始化事件参数。
+    /// </summary>
     public SocketIoEventArgs(ISocketIoMessage socketIOMessage, ISocketIoCore socketIo)
     {
         this.m_socketIoMessage = socketIOMessage;
         this.m_socketIo = socketIo;
     }
 
+    /// <inheritdoc/>
     public int ArgsCount => this.m_socketIoMessage.ArgsCount;
+    /// <inheritdoc/>
     public int[] BytesIndices => this.m_socketIoMessage.BytesIndices;
 
+    /// <inheritdoc/>
     public bool CanAck => this.m_socketIoMessage.Id.HasValue;
+    /// <summary>
+    /// 收到的事件名称。
+    /// </summary>
     public string Event => this.m_socketIoMessage.Event;
 
+    /// <summary>
+    /// 在消息携带确认标识时发送 Ack 响应。
+    /// </summary>
     public async Task AckAsync(object[] data, CancellationToken cancellationToken=default)
     {
         if (this.CanAck)
@@ -37,16 +52,21 @@ public class SocketIoEventArgs : PluginEventArgs, ISocketIoResponse
         }
     }
 
+    /// <inheritdoc/>
     public object GetValue(Type targetType, int index)
     {
         return this.m_socketIo.Deserialize(targetType, this.m_socketIoMessage, index);
     }
 
+    /// <inheritdoc/>
     public T GetValue<T>(int index)
     {
         return (T)this.m_socketIo.Deserialize(typeof(T), this.m_socketIoMessage, index);
     }
 
+    /// <summary>
+    /// 尝试读取指定参数索引对应的二进制附件。
+    /// </summary>
     public bool TryGetBytes(int index, out ReadOnlyMemory<byte> bytes)
     {
         return this.m_socketIoMessage.TryGetBytes(index, out bytes);

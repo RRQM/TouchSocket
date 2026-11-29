@@ -10,6 +10,8 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace TouchSocket.Http;
 
 /// <summary>
@@ -22,10 +24,10 @@ public static class HttpContainerExtension
     /// </summary>
     /// <param name="registrator">容器注册器</param>
     /// <param name="action">跨域选项配置委托</param>
-    public static void AddCors(this IRegistrator registrator, Action<CorsOptions> action)
+    public static void AddCors(this IServiceCollection registrator, Action<CorsOptions> action)
     {
         var corsOptions = new CorsOptions();
         action.Invoke(corsOptions);
-        registrator.RegisterSingleton<ICorsService, CorsService>(new CorsService(corsOptions));
+        registrator.AddSingleton<ICorsService>(new CorsService(corsOptions));
     }
 }

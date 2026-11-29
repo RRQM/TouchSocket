@@ -111,7 +111,7 @@ public class SegmentedPipe:DisposableObject
         this.ThrowIfDisposed();
         if (this.m_writerCompleted)
         {
-            ThrowHelper.ThrowInvalidOperationException("Writer has been completed");
+            ThrowHelper.ThrowInvalidOperationException(Strings.CannotWriteAfterCompletion);
         }
         this.EnsureCapacity(sizeHint);
         var currentSegment = this.m_segments[^1];
@@ -133,13 +133,13 @@ public class SegmentedPipe:DisposableObject
 
         if (this.m_segments.Count == 0)
         {
-            ThrowHelper.ThrowInvalidOperationException("No segments available");
+            ThrowHelper.ThrowInvalidOperationException(Strings.NoSegmentsAvailable);
         }
 
         var currentSegment = this.m_segments[^1];
         if (currentSegment.Available < bytes)
         {
-            ThrowHelper.ThrowInvalidOperationException("Cannot advance past buffer end");
+            ThrowHelper.ThrowInvalidOperationException(Strings.CannotAdvancePastBufferEnd);
         }
 
         currentSegment.Advance(bytes);
@@ -214,7 +214,7 @@ public class SegmentedPipe:DisposableObject
 
         if (this.m_totalBytesRead + bytes > this.m_totalBytesWritten)
         {
-            ThrowHelper.ThrowInvalidOperationException("Cannot advance past written data");
+            ThrowHelper.ThrowInvalidOperationException(Strings.CannotAdvancePastWrittenData);
         }
 
         this.m_totalBytesRead += bytes;

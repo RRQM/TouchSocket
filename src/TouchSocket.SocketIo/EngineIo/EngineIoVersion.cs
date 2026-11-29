@@ -12,8 +12,17 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Engine.IO 协议版本。
+/// </summary>
 public enum EngineIoVersion
 {
+    /// <summary>
+    /// Engine.IO 第三版协议。
+    /// </summary>
     V3 = 3,
+    /// <summary>
+    /// Engine.IO 第四版协议。
+    /// </summary>
     V4 = 4
 }

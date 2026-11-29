@@ -37,7 +37,7 @@ public class OpenApiPlugin : PluginBase, IHttpPlugin
     /// </summary>
     /// <param name="logger">日志记录器</param>
     /// <param name="options">OpenApi 配置选项</param>
-    public OpenApiPlugin(ILog logger, OpenApiOption options)
+    public OpenApiPlugin(ILogger logger, OpenApiOption options)
     {
         this.Logger = logger;
         this.m_options = options;
@@ -47,7 +47,7 @@ public class OpenApiPlugin : PluginBase, IHttpPlugin
     /// <summary>
     /// 获取日志记录器。
     /// </summary>
-    protected ILog Logger { get; }
+    protected ILogger Logger { get; }
 
     /// <summary>
     /// 获取访问 OpenApi 的路径前缀。
@@ -106,12 +106,12 @@ public class OpenApiPlugin : PluginBase, IHttpPlugin
                 }
                 else
                 {
-                    this.Logger?.Warning($"该服务器中似乎没有添加{nameof(WebApiParserPlugin)}。");
+                    this.Logger?.LogWarning(TouchSocket.Core.Strings.WebApiParserPluginMissing(nameof(WebApiParserPlugin)));
                 }
             }
             catch (Exception ex)
             {
-                this.Logger?.Exception(this, ex);
+                this.Logger?.LogError(ex, ex.Message);
             }
 
             this.m_initialized = true;

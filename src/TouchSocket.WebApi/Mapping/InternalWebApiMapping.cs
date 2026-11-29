@@ -40,7 +40,7 @@ internal sealed class InternalWebApiMapping : IWebApiMapping
     {
         if (this.m_isReadonly)
         {
-            throw new InvalidOperationException("映射已设置为只读,无法添加新的RPC方法");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.RpcMappingReadOnly);
         }
 
         if (rpcMethod.GetAttribute<WebApiAttribute>() is WebApiAttribute attribute)

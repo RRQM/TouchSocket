@@ -59,6 +59,6 @@ public class CoAPServer : UdpSessionBase, ICoAPSession
     /// <param name="e">包含消息信息的事件参数。</param>
     protected virtual async Task OnCoAPReceived(CoAPMessageReceivedEventArgs e)
     {
-        await this.PluginManager.RaiseICoAPReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseICoAPReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 }

@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.NamedPipe;
 using TouchSocket.Rpc;
 
@@ -35,7 +36,7 @@ public class McpNamedPipeService : NamedPipeService<McpNamedPipeSessionClient>
         {
             throw new InvalidOperationException("MCP named pipe messages require compact JSON. WriteIndented must be false.");
         }
-        if (this.Resolver.Resolve<IRpcServerProvider>() == null)
+        if (this.ServiceProvider.GetService<IRpcServerProvider>() == null)
         {
             throw new InvalidOperationException("IRpcServerProvider is required for McpNamedPipeService.");
         }

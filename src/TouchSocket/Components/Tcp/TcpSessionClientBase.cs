@@ -10,10 +10,10 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 using System.Net;
 using System.Runtime.CompilerServices;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -24,7 +24,7 @@ namespace TouchSocket.Sockets;
 /// 此类提供了基础结构，用于支持TCP会话的客户端，包括ID、IP和端口信息。
 /// 它实现了与TCP会话、客户端标识和解析器配置相关的接口。
 /// </remarks>
-/// <seealso cref="ResolverConfigObject"/>
+/// <seealso cref="ServiceProviderConfigObject"/>
 /// <seealso cref="ITcpSession"/>
 /// <seealso cref="ITcpListenableClient"/>
 /// <seealso cref="IClient"/>
@@ -32,7 +32,7 @@ namespace TouchSocket.Sockets;
 [DebuggerDisplay("Id={Id},IP={IP},Port={Port}")]
 [CodeInject.RegionInject(FileName = "TcpClientBase.cs", RegionName = "ReceiveLoopAsync")]
 [CodeInject.RegionInject(FileName = "TcpClientBase.cs", RegionName = "内置常规数据发送")]
-public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpSession, ITcpListenableClient, IIdClient
+public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject, ITcpSession, ITcpListenableClient, IIdClient
 {
     /// <summary>
     /// TcpSessionClientBase 类的构造函数。
@@ -57,7 +57,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     private IPluginManager m_pluginManager;
     private EndPoint m_remoteEndPoint;
     private Task m_runTask;
-    private IScopedResolver m_scopedResolver;
+    private IServiceScope m_serviceScope;
     private ITcpServiceBase m_service;
     private TcpTransport m_transport;
     private Func<TcpSessionClientBase, bool> m_tryAddAction;
@@ -114,7 +114,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     public EndPoint RemoteEndPoint => this.m_remoteEndPoint;
 
     /// <inheritdoc/>
-    public override IResolver Resolver => this.m_scopedResolver.Resolver;
+    public override IServiceProvider ServiceProvider => this.m_serviceScope.ServiceProvider;
 
     /// <inheritdoc/>
     public ITcpServiceBase Service => this.m_service;
@@ -161,7 +161,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
 
     internal async Task InternalInitialized(
         ITcpServiceBase serviceBase,
-        IResolver resolver,
+        IServiceProvider resolver,
         TcpListenOption option,
         TcpCore tcpCore,
         IPluginManager pluginManager,
@@ -171,9 +171,9 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     {
         this.m_service = serviceBase;
 
-        var scopedResolver = resolver.CreateScopedResolver();
-        this.m_scopedResolver = scopedResolver;
-        this.Logger ??= scopedResolver.Resolver.Resolve<ILog>();
+        var serviceScope = resolver.CreateScope();
+        this.m_serviceScope = serviceScope;
+        this.Logger ??= serviceScope.ServiceProvider.GetLogger(this.GetType());
 
         this.m_listenOption = option;
 
@@ -205,7 +205,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -247,7 +247,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     protected virtual async Task OnTcpClosed(ClosedEventArgs e)
     {
         // 调用插件管理器，通知所有实现ITcpClosedPlugin接口的插件客户端已断开连接
-        await this.PluginManager.RaiseITcpClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -260,7 +260,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     protected virtual async Task OnTcpClosing(ClosingEventArgs e)
     {
         // 调用插件管理器，触发所有ITcpClosingPlugin类型的插件事件
-        await this.PluginManager.RaiseITcpClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -273,7 +273,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     protected virtual async Task OnTcpConnected(ConnectedEventArgs e)
     {
         // 调用插件管理器，异步触发所有实现ITcpConnectedPlugin接口的插件
-        await this.PluginManager.RaiseITcpConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -285,7 +285,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     protected virtual async Task OnTcpConnecting(ConnectingEventArgs e)
     {
         // 调用插件管理器，异步触发所有ITcpConnectingPlugin插件的对应事件
-        await this.PluginManager.RaiseITcpConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private Task PrivateOnTcpClosing(ClosingEventArgs e)
@@ -361,7 +361,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     /// <returns>异步任务</returns>
     protected virtual async Task IdChanged(string sourceId, string targetId)
     {
-        await this.PluginManager.RaiseIIdChangedPluginAsync(this.Resolver, this, new IdChangedEventArgs(sourceId, targetId)).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIIdChangedPluginAsync(this.ServiceProvider, this, new IdChangedEventArgs(sourceId, targetId)).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -372,7 +372,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     protected virtual async Task OnTcpReceived(ReceivedDataEventArgs e)
     {
         // 提供适配器处理的数据给所有相关的插件处理
-        await this.PluginManager.RaiseITcpReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseITcpReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -383,7 +383,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     protected virtual ValueTask<bool> OnTcpReceiving(IBytesReader reader)
     {
         // 将原始数据传递给所有相关的预处理插件，以进行初步的数据处理
-        return this.PluginManager.RaiseITcpReceivingPluginAsync(this.Resolver, this, m_bytesReaderEventArgs.Reset(reader));
+        return this.PluginManager.RaiseITcpReceivingPluginAsync(this.ServiceProvider, this, m_bytesReaderEventArgs.Reset(reader));
     }
 
     /// <summary>
@@ -396,7 +396,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     {
         // 通过PluginManager委托调用ITcpSendingPlugin接口，传递当前实例和待发送的数据事件。
         // 这里使用RaiseAsync方法异步触发相关插件，以实现对发送行为的扩展或拦截。
-        return this.PluginManager.RaiseITcpSendingPluginAsync(this.Resolver, this, m_sendingEventArgs.Reset(memory));
+        return this.PluginManager.RaiseITcpSendingPluginAsync(this.ServiceProvider, this, m_sendingEventArgs.Reset(memory));
     }
 
     /// <summary>
@@ -424,7 +424,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
         {
             if (!ReferenceEquals(sessionClient, this))
             {
-                ThrowHelper.ThrowInvalidOperationException("原Id对应的客户端和当前实例不相符，可能Id已经被修改。");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.OriginalClientIdDoesNotMatch);
             }
             // 将获取到的socket客户端的Id更新为目标Id。
             sessionClient.m_id = targetId;
@@ -437,7 +437,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
             else
             {
                 // 如果添加失败，抛出异常，提示该Id已经存在。
-                ThrowHelper.ThrowException(TouchSocketResource.IdAlreadyExists.Format(targetId));
+                ThrowHelper.ThrowException(TouchSocket.Core.Strings.IdIsAlreadyUsed(targetId));
             }
         }
         else
@@ -464,7 +464,7 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     {
         if (disposing)
         {
-            _ = EasyTask.SafeRun(() => this.CloseAsync(TouchSocketResource.DisposeClose));
+            _ = EasyTask.SafeRun(() => this.CloseAsync(TouchSocket.Core.Strings.DisposeActivelyDisconnects));
         }
         base.SafetyDispose(disposing);
     }
@@ -501,6 +501,5 @@ public abstract partial class TcpSessionClientBase : ResolverConfigObject, ITcpS
     {
         await this.OnTcpReceived(m_receivedDataEventArgs.Reset(memory, requestInfo)).ConfigureDefaultAwait();
     }
-
 
 }

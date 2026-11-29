@@ -11,8 +11,6 @@
 //------------------------------------------------------------------------------
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using TouchSocket.Resources;
 using TouchSocket.Sockets;
 
 namespace TouchSocket.Hosting.HostedServices;
@@ -21,9 +19,9 @@ internal class ServiceHost<TService> : SetupConfigObjectHostedService<TService> 
 {
     private ILogger<TService> m_logger;
 
-    protected override void OnSetResolver(IResolver resolver)
+    protected override void OnSetServiceProvider(IServiceProvider resolver)
     {
-        base.OnSetResolver(resolver);
+        base.OnSetServiceProvider(resolver);
         this.m_logger = resolver.GetService<ILogger<TService>>();
     }
 
@@ -34,7 +32,7 @@ internal class ServiceHost<TService> : SetupConfigObjectHostedService<TService> 
             await base.StartAsync(cancellationToken).ConfigureDefaultAwait();
             await this.ConfigObject.StartAsync(cancellationToken).ConfigureDefaultAwait();
 
-            this.m_logger.LogInformation("{Message}", TouchSocketHostingResource.HostServerStarted);
+            this.m_logger.LogInformation("{Message}", TouchSocket.Core.Strings.HostingServerStarted);
         }
         catch (Exception ex)
         {

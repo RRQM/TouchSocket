@@ -11,7 +11,6 @@
 // ------------------------------------------------------------------------------
 
 using System.Diagnostics;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -73,7 +72,7 @@ internal class StreamTransport : BaseTransport
 
                 if (result == 0)
                 {
-                    this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocketResource.RemoteDisconnects));
+                    this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
                     return;
                 }
 

@@ -62,7 +62,7 @@ internal static class TaskApmAdapter
         var task = GetTask(asyncResult) as Task<TResult>;
         if (task == null)
         {
-            throw new ArgumentException("异步结果类型无效。", nameof(asyncResult));
+            throw new ArgumentException(TouchSocket.Core.Strings.InvalidAsyncResultType, nameof(asyncResult));
         }
 
         return task.GetAwaiter().GetResult();
@@ -76,7 +76,7 @@ internal static class TaskApmAdapter
             ? taskAsyncResult.Task
             : asyncResult as Task;
 
-        return task ?? throw new ArgumentException("异步结果无效。", nameof(asyncResult));
+        return task ?? throw new ArgumentException(TouchSocket.Core.Strings.InvalidAsyncResult, nameof(asyncResult));
     }
 
     private static void InvokeCallbackWhenTaskCompletes(Task task, AsyncCallback callback, IAsyncResult asyncResult)

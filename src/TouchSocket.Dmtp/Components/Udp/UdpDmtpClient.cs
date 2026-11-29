@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -24,7 +24,7 @@ internal sealed class UdpDmtpClient : DmtpActor, IUdpDmtpClient
     /// <summary>
     /// UdpDmtp终端客户端
     /// </summary>
-    public UdpDmtpClient(UdpDmtp udpSession, EndPoint endPoint, ILog logger) : base(false, false)
+    public UdpDmtpClient(UdpDmtp udpSession, EndPoint endPoint, ILogger logger) : base(false, false)
     {
         this.Id = endPoint.ToString();
         //this.OutputSend = this.RpcActorSend;
@@ -38,7 +38,7 @@ internal sealed class UdpDmtpClient : DmtpActor, IUdpDmtpClient
 
     private async Task OnDmtpActorCreatedChannel(DmtpActor actor, CreateChannelEventArgs e)
     {
-        await this.m_pluginManager.RaiseIDmtpCreatedChannelPluginAsync(this.m_udpSession.Resolver, this, e).ConfigureDefaultAwait();
+        await this.m_pluginManager.RaiseIDmtpCreatedChannelPluginAsync(this.m_udpSession.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     public async Task<bool> CreatedAsync(IPluginManager pluginManager)
@@ -49,7 +49,7 @@ internal sealed class UdpDmtpClient : DmtpActor, IUdpDmtpClient
             Id = this.Id,
             IsPermitOperation = true
         };
-        await pluginManager.RaiseIDmtpConnectingPluginAsync(this.m_udpSession.Resolver, this, args).ConfigureDefaultAwait();
+        await pluginManager.RaiseIDmtpConnectingPluginAsync(this.m_udpSession.ServiceProvider, this, args).ConfigureDefaultAwait();
 
         if (args.IsPermitOperation == false)
         {
@@ -60,7 +60,7 @@ internal sealed class UdpDmtpClient : DmtpActor, IUdpDmtpClient
         {
             Id = this.Id
         };
-        await pluginManager.RaiseIDmtpConnectedPluginAsync(this.m_udpSession.Resolver, this, args).ConfigureDefaultAwait();
+        await pluginManager.RaiseIDmtpConnectedPluginAsync(this.m_udpSession.ServiceProvider, this, args).ConfigureDefaultAwait();
 
         return true;
     }
@@ -75,7 +75,7 @@ internal sealed class UdpDmtpClient : DmtpActor, IUdpDmtpClient
     public UdpSessionBase UdpSession => this.m_udpSession;
 
     /// <inheritdoc/>
-    public IResolver Resolver => this.m_udpSession.Resolver;
+    public IServiceProvider ServiceProvider => this.m_udpSession.ServiceProvider;
 
     /// <summary>
     /// 不支持该操作
@@ -83,7 +83,7 @@ internal sealed class UdpDmtpClient : DmtpActor, IUdpDmtpClient
     /// <exception cref="NotSupportedException">该客户端的Id为实际通信EndPoint值，所以不支持重置Id的操作。</exception>
     public override Task ResetIdAsync(string id, CancellationToken cancellationToken = default)
     {
-        throw new NotSupportedException("该客户端的Id为实际通信EndPoint值，所以不支持重置Id的操作。");
+            throw new NotSupportedException(TouchSocket.Core.Strings.DmtpClientIdCannotBeReset);
     }
 
     private Task RpcActorSendAsync(DmtpActor actor, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)

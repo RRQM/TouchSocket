@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFrameworks>net462;netstandard2.0;netstandard2.1;net6.0;net10.0;net8.0</TargetFrameworks>
+		<TargetFrameworks>net472;netstandard2.0;netstandard2.1;net8.0;net10.0;net11.0</TargetFrameworks>
 		<PackageTags>SocketIo;Socket.IO;EngineIO;WebSocket;Polling;TouchSocket;实时通信</PackageTags>
 		<Description>TouchSocket.SocketIo 是 TouchSocket 框架的 Socket.IO 协议组件，提供完整的 Socket.IO 客户端实现。
 
@@ -19,13 +19,14 @@
 
     <ItemGroup>
         <Compile Include="..\TouchSocket.Shared\Core\ThrowHelperCore.cs" Link="Exceptions\ThrowHelperCore.cs" />
+        <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
         <Compile Include="..\TouchSocket.Shared\SocketIo\EngineIo3.cs" Link="EngineIo\EngineIo3.cs" />
         <Compile Include="..\TouchSocket.Shared\SocketIo\EngineIo4.cs" Link="EngineIo\EngineIo4.cs" />
         <Compile Include="..\TouchSocket.Shared\SocketIo\InternalSocketIoResponse.cs" Link="SocketIo\InternalSocketIoResponse.cs" />
         <Compile Include="..\TouchSocket.Shared\SocketIo\InternalSocketIoCore.cs" Link="SocketIo\InternalSocketIoCore.cs" />
     </ItemGroup>
     
-	<ItemGroup Condition="'$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net462'">
+	<ItemGroup Condition="'$(TargetFramework)' == 'net472'">
 	  <Reference Include="System.Net.Http" />
 	</ItemGroup>
 

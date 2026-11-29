@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json;
 using TouchSocket.Rpc;
 
@@ -20,7 +21,7 @@ namespace TouchSocket.Mcp;
 /// </summary>
 public abstract class McpCallContextBase : CallContext, IMcpCallContext
 {
-    private IScopedResolver m_scopedResolver;
+    private IServiceScope m_serviceScope;
     private CancellationTokenSource m_cancellation;
     private CancellationToken m_token;
 
@@ -87,15 +88,15 @@ public abstract class McpCallContextBase : CallContext, IMcpCallContext
         this.Parameters = parameters;
     }
 
-    internal void SetResolver(IResolver resolver)
+    internal void SetServiceProvider(IServiceProvider resolver)
     {
-        this.Resolver = resolver;
+        this.ServiceProvider = resolver;
     }
 
-    internal void SetResolver(IScopedResolver scopedResolver)
+    internal void SetServiceProvider(IServiceScope serviceScope)
     {
-        this.Resolver = scopedResolver.Resolver;
-        this.m_scopedResolver = scopedResolver;
+        this.ServiceProvider = serviceScope.ServiceProvider;
+        this.m_serviceScope = serviceScope;
     }
 
     /// <inheritdoc/>
@@ -103,7 +104,7 @@ public abstract class McpCallContextBase : CallContext, IMcpCallContext
     {
         if (disposing)
         {
-            this.m_scopedResolver.SafeDispose();
+            this.m_serviceScope.SafeDispose();
             this.m_cancellation.SafeDispose();
         }
         base.SafetyDispose(disposing);

@@ -84,7 +84,7 @@ public class SingleStreamDataAdapterTester<TAdapter, TRequest>
 
         if (this.m_count != this.m_expectedCount)
         {
-            throw new Exception($"实际接收次数：{this.m_count}，预期接收次数：{this.m_expectedCount}");
+            throw new Exception(Strings.FormatReceivedItemCountMismatch(this.m_count, this.m_expectedCount));
         }
 
         m_stopwatch.Stop();

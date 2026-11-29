@@ -77,7 +77,7 @@ public class XmlRpcParserPlugin : PluginBase, IHttpPlugin
                     {
                         try
                         {
-                            callContext = new XmlRpcCallContext(client, rpcMethod, client.Resolver, e.Context, xmlstring,client.ClosedToken);
+                            callContext = new XmlRpcCallContext(client, rpcMethod, client.ServiceProvider, e.Context, xmlstring,client.ClosedToken);
 
                             ps = new object[rpcMethod.Parameters.Length];
                             var paramsNode = xml.SelectSingleNode("methodCall/params");
@@ -92,7 +92,7 @@ public class XmlRpcParserPlugin : PluginBase, IHttpPlugin
                                 }
                                 else if (parameter.IsFromServices)
                                 {
-                                    ps[i] = callContext.Resolver.Resolve(parameter.Type);
+                                    ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
                                 }
                                 else if (parameter.Type == typeof(CancellationToken))
                                 {
@@ -122,7 +122,7 @@ public class XmlRpcParserPlugin : PluginBase, IHttpPlugin
                     else
                     {
                         invokeResult.Status = InvokeStatus.UnFound;
-                        invokeResult.Message = "没有找到这个服务。";
+                        invokeResult.Message = TouchSocket.Core.Strings.RpcServiceNotFound;
                     }
 
                     callContext.SetParameters(ps);

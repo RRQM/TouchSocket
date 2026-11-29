@@ -11,12 +11,11 @@ TouchSocket.Rpc.RateLimiting 是一个扩展于 Rpc 管理平台的限流包。�
 详细的说明文档请访问：[https://touchsocket.net/](https://touchsocket.net/)
 
 ## 支持的目标框架
-- net462
 - net472
 - netstandard2.0
 - netstandard2.1
-- net6.0
 - net10.0
+- net11.0
 - net8.0
 
 ## 贡献与反馈

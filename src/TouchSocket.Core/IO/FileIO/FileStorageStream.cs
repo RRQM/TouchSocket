@@ -83,7 +83,7 @@ internal sealed partial class FileStorageStream : Stream
             SeekOrigin.Begin => offset,
             SeekOrigin.Current => this.m_position + offset,
             SeekOrigin.End => this.m_storage.Length + offset,
-            _ => throw new ArgumentException("Invalid seek origin", nameof(origin))
+            _ => throw new ArgumentException(Strings.InvalidSeekOrigin, nameof(origin))
         };
         return this.m_position;
     }
@@ -200,7 +200,7 @@ internal sealed partial class FileStorageStream
 
 #endif
 
-#if NETSTANDARD2_0 || NETSTANDARD2_1 || NET462
+#if NETSTANDARD2_0 || NETSTANDARD2_1 || NETFRAMEWORK
 
 
 internal sealed partial class FileStorageStream

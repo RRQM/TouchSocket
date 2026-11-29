@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.JsonRpc;
 using TouchSocket.Rpc;
 
@@ -31,7 +32,7 @@ public static class JsonRpcPluginManagerExtension
         var option = new TcpJsonRpcOption();
         options.Invoke(option);
 
-        var plugin = new TcpJsonRpcParserPlugin(pluginManager.Resolver.Resolve<IRpcServerProvider>(), option);
+        var plugin = new TcpJsonRpcParserPlugin(pluginManager.ServiceProvider.GetService<IRpcServerProvider>(), option);
         pluginManager.Add(plugin);
         return plugin;
     }
@@ -61,7 +62,7 @@ public static class JsonRpcPluginManagerExtension
         var option = new HttpJsonRpcOption();
         options.Invoke(option);
 
-        var plugin = new HttpJsonRpcParserPlugin(pluginManager.Resolver.Resolve<IRpcServerProvider>(), option);
+        var plugin = new HttpJsonRpcParserPlugin(pluginManager.ServiceProvider.GetService<IRpcServerProvider>(), option);
         pluginManager.Add(plugin);
         return plugin;
     }
@@ -76,7 +77,7 @@ public static class JsonRpcPluginManagerExtension
     {
         var option = new WebSocketJsonRpcOption();
         options.Invoke(option);
-        var plugin = new WebSocketJsonRpcParserPlugin(pluginManager.Resolver.Resolve<IRpcServerProvider>(), option);
+        var plugin = new WebSocketJsonRpcParserPlugin(pluginManager.ServiceProvider.GetService<IRpcServerProvider>(), option);
         pluginManager.Add(plugin);
         return plugin;
     }

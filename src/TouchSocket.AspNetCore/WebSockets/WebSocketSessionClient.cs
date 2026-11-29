@@ -19,19 +19,19 @@
 //using TouchSocket.Sockets;
 
 //namespace TouchSocket.Http.WebSockets.AspNetCore;
-//public class WebSocketSessionClient : ResolverConfigObject, IWebSocketSessionClient
+//public class WebSocketSessionClient : ServiceProviderConfigObject, IWebSocketSessionClient
 //{
 //    private TouchSocketConfig m_config;
 //    private IPluginManager m_pluginManager;
-//    private IResolver m_resolver;
+//    private IServiceProvider m_resolver;
 //    public override IPluginManager PluginManager => m_pluginManager;
 
-//    public override IResolver Resolver => m_resolver;
+//    public override IServiceProvider ServiceProvider => m_resolver;
 
 //    public override TouchSocketConfig Config => m_config;
 //}
 
-//public interface IWebSocketSessionClient : IDependencyClient, IIdClient, IClosableClient, IResolverConfigObject, IOnlineClient
+//public interface IWebSocketSessionClient : IDependencyClient, IIdClient, IClosableClient, IServiceProviderConfigObject, IOnlineClient
 //{
 
 //}

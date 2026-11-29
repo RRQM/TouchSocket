@@ -10,6 +10,8 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
+
 namespace TouchSocket.Core;
 
 /// <summary>
@@ -20,5 +22,5 @@ public interface ILoggerObject
     /// <summary>
     /// 日志记录器
     /// </summary>
-    ILog Logger { get; }
+    ILogger Logger { get; }
 }

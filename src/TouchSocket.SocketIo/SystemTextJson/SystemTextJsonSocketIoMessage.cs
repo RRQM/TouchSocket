@@ -141,12 +141,12 @@ internal class SystemTextJsonSocketIoMessage : ISocketIoMessage
 
         if (jsonArray == null || jsonArray.Count < 1)
         {
-            throw new ArgumentException("未找到事件名称");
+            throw new ArgumentException(TouchSocket.Core.Strings.SocketIoEventNameNotFound);
         }
 
         if (jsonArray[0] is null)
         {
-            throw new ArgumentException("事件名称为 null");
+            throw new ArgumentException(TouchSocket.Core.Strings.SocketIoEventNameNull);
         }
 
         this.m_event = jsonArray[0].GetValue<string>();

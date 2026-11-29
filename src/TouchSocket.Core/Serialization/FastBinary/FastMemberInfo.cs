@@ -27,7 +27,7 @@ internal class FastMemberInfo
         {
             this.Index = memberInfo.GetCustomAttribute(typeof(FastMemberAttribute), false) is FastMemberAttribute fastMamberAttribute
                 ? fastMamberAttribute.Index
-                : throw new Exception($"成员{memberInfo.Name}未标识{nameof(FastMemberAttribute)}特性。");
+                : throw new Exception(Strings.MemberIsMissingAttribute(memberInfo.Name, nameof(FastMemberAttribute)));
         }
 
         if (memberInfo is PropertyInfo propertyInfo)

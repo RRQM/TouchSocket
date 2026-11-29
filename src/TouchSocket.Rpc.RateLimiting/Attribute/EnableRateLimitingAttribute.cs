@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Threading.RateLimiting;
 
 namespace TouchSocket.Rpc.RateLimiting;
@@ -39,9 +40,9 @@ public class EnableRateLimitingAttribute : RpcActionFilterAttribute
     /// <inheritdoc/>
     public override async Task<InvokeResult> ExecutingAsync(ICallContext callContext, object[] parameters, InvokeResult invokeResult)
     {
-        var rateLimitService = callContext.Resolver.Resolve<IRateLimitService>() ?? throw new Exception($"没有发现{typeof(IRateLimitService)}已注册的注册服务。");
+        var rateLimitService = callContext.ServiceProvider.GetService<IRateLimitService>() ?? throw new Exception(TouchSocket.Core.Strings.RpcRateLimitServiceIsNotRegistered(typeof(IRateLimitService)));
 
-        var rateLimiterPolicy = rateLimitService.GetRateLimiterPolicy(this.PolicyName) ?? throw new Exception($"没有找到名称为“{this.PolicyName}”的限流策略。");
+        var rateLimiterPolicy = rateLimitService.GetRateLimiterPolicy(this.PolicyName) ?? throw new Exception(TouchSocket.Core.Strings.RpcRateLimitPolicyIsNotFound(this.PolicyName));
 
         var rateLimiter = rateLimiterPolicy.GetRateLimiter(callContext);
         var rateLimitLease = await rateLimiter.AcquireAsync().ConfigureDefaultAwait();
@@ -52,7 +53,7 @@ public class EnableRateLimitingAttribute : RpcActionFilterAttribute
         }
         else
         {
-            return new InvokeResult() { Status = InvokeStatus.Exception, Message = "限制访问" };
+            return new InvokeResult() { Status = InvokeStatus.Exception, Message = TouchSocket.Core.Strings.RateLimitAccessRestricted };
         }
     }
 

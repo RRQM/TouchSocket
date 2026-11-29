@@ -10,16 +10,21 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
 namespace TouchSocket.Core;
 
 /// <summary>
 /// 具有设置配置的对象
 /// </summary>
-public abstract class SetupConfigObject : ResolverConfigObject, ISetupConfigObject
+public abstract class SetupConfigObject : ServiceProviderConfigObject, ISetupConfigObject
 {
     private TouchSocketConfig m_config;
+    private ILogger m_configuredLogger;
+    private ServiceProvider m_ownedProvider;
     private IPluginManager m_pluginManager;
-    private IScopedResolver m_scopedResolver;
+    private IServiceScope m_serviceScope;
 
     /// <inheritdoc/>
     public override TouchSocketConfig Config => this.m_config;
@@ -28,7 +33,7 @@ public abstract class SetupConfigObject : ResolverConfigObject, ISetupConfigObje
     public override IPluginManager PluginManager => this.m_pluginManager;
 
     /// <inheritdoc/>
-    public override IResolver Resolver => this.m_scopedResolver.Resolver;
+    public override IServiceProvider ServiceProvider => this.m_serviceScope.ServiceProvider;
 
     /// <inheritdoc/>
     public async Task SetupAsync(TouchSocketConfig config)
@@ -37,11 +42,19 @@ public abstract class SetupConfigObject : ResolverConfigObject, ISetupConfigObje
 
         this.ClearConfig();
 
-        this.BuildConfig(config);
+        try
+        {
+            this.BuildConfig(config);
 
-        await this.PluginManager.RaiseILoadingConfigPluginAsync(this.Resolver, this, new ConfigEventArgs(config)).ConfigureDefaultAwait();
-        this.LoadConfig(config);
-        await this.PluginManager.RaiseILoadedConfigPluginAsync(this.Resolver, this, new ConfigEventArgs(config)).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseILoadingConfigPluginAsync(this.ServiceProvider, this, new ConfigEventArgs(config)).ConfigureDefaultAwait();
+            this.LoadConfig(config);
+            await this.PluginManager.RaiseILoadedConfigPluginAsync(this.ServiceProvider, this, new ConfigEventArgs(config)).ConfigureDefaultAwait();
+        }
+        catch
+        {
+            this.ClearConfig();
+            throw;
+        }
     }
 
     /// <inheritdoc/>
@@ -49,7 +62,6 @@ public abstract class SetupConfigObject : ResolverConfigObject, ISetupConfigObje
     {
         if (disposing)
         {
-            this.m_scopedResolver.SafeDispose();
             this.ClearConfig();
         }
         base.SafetyDispose(disposing);
@@ -67,42 +79,53 @@ public abstract class SetupConfigObject : ResolverConfigObject, ISetupConfigObje
     {
         this.m_config = config ?? throw new ArgumentNullException(nameof(config));
 
-        if (!this.m_config.TryGetValue(TouchSocketCoreConfigExtension.ResolverProperty, out var resolver))
+        var provider = config.ServiceProvider;
+        if (provider is null)
         {
-            if (!this.m_config.TryGetValue(TouchSocketCoreConfigExtension.RegistratorProperty, out var registrator))
+            IServiceCollection services = new ServiceCollection();
+            if (config.ServiceCollection is { } configuredServices)
             {
-                registrator = new Container();
-            }
-            if (!registrator.IsRegistered(typeof(ILog)))
-            {
-                registrator.RegisterSingleton<ILog, LoggerGroup>(new LoggerGroup());
-            }
-
-            if (this.m_config.GetValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty) is Action<IRegistrator> actionContainer)
-            {
-                actionContainer.Invoke(registrator);
+                foreach (var descriptor in configuredServices)
+                {
+                    services.Add(descriptor);
+                }
             }
 
-            resolver = registrator.BuildResolver();
+            services.AddLoggerInfrastructure();
+            config.GetValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty)?.Invoke(services);
+            provider = this.m_ownedProvider = services.BuildServiceProvider();
         }
 
-        this.m_scopedResolver = resolver.CreateScopedResolver();
+        this.m_serviceScope = provider.CreateScope();
 
-        var pluginManager = new PluginManager(this.Resolver);
+        this.m_pluginManager = new PluginManager(this.ServiceProvider);
 
         if (this.m_config.GetValue(TouchSocketCoreConfigExtension.ConfigurePluginsProperty) is Action<IPluginManager> actionPluginManager)
         {
-            actionPluginManager.Invoke(pluginManager);
+            actionPluginManager.Invoke(this.m_pluginManager);
         }
 
-        this.Logger ??= this.Resolver.Resolve<ILog>();
-
-        this.m_pluginManager = pluginManager;
+        if (this.Logger is null)
+        {
+            this.Logger = this.m_configuredLogger = this.ServiceProvider.GetLogger(this.GetType());
+        }
     }
 
     private void ClearConfig()
     {
         this.m_pluginManager.SafeDispose();
+        this.m_serviceScope.SafeDispose();
+        this.m_ownedProvider.SafeDispose();
         this.m_config.SafeDispose();
+        this.m_pluginManager = null;
+        this.m_serviceScope = null;
+        this.m_ownedProvider = null;
+        this.m_config = null;
+
+        if (ReferenceEquals(this.Logger, this.m_configuredLogger))
+        {
+            this.Logger = null;
+        }
+        this.m_configuredLogger = null;
     }
 }

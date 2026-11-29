@@ -29,7 +29,7 @@ public static class DmtpRpcPluginManagerExtension
 
         options.Invoke(option);
 
-        var dmtpRpcFeature = new DmtpRpcFeature(pluginManager.Resolver, option);
+        var dmtpRpcFeature = new DmtpRpcFeature(pluginManager.ServiceProvider, option);
         pluginManager.Add(dmtpRpcFeature);
 
         return dmtpRpcFeature;

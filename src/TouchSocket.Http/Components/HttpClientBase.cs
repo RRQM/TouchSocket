@@ -88,7 +88,7 @@ public abstract partial class HttpClientBase : TcpClientBase, IHttpSession
     [Obsolete("请使用HttpConnectAsync进行连接", true)]
     protected sealed override Task TcpConnectAsync(CancellationToken cancellationToken)
     {
-        throw new NotImplementedException("请使用HttpConnectAsync进行连接");
+            throw new NotImplementedException(TouchSocket.Core.Strings.HttpConnectAsyncRequired);
         //return base.TcpConnectAsync(cancellationToken);
     }
 #pragma warning restore CS0809
@@ -191,12 +191,12 @@ public abstract partial class HttpClientBase : TcpClientBase, IHttpSession
             else if (response.StatusCode == 407)
             {
                 // 代理身份验证失败
-                throw new ProxyAuthenticationException("代理服务器要求身份验证");
+            throw new ProxyAuthenticationException(TouchSocket.Core.Strings.ProxyAuthenticationRequired);
             }
             else
             {
                 // 其他错误
-                throw new ProxyConnectionException($"代理连接失败: {response.StatusCode} {response.StatusMessage}");
+            throw new ProxyConnectionException(TouchSocket.Core.Strings.ProxyConnectionFailedMessage(response.StatusCode, response.StatusMessage));
             }
         }
     }
@@ -270,7 +270,7 @@ public abstract partial class HttpClientBase : TcpClientBase, IHttpSession
                 redirectCount++;
                 if (redirectCount > MaximumRedirectCount)
                 {
-                    throw new TooManyRedirectsException($"重定向次数超过最大限制 {MaximumRedirectCount}");
+            throw new TooManyRedirectsException(TouchSocket.Core.Strings.RedirectCountExceeded(MaximumRedirectCount));
                 }
 
                 var redirectUri = this.BuildRedirectUri(location.First);
@@ -358,7 +358,7 @@ public abstract partial class HttpClientBase : TcpClientBase, IHttpSession
         {
             var newIPHost = new IPHost($"{newScheme}://{newHost}:{newPort}");
 
-            await this.CloseAsync("重定向到不同主机", cancellationToken).ConfigureDefaultAwait();
+            await this.CloseAsync(TouchSocket.Core.Strings.RedirectToDifferentHost, cancellationToken).ConfigureDefaultAwait();
 
             this.Config.SetRemoteIPHost(newIPHost);
 

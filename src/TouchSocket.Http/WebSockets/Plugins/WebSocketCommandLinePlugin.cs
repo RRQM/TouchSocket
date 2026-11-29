@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -22,13 +22,13 @@ namespace TouchSocket.Http.WebSockets;
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)]
 public abstract class WebSocketCommandLinePlugin : PluginBase, IWebSocketReceivedPlugin
 {
-    private readonly ILog m_logger;
+    private readonly ILogger m_logger;
     private readonly Dictionary<string, Method> m_pairs = new Dictionary<string, Method>();
 
     /// <summary>
     /// WSCommandLinePlugin
     /// </summary>
-    protected WebSocketCommandLinePlugin(ILog logger)
+    protected WebSocketCommandLinePlugin(ILogger logger)
     {
         this.m_logger = logger ?? throw new ArgumentNullException(nameof(logger));
         this.Converter = new StringSerializerConverter(new StringToPrimitiveSerializerFormatter<object>(), new SystemTextJsonStringToClassSerializerFormatter<object>());

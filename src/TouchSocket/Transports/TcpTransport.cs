@@ -14,7 +14,6 @@ using System.IO.Pipelines;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -250,7 +249,7 @@ internal sealed class TcpTransport : BaseTransport
 
                     if (waitResult.SocketError != SocketError.Success)
                     {
-                        this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocketResource.RemoteDisconnects));
+                        this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
                         error = new SocketException((int)waitResult.SocketError);
                         break;
                     }
@@ -277,7 +276,7 @@ internal sealed class TcpTransport : BaseTransport
                     if (result.BytesTransferred == 0)
                     {
                         // 远程连接已断开（收到 FIN）
-                        this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocketResource.RemoteDisconnects));
+                        this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
                         break;
                     }
 
@@ -311,7 +310,7 @@ internal sealed class TcpTransport : BaseTransport
                 else
                 {
                     // 处理接收失败的情况
-                    this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocketResource.RemoteDisconnects));
+                    this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
                     error = new SocketException((int)result.SocketError);
                     break;
                 }

@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
@@ -21,7 +22,7 @@ namespace TouchSocket.Core;
 public sealed class PluginManager : DisposableObject, IPluginManager
 {
     private readonly Lock m_locker = new Lock();
-    private readonly IScopedResolver m_scopedResolver;
+    private readonly IServiceScope m_serviceScope;
     private Dictionary<Type, PluginInvokeLine> m_pluginMethods = new Dictionary<Type, PluginInvokeLine>();
 
     private List<IPlugin> m_plugins = new List<IPlugin>();
@@ -29,9 +30,9 @@ public sealed class PluginManager : DisposableObject, IPluginManager
     /// <summary>
     /// 表示插件管理器
     /// </summary>
-    public PluginManager(IResolver resolver)
+    public PluginManager(IServiceProvider resolver)
     {
-        this.m_scopedResolver = resolver.CreateScopedResolver();
+        this.m_serviceScope = resolver.CreateScope();
         this.Enable = true;
     }
 
@@ -42,7 +43,7 @@ public sealed class PluginManager : DisposableObject, IPluginManager
     public IEnumerable<IPlugin> Plugins => this.m_plugins;
 
     /// <inheritdoc/>
-    public IResolver Resolver => this.m_scopedResolver.Resolver;
+    public IServiceProvider ServiceProvider => this.m_serviceScope.ServiceProvider;
 
     /// <inheritdoc/>
     public void Add([DynamicallyAccessedMembers(AOT.PluginMemberType)] Type pluginType, Func<object, PluginEventArgs, Task> pluginInvokeHandler, Delegate sourceDelegate = default)
@@ -77,7 +78,7 @@ public sealed class PluginManager : DisposableObject, IPluginManager
                 }
                 else
                 {
-                    plugin = (IPlugin)this.Resolver.ResolveWithoutRoot(pluginType);
+                    plugin = (IPlugin)ActivatorUtilities.CreateInstance(this.ServiceProvider, pluginType);
                     if (optionAttribute.Singleton)
                     {
                         foreach (var item in this.Plugins)
@@ -92,7 +93,7 @@ public sealed class PluginManager : DisposableObject, IPluginManager
             }
             else
             {
-                plugin = (IPlugin)this.Resolver.ResolveWithoutRoot(pluginType);
+                plugin = (IPlugin)ActivatorUtilities.CreateInstance(this.ServiceProvider, pluginType);
             }
 
             foreach (var pluginInterface in pluginType.GetInterfaces())
@@ -200,7 +201,7 @@ public sealed class PluginManager : DisposableObject, IPluginManager
     }
 
     /// <inheritdoc/>
-    public ValueTask<bool> RaiseAsync([DynamicallyAccessedMembers(AOT.PluginMemberType)] Type pluginType, IResolver resolver, object sender, PluginEventArgs e)
+    public ValueTask<bool> RaiseAsync([DynamicallyAccessedMembers(AOT.PluginMemberType)] Type pluginType, IServiceProvider resolver, object sender, PluginEventArgs e)
     {
         if (!this.Enable)
         {
@@ -267,7 +268,7 @@ public sealed class PluginManager : DisposableObject, IPluginManager
                 }
                 this.m_pluginMethods.Clear();
                 this.m_plugins.Clear();
-                this.m_scopedResolver.SafeDispose();
+                this.m_serviceScope.SafeDispose();
             }
         }
         base.Dispose(disposing);
@@ -293,11 +294,11 @@ public sealed class PluginManager : DisposableObject, IPluginManager
         return pluginModel;
     }
 
-    private async Task<bool> RaisePluginAsync(PluginInvokeLine pluginInvokeLine, IResolver resolver, object sender, PluginEventArgs e)
+    private async Task<bool> RaisePluginAsync(PluginInvokeLine pluginInvokeLine, IServiceProvider resolver, object sender, PluginEventArgs e)
     {
         if (resolver == null)
         {
-            e.LoadModel(pluginInvokeLine.GetPluginEntities(), sender, this.Resolver);
+            e.LoadModel(pluginInvokeLine.GetPluginEntities(), sender, this.ServiceProvider);
             await e.InvokeNext().ConfigureDefaultAwait();
             return e.Handled;
         }

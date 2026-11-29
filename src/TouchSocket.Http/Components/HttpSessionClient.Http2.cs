@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -132,7 +132,7 @@ public abstract partial class HttpSessionClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Exception(this, ex);
+            this.Logger?.LogError(ex, ex.Message);
             await this.Http2ServerCloseAsync(Http2ErrorCode.InternalError).ConfigureDefaultAwait();
         }
         finally
@@ -152,7 +152,7 @@ public abstract partial class HttpSessionClient
 
             try
             {
-                await this.PluginManager.RaiseIHttpPluginAsync(this.Resolver, this, eventArgs).ConfigureDefaultAwait();
+                await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this, eventArgs).ConfigureDefaultAwait();
 
                 if (!response.Responsed)
                 {
@@ -164,7 +164,7 @@ public abstract partial class HttpSessionClient
             }
             catch (Exception ex)
             {
-                this.Logger?.Exception(this, ex);
+                this.Logger?.LogError(ex, ex.Message);
                 if (!response.Responsed)
                 {
                     try
@@ -182,7 +182,7 @@ public abstract partial class HttpSessionClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Exception(this, ex);
+            this.Logger?.LogError(ex, ex.Message);
         }
     }
 
@@ -245,7 +245,7 @@ public abstract partial class HttpSessionClient
         if (header.PayloadLength > this.m_http2LocalSettings.MaxFrameSize)
         {
             throw new Http2ConnectionException(Http2ErrorCode.FrameSizeError,
-                $"帧大小 {header.PayloadLength} 超过上限 {this.m_http2LocalSettings.MaxFrameSize}");
+                TouchSocket.Core.Strings.Http2FrameSizeExceeded(header.PayloadLength, this.m_http2LocalSettings.MaxFrameSize));
         }
 
         switch (header.Type)
@@ -269,7 +269,7 @@ public abstract partial class HttpSessionClient
                 this.Http2ProcessRstStreamFrame(header);
                 break;
             case Http2FrameType.GoAway:
-                throw new OperationCanceledException("收到 GOAWAY，连接关闭");
+            throw new OperationCanceledException(TouchSocket.Core.Strings.Http2GoawayConnectionClosed);
             case Http2FrameType.WindowUpdate:
             case Http2FrameType.Priority:
             default:
@@ -281,7 +281,7 @@ public abstract partial class HttpSessionClient
     {
         if (header.StreamId == 0)
         {
-            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, "DATA 帧不能在流 0 上发送");
+            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, TouchSocket.Core.Strings.Http2DataFrameStreamZero);
         }
 
         if (!this.m_http2Streams!.TryGetValue(header.StreamId, out var state))
@@ -324,7 +324,7 @@ public abstract partial class HttpSessionClient
     {
         if (header.StreamId == 0)
         {
-            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, "HEADERS 帧不能在流 0 上发送");
+            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, TouchSocket.Core.Strings.Http2HeadersFrameStreamZero);
         }
 
         if (!this.m_http2Streams!.TryGetValue(header.StreamId, out var state))
@@ -357,12 +357,12 @@ public abstract partial class HttpSessionClient
     {
         if (header.StreamId == 0)
         {
-            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, "CONTINUATION 帧不能在流 0 上发送");
+            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, TouchSocket.Core.Strings.Http2ContinuationFrameStreamZero);
         }
 
         if (!this.m_http2Streams!.TryGetValue(header.StreamId, out var state) || !state.ExpectingContinuation)
         {
-            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, "未预期的 CONTINUATION 帧");
+            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, TouchSocket.Core.Strings.Http2UnexpectedContinuationFrame);
         }
 
         WriteToStream(state.HeaderBlockBuffer, payload.Span);
@@ -386,7 +386,7 @@ public abstract partial class HttpSessionClient
     {
         if (header.StreamId != 0)
         {
-            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, "SETTINGS 帧必须在流 0 上发送");
+            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, TouchSocket.Core.Strings.Http2SettingsFrameStreamZero);
         }
 
         if (header.HasFlag(Http2Flags.EndStreamOrAck))
@@ -396,7 +396,7 @@ public abstract partial class HttpSessionClient
 
         if (payload.Length % 6 != 0)
         {
-            throw new Http2ConnectionException(Http2ErrorCode.FrameSizeError, "SETTINGS 帧负载大小不是 6 的倍数");
+            throw new Http2ConnectionException(Http2ErrorCode.FrameSizeError, TouchSocket.Core.Strings.Http2SettingsPayloadSizeInvalid);
         }
 
         var span = payload.Span;
@@ -415,12 +415,12 @@ public abstract partial class HttpSessionClient
     {
         if (header.StreamId != 0)
         {
-            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, "PING 帧必须在流 0 上发送");
+            throw new Http2ConnectionException(Http2ErrorCode.ProtocolError, TouchSocket.Core.Strings.Http2PingFrameStreamZero);
         }
 
         if (payload.Length != 8)
         {
-            throw new Http2ConnectionException(Http2ErrorCode.FrameSizeError, "PING 帧负载必须为 8 字节");
+            throw new Http2ConnectionException(Http2ErrorCode.FrameSizeError, TouchSocket.Core.Strings.Http2PingPayloadSizeInvalid);
         }
 
         if (!header.HasFlag(Http2Flags.EndStreamOrAck))
@@ -479,15 +479,12 @@ public abstract partial class HttpSessionClient
 
             if (result.IsCanceled || (result.IsCompleted && buffer.Length == 0))
             {
-                throw new OperationCanceledException("HTTP/2 连接已关闭");
+            throw new OperationCanceledException(TouchSocket.Core.Strings.Http2ConnectionClosed);
             }
 
             if (buffer.Length >= Http2FrameHeader.Size)
             {
-                Span<byte> headerBytes = stackalloc byte[Http2FrameHeader.Size];
-                buffer.Slice(0, Http2FrameHeader.Size).CopyTo(headerBytes);
-
-                if (Http2FrameHeader.TryRead(headerBytes, out var frameHeader))
+                if (Http2FrameHeader.TryRead(buffer, out var frameHeader))
                 {
                     var totalSize = Http2FrameHeader.Size + frameHeader.PayloadLength;
                     if (buffer.Length >= totalSize)

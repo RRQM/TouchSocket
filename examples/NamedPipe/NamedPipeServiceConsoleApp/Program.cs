@@ -215,37 +215,14 @@ internal class Program
     }
 }
 
-#region NamedPipe服务器异步阻塞接收
-internal class TcpServiceReceiveAsyncPlugin : PluginBase, INamedPipeConnectedPlugin
+#region NamedPipe服务器通过Received插件接收
+internal class TcpServiceReceiveAsyncPlugin : PluginBase, INamedPipeReceivedPlugin
 {
-    public async Task OnNamedPipeConnected(INamedPipeSession client, ConnectedEventArgs e)
+    public async Task OnNamedPipeReceived(INamedPipeSession client, ReceivedDataEventArgs e)
     {
-        if (client is not INamedPipeSessionClient sessionClient)
-        {
-            await e.InvokeNext();
-            return;
-        }
-        //receiver可以复用，不需要每次接收都新建
-        using (var receiver = sessionClient.CreateReceiver())
-        {
-            while (true)
-            {
-                //receiverResult必须释放
-                using (var receiverResult = await receiver.ReadAsync(CancellationToken.None))
-                {
-                    if (receiverResult.IsCompleted)
-                    {
-                        //断开连接了
-                    }
-
-                    //从服务器收到信息。
-                    var mes = receiverResult.Memory.Span.ToString(Encoding.UTF8);
-                    client.Logger.Info($"客户端接收到信息：{mes}");
-
-                    //如果是适配器信息，则可以直接获取receiverResult.RequestInfo;
-                }
-            }
-        }
+        var message = e.Memory.Span.ToString(Encoding.UTF8);
+        client.Logger.Info($"客户端接收到信息：{message}");
+        await e.InvokeNext();
     }
 }
 #endregion

@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using TouchSocket.Rpc;
@@ -36,12 +37,12 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
     /// <summary>
     /// 获取或设置日志记录器。
     /// </summary>
-    public ILog Logger { get; set; }
+    public ILogger Logger { get; set; }
 
     /// <summary>
     /// 获取或设置解析器。
     /// </summary>
-    public IResolver Resolver { get; set; }
+    public IServiceProvider ServiceProvider { get; set; }
 
     /// <summary>
     /// 获取或设置 RPC 调度器。
@@ -101,11 +102,11 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
                 this.ActionMap.TryGetRpcMethod(mqttRpcRequest.Method, out var rpcMethod);
                 if (rpcMethod == null || rpcMethod.Reenterable == false || this.RpcDispatcher.Reenterable == false)
                 {
-                    callContext.SetResolver(this.Resolver);
+                    callContext.SetServiceProvider(this.ServiceProvider);
                 }
                 else
                 {
-                    callContext.SetResolver(this.Resolver.CreateScopedResolver());
+                    callContext.SetServiceProvider(this.ServiceProvider.CreateScope());
                 }
 
                 this.BuildRequestContext(callContext, mqttRpcRequest);
@@ -119,12 +120,12 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
             }
             else
             {
-                throw new RpcException("无法解析的 MqttRpc 数据");
+            throw new RpcException(TouchSocket.Core.Strings.JsonRpcDataInvalid);
             }
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex.Message);
+            this.Logger?.LogDebug(ex.Message);
         }
     }
 
@@ -197,7 +198,7 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
                                     }
                                 }
                             case WaitDataStatus.Overtime:
-                                throw new TimeoutException(Resources.TouchSocketCoreResource.OperationOvertime);
+                                throw new TimeoutException(TouchSocket.Core.Strings.OperationOvertime);
                             case WaitDataStatus.Canceled:
                                 return default;
                             case WaitDataStatus.Default:
@@ -253,8 +254,8 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
         return invokeResult.Status switch
         {
             InvokeStatus.Success => new MqttRpcError(0, string.Empty),
-            InvokeStatus.UnFound => new MqttRpcError(-1, "函数未找到"),
-            InvokeStatus.UnEnable => new MqttRpcError(-2, "函数已被禁用"),
+            InvokeStatus.UnFound => new MqttRpcError(-1, TouchSocket.Core.Strings.RpcFunctionNotFound),
+            InvokeStatus.UnEnable => new MqttRpcError(-2, TouchSocket.Core.Strings.RpcFunctionDisabled),
             InvokeStatus.InvocationException => new MqttRpcError(-3, invokeResult.Message),
             _ => new MqttRpcError(-4, invokeResult.Message),
         };
@@ -281,7 +282,7 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
                     }
                     else if (parameter.IsFromServices)
                     {
-                        ps[i] = callContext.Resolver.Resolve(parameter.Type);
+                        ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
                     }
                     else if (parameter.Type == typeof(CancellationToken))
                     {
@@ -312,7 +313,7 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
                         }
                         else if (parameter.IsFromServices)
                         {
-                            ps[i] = callContext.Resolver.Resolve(parameter.Type);
+                            ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
                         }
                         else if (parameter.Type == typeof(CancellationToken))
                         {
@@ -343,7 +344,7 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
                         }
                         else if (parameter.IsFromServices)
                         {
-                            ps[i] = callContext.Resolver.Resolve(parameter.Type);
+                            ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
                         }
                         else if (parameter.Type == typeof(CancellationToken))
                         {
@@ -365,7 +366,7 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
                 }
                 else
                 {
-                    throw new RpcException("未知参数类型");
+            throw new RpcException(TouchSocket.Core.Strings.UnknownParameterType);
                 }
             }
 
@@ -396,7 +397,7 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex.Message);
+            this.Logger?.LogDebug(ex.Message);
         }
     }
 
@@ -427,7 +428,7 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex.Message);
+            this.Logger?.LogDebug(ex.Message);
         }
         finally
         {

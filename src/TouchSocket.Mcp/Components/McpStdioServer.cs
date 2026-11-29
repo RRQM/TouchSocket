@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Rpc;
 using TouchSocket.Sockets;
 
@@ -102,7 +103,7 @@ public sealed class McpStdioServer : ServiceBase
         base.LoadConfig(config);
 
         var options = config.GetValue(McpConfigExtension.McpStdioServerOptionsProperty) ?? new McpStdioServerOptions();
-        var rpcServerProvider = this.Resolver.Resolve<IRpcServerProvider>();
+        var rpcServerProvider = this.ServiceProvider.GetService<IRpcServerProvider>();
         if (rpcServerProvider == null)
         {
             throw new InvalidOperationException("IRpcServerProvider is required for McpStdioServer.");
@@ -111,7 +112,7 @@ public sealed class McpStdioServer : ServiceBase
         this.m_reader = options.Reader ?? Console.In;
         this.m_writer = options.Writer ?? Console.Out;
         this.m_actor = new McpActor(options.ServerOptions ?? new McpServerOptions());
-        this.m_actor.Resolver = this.Resolver;
+        this.m_actor.ServiceProvider = this.ServiceProvider;
         this.m_actor.Logger = this.Logger;
         this.m_actor.SendAction = this.SendAsync;
         this.m_actor.SetRpcServerProvider(rpcServerProvider);

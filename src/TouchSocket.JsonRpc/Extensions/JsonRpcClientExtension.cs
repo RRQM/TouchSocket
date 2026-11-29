@@ -36,7 +36,7 @@ public static class JsonRpcClientExtension
         }
         else
         {
-            throw new System.Exception("SessionClient必须是Tcp协议，或者完成WebSocket连接");
+            throw new System.Exception(TouchSocket.Core.Strings.JsonRpcSessionClientProtocolInvalid);
         }
     }
 }

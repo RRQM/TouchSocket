@@ -87,7 +87,7 @@ public class TouchSocketSerializerConverter<[DynamicallyAccessedMembers(AOT.Seri
             }
         }
 
-        throw new Exception($"{source}无法转换为{targetType}类型。");
+        throw new Exception(Strings.FormatStringConversionFailed(source, targetType));
     }
 
     /// <summary>
@@ -130,6 +130,6 @@ public class TouchSocketSerializerConverter<[DynamicallyAccessedMembers(AOT.Seri
             }
         }
 
-        throw new Exception($"{target}无法转换为{typeof(TSource)}类型。");
+        throw new Exception(Strings.FormatStringConversionFailed(target, typeof(TSource)));
     }
 }

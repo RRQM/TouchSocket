@@ -10,6 +10,7 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +20,7 @@ using System.Threading.Tasks;
 namespace TouchSocket.Mqtt;
 
 /// <summary>
-/// <see cref="IRegistrator"/> 的 Mqtt 注入扩展类。
+/// <see cref="IServiceCollection"/> 的 Mqtt 注入扩展类。
 /// </summary>
 public static class IRegistratorExtension
 {
@@ -27,8 +28,8 @@ public static class IRegistratorExtension
     /// 添加 Mqtt WebSocket 服务。
     /// </summary>
     /// <param name="registrator">注入器实例。</param>
-    public static void AddMqttWebSocketService(this IRegistrator registrator)
+    public static void AddMqttWebSocketService(this IServiceCollection registrator)
     {
-        registrator.RegisterSingleton<IMqttWebSocketService, MqttWebSocketService>();
+        registrator.AddSingleton<IMqttWebSocketService, MqttWebSocketService>();
     }
 }

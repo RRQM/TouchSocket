@@ -11,7 +11,7 @@
 //------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
-using TouchSocket.Core.AspNetCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TouchSocket.Hosting;
 using TouchSocket.Hosting.HostedServices;
 using TouchSocket.Sockets;
@@ -37,24 +37,8 @@ public static class ServiceCollectionExtensions
            where TObjectService : class, ISetupConfigObject
    where TObjectImpService : class, TObjectService
     {
-        var aspNetCoreContainer = new AspNetCoreContainer(services);
-        var config = new TouchSocketConfig();
-        config.SetRegistrator(aspNetCoreContainer);
-        actionConfig.Invoke(config);
-        if (config.GetValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty) is Action<IRegistrator> actionContainer)
-        {
-            actionContainer.Invoke(aspNetCoreContainer);
-        }
-
-        services.AddSingleton<TObjectService>(privoder =>
-        {
-            var imp = privoder.ResolveWithoutRoot<TObjectImpService>();
-            config.RemoveValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty);
-            aspNetCoreContainer.BuildResolver(privoder);
-            config.SetResolver(aspNetCoreContainer);
-            imp.SetupAsync(config).GetFalseAwaitResult();
-            return imp;
-        });
+        var config = CreateConfig(services, actionConfig);
+        services.AddSingleton<TObjectService>(provider => SetupObject<TObjectImpService>(provider, config));
         return services;
     }
 
@@ -70,24 +54,8 @@ public static class ServiceCollectionExtensions
              where TObjectService : class, ISetupConfigObject
      where TObjectImpService : class, TObjectService
     {
-        var aspNetCoreContainer = new AspNetCoreContainer(services);
-        var config = new TouchSocketConfig();
-        config.SetRegistrator(aspNetCoreContainer);
-        actionConfig.Invoke(config);
-        if (config.GetValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty) is Action<IRegistrator> actionContainer)
-        {
-            actionContainer.Invoke(aspNetCoreContainer);
-        }
-
-        services.AddTransient<TObjectService>(privoder =>
-        {
-            var imp = privoder.ResolveWithoutRoot<TObjectImpService>();
-            config.RemoveValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty);
-            aspNetCoreContainer.BuildResolver(privoder);
-            config.SetResolver(aspNetCoreContainer);
-            imp.SetupAsync(config.Clone()).GetFalseAwaitResult();
-            return imp;
-        });
+        var config = CreateConfig(services, actionConfig);
+        services.AddTransient<TObjectService>(provider => SetupObject<TObjectImpService>(provider, config));
         return services;
     }
 
@@ -103,25 +71,31 @@ public static class ServiceCollectionExtensions
              where TObjectService : class, ISetupConfigObject
      where TObjectImpService : class, TObjectService
     {
-        var aspNetCoreContainer = new AspNetCoreContainer(services);
-        var config = new TouchSocketConfig();
-        config.SetRegistrator(aspNetCoreContainer);
-        actionConfig.Invoke(config);
-        if (config.GetValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty) is Action<IRegistrator> actionContainer)
-        {
-            actionContainer.Invoke(aspNetCoreContainer);
-        }
-
-        services.AddScoped<TObjectService>(privoder =>
-        {
-            var imp = privoder.ResolveWithoutRoot<TObjectImpService>();
-            config.RemoveValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty);
-            aspNetCoreContainer.BuildResolver(privoder);
-            config.SetResolver(aspNetCoreContainer);
-            imp.SetupAsync(config.Clone()).GetFalseAwaitResult();
-            return imp;
-        });
+        var config = CreateConfig(services, actionConfig);
+        services.AddScoped<TObjectService>(provider => SetupObject<TObjectImpService>(provider, config));
         return services;
+    }
+
+    private static TouchSocketConfig CreateConfig(IServiceCollection services, Action<TouchSocketConfig> actionConfig)
+    {
+        services.AddLoggerInfrastructure();
+
+        var config = new TouchSocketConfig();
+        config.SetServiceCollection(services);
+        actionConfig.Invoke(config);
+        config.GetValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty)?.Invoke(services);
+        config.RemoveValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty);
+        return config;
+    }
+
+    private static TObject SetupObject<[DynamicallyAccessedMembers(AOT.Container)] TObject>(IServiceProvider provider, TouchSocketConfig config)
+        where TObject : ISetupConfigObject
+    {
+        var configObject = ActivatorUtilities.CreateInstance<TObject>(provider);
+        var instanceConfig = config.Clone();
+        instanceConfig.SetServiceProvider(provider);
+        configObject.SetupAsync(instanceConfig).GetFalseAwaitResult();
+        return configObject;
     }
 
     #endregion SetupConfig
@@ -187,22 +161,15 @@ public static class ServiceCollectionExtensions
      where TObjectService : class, ISetupConfigObject
      where TObjectImpService : class, TObjectService
     {
-        var aspNetCoreContainer = new AspNetCoreContainer(services);
-        var config = new TouchSocketConfig();
-        config.SetRegistrator(aspNetCoreContainer);
-        actionConfig.Invoke(config);
-        if (config.GetValue(TouchSocketCoreConfigExtension.ConfigureContainerProperty) is Action<IRegistrator> actionContainer)
-        {
-            actionContainer.Invoke(aspNetCoreContainer);
-        }
+        var config = CreateConfig(services, actionConfig);
 
         services.AddSingleton<TObjectService, TObjectImpService>();
-        services.AddHostedService(privoder =>
+        services.AddHostedService(provider =>
         {
             var serviceHost = new THostService();
-            serviceHost.SetObject(privoder.GetService<TObjectService>());
+            serviceHost.SetObject(provider.GetService<TObjectService>());
             serviceHost.SetConfig(config);
-            serviceHost.SetProvider(privoder, aspNetCoreContainer);
+            serviceHost.SetServiceProvider(provider);
             return serviceHost;
         });
         return services;

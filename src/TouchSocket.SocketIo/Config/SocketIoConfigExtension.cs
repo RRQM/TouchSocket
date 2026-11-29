@@ -12,8 +12,14 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Socket.IO 配置扩展。
+/// </summary>
 public static partial class SocketIoConfigExtension
 {
+    /// <summary>
+    /// Socket.IO 客户端连接选项的依赖属性。
+    /// </summary>
     [GeneratorProperty(ActionMode =true,TargetType =typeof(TouchSocketConfig))]
     public static readonly DependencyProperty<SocketIoOption> SocketIoOptionProperty =
         new("SocketIoOption", new SocketIoOption());

@@ -50,7 +50,7 @@ public partial class TcpClientBase
                 socket = this.CreateSocket(iPHost);
 
                 var args = new ConnectingEventArgs();
-                await this.PrivateOnTcpConnecting(args).ConfigureDefaultAwait();
+                await this.PrepareTcpConnectingAsync(args).ConfigureDefaultAwait();
 
 #if NET6_0_OR_GREATER
                 await socket.ConnectAsync(iPHost.Host, iPHost.Port, cancellationToken).ConfigureDefaultAwait();
@@ -73,9 +73,7 @@ public partial class TcpClientBase
                 this.m_transport = transport;
                 await this.TryAuthenticateAsync(iPHost).ConfigureDefaultAwait();
 
-                this.m_online = true;
-                Interlocked.Exchange(ref this.m_closeFlag, 0);
-                this.m_runTask = this.RunSessionAsync(transport);
+                this.StartSession(transport);
             }
             catch
             {

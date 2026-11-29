@@ -157,7 +157,7 @@ public sealed class McpHttpPlugin : PluginBase, IHttpPlugin
                 sessionId = Guid.NewGuid().ToString("N");
                 var actor = new McpActor(this.m_options.ServerOptions)
                 {
-                    Resolver = client.Resolver,
+                    ServiceProvider = client.ServiceProvider,
                     Logger = client.Logger
                 };
                 actor.SetRpcServerProvider(this.m_rpcServerProvider,
@@ -179,7 +179,7 @@ public sealed class McpHttpPlugin : PluginBase, IHttpPlugin
             return;
         }
         using var context = new McpHttpCallContext(client, e.Context, client.ClosedToken);
-        context.SetResolver(client.Resolver);
+        context.SetServiceProvider(client.ServiceProvider);
         context.SendAction = async (data, token) =>
         {
             response.SetContent(new ReadonlyMemoryHttpContent(data, "application/json")).SetStatusWithSuccess();

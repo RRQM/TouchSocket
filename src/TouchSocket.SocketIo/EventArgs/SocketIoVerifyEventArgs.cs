@@ -12,6 +12,9 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Socket.IO 连接建立前的验证事件参数。
+/// </summary>
 public class SocketIoVerifyEventArgs : PluginEventArgs
 {
 }

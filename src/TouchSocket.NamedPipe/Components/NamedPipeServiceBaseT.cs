@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.IO.Pipes;
-using TouchSocket.Resources;
 
 namespace TouchSocket.NamedPipe;
 
@@ -43,7 +42,6 @@ public abstract class NamedPipeServiceBase<TClient> : ConnectableService<TClient
     public override ServerState ServerState => this.m_serverState;
     #endregion 属性
 
-
     /// <inheritdoc/>
     public void AddListen(NamedPipeListenOption option)
     {
@@ -51,7 +49,6 @@ public abstract class NamedPipeServiceBase<TClient> : ConnectableService<TClient
         ThrowHelper.ThrowIfNull(option, nameof(option));
         ThrowHelper.ThrowArgumentNullExceptionIfStringIsNullOrEmpty(option.PipeName, nameof(option.PipeName));
         
-
         var networkMonitor = new NamedPipeMonitor(option);
 
         _ = EasyTask.SafeRun(this.ThreadBegin, networkMonitor);
@@ -114,7 +111,7 @@ public abstract class NamedPipeServiceBase<TClient> : ConnectableService<TClient
         }
         else
         {
-            throw new ClientNotFindException(TouchSocketResource.ClientNotFind.Format(sourceId));
+            throw new ClientNotFindException(TouchSocket.Core.Strings.ClientIsNotFound(sourceId));
         }
     }
     /// <inheritdoc/>
@@ -162,14 +159,13 @@ public abstract class NamedPipeServiceBase<TClient> : ConnectableService<TClient
                     }
             }
 
-
-            await this.PluginManager.RaiseIServerStartedPluginAsync(this.Resolver, this, new ServiceStateEventArgs(this.m_serverState, default)).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseIServerStartedPluginAsync(this.ServiceProvider, this, new ServiceStateEventArgs(this.m_serverState, default)).ConfigureDefaultAwait();
         }
         catch (Exception ex)
         {
             this.m_serverState = ServerState.Exception;
 
-            await this.PluginManager.RaiseIServerStartedPluginAsync(this.Resolver, this, new ServiceStateEventArgs(this.m_serverState, ex) { Message = ex.Message }).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseIServerStartedPluginAsync(this.ServiceProvider, this, new ServiceStateEventArgs(this.m_serverState, ex) { Message = ex.Message }).ConfigureDefaultAwait();
             throw;
         }
     }
@@ -181,13 +177,13 @@ public abstract class NamedPipeServiceBase<TClient> : ConnectableService<TClient
         {
             await this.ClearAsync().ConfigureDefaultAwait();
             this.m_serverState = ServerState.Stopped;
-            await this.PluginManager.RaiseIServerStoppedPluginAsync(this.Resolver, this, new ServiceStateEventArgs(this.m_serverState, default)).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseIServerStoppedPluginAsync(this.ServiceProvider, this, new ServiceStateEventArgs(this.m_serverState, default)).ConfigureDefaultAwait();
             return Result.Success;
         }
         catch (Exception ex)
         {
             this.m_serverState = ServerState.Exception;
-            await this.PluginManager.RaiseIServerStoppedPluginAsync(this.Resolver, this, new ServiceStateEventArgs(this.m_serverState, ex) { Message = ex.Message }).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseIServerStoppedPluginAsync(this.ServiceProvider, this, new ServiceStateEventArgs(this.m_serverState, ex) { Message = ex.Message }).ConfigureDefaultAwait();
             return Result.FromException(ex);
         }
         finally
@@ -214,7 +210,7 @@ public abstract class NamedPipeServiceBase<TClient> : ConnectableService<TClient
 
             await client.InternalInitialized(this.Config,
                 monitor.Option,
-                this.Resolver,
+                this.ServiceProvider,
                 this.PluginManager,
                 this,
                 this.TryAdd,
@@ -234,14 +230,14 @@ public abstract class NamedPipeServiceBase<TClient> : ConnectableService<TClient
             client.InternalSetId(args.Id);
             if (!this.m_clients.TryAdd(client))
             {
-                this.Logger?.Error(this, TouchSocketResource.IdAlreadyExists.Format(args.Id));
+                this.Logger?.LogError(TouchSocket.Core.Strings.IdIsAlreadyUsed(args.Id));
                 return;
             }
             await client.InternalConnected(new NamedPipeTransport(namedPipe, this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty))).ConfigureDefaultAwait();
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -269,7 +265,7 @@ public abstract class NamedPipeServiceBase<TClient> : ConnectableService<TClient
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                this.Logger?.Debug(this, ex);
+                this.Logger?.LogDebug(ex, ex.Message);
             }
         }
     }

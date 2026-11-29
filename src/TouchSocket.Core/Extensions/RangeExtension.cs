@@ -42,7 +42,7 @@ public ref struct CustomIntEnumerator
     {
         if (range.End.IsFromEnd)
         {
-            throw new NotSupportedException("不支持无限枚举。");
+            throw new NotSupportedException(Strings.InfiniteEnumerationNotSupported);
         }
         this.m_current = range.Start.Value - 1;
         this.m_end = range.End.Value;

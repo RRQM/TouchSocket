@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Http;
 using TouchSocket.Sockets;
 
@@ -88,7 +89,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
                 else
                 {
                     // 其他状态码视为错误，抛出异常
-                    ThrowHelper.ThrowException($"无法升级协议，状态码：{response.StatusCode}，内容：{response.StatusMessage}");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.DmtpUpgradeIsFailed(response.StatusCode, response.StatusMessage));
                 }
             }
 
@@ -156,7 +157,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
     protected override void LoadConfig(TouchSocketConfig config)
     {
         base.LoadConfig(config);
-        var dmtpRouteService = this.Resolver.Resolve<IDmtpRouteService>();
+        var dmtpRouteService = this.ServiceProvider.GetService<IDmtpRouteService>();
         if (dmtpRouteService != null)
         {
             this.m_allowRoute = true;
@@ -203,7 +204,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
             {
                 if (this.PluginManager.Enable)
                 {
-                    await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.Resolver, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
+                    await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.ServiceProvider, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
                 }
             }
             return;
@@ -276,7 +277,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
                 }
                 catch (Exception ex)
                 {
-                    this.Logger?.Exception(this, ex);
+                    this.Logger?.LogError(ex, ex.Message);
                     await transport.CloseAsync(ex.Message).ConfigureDefaultAwait();
                 }
             }
@@ -284,7 +285,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
         catch (Exception ex)
         {
             // 如果发生异常，记录日志并退出接收循环
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -366,7 +367,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
         }
 
         // 异步调用插件管理器，通知所有实现了IDmtpCreatedChannelPlugin接口的插件处理创建通道事件
-        await this.PluginManager.RaiseIDmtpCreatedChannelPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpCreatedChannelPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -381,7 +382,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
             return;
         }
         //通知插件管理器，Dmtp已经关闭
-        await this.PluginManager.RaiseIDmtpClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -400,7 +401,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
             return;
         }
         // 通知插件管理器，触发IDmtpClosingPlugin接口的事件处理程序，并传递相关参数。
-        await this.PluginManager.RaiseIDmtpClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -415,7 +416,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
             return;
         }
         // 触发插件管理器中的握手完成插件事件
-        await this.PluginManager.RaiseIDmtpConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -430,7 +431,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
             return;
         }
         // 触发握手过程的插件事件
-        await this.PluginManager.RaiseIDmtpConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -445,7 +446,7 @@ public partial class HttpDmtpClient : HttpClientBase, IHttpDmtpClient
             return;
         }
         // 异步调用插件管理器，通知所有实现了IDmtpRoutingPlugin接口的插件处理路由包
-        await this.PluginManager.RaiseIDmtpRoutingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpRoutingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     #endregion 事件触发

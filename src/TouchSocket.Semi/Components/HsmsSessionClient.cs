@@ -23,7 +23,7 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
     private readonly WaitHandlePool<HsmsMessage> m_waitHandlePool = new WaitHandlePool<HsmsMessage>();
 
     /// <inheritdoc/>
-    public async Task<HsmsMessage?> SendHsmsMessageAsync(HsmsMessage message, CancellationToken cancellationToken = default)
+    public async Task<HsmsMessage> SendHsmsMessageAsync(HsmsMessage message, CancellationToken cancellationToken = default)
     {
         if (!message.ReplyExpected)
         {
@@ -118,7 +118,7 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
     /// <param name="e">连接事件参数。</param>
     protected virtual async Task OnHsmsConnecting(ConnectingEventArgs e)
     {
-        await this.PluginManager.RaiseIHsmsConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIHsmsConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -128,7 +128,7 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
     /// <param name="e">连接事件参数。</param>
     protected virtual async Task OnHsmsConnected(ConnectedEventArgs e)
     {
-        await this.PluginManager.RaiseIHsmsConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIHsmsConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -138,7 +138,7 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
     /// <param name="e">断开事件参数。</param>
     protected virtual async Task OnHsmsClosing(ClosingEventArgs e)
     {
-        await this.PluginManager.RaiseIHsmsClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIHsmsClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -148,7 +148,7 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
     /// <param name="e">断开事件参数。</param>
     protected virtual async Task OnHsmsClosed(ClosedEventArgs e)
     {
-        await this.PluginManager.RaiseIHsmsClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIHsmsClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -158,7 +158,7 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
     /// <param name="e">包含接收到的 <see cref="HsmsMessage"/> 的事件参数。</param>
     protected virtual async Task OnHsmsReceived(HsmsReceivedEventArgs e)
     {
-        await this.PluginManager.RaiseIHsmsReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIHsmsReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private async Task SendHsmsSelectResponseAsync(HsmsMessage request)

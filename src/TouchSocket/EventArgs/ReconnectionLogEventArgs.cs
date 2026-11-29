@@ -51,7 +51,7 @@ public sealed class ReconnectionLogEventArgs
         int attempts,
         int maxRetryCount,
         string message,
-        Exception? exception = null)
+        Exception exception = null)
     {
         this.Type = type;
         this.Attempts = attempts;
@@ -68,7 +68,7 @@ public sealed class ReconnectionLogEventArgs
     /// <summary>
     /// 异常信息。
     /// </summary>
-    public Exception? Exception { get; }
+    public Exception Exception { get; }
 
     /// <summary>
     /// 日志消息。

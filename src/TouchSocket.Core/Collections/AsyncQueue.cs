@@ -11,7 +11,6 @@
 // ------------------------------------------------------------------------------
 
 using System.Diagnostics;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Core;
 
@@ -164,7 +163,7 @@ public class AsyncQueue<T>
     {
         if (!this.TryEnqueue(value))
         {
-            ThrowHelper.ThrowInvalidOperationException(TouchSocketCoreResource.InvalidAfterCompleted);
+            ThrowHelper.ThrowInvalidOperationException(Strings.QueueAlreadyCompleted);
         }
     }
 
@@ -239,7 +238,7 @@ public class AsyncQueue<T>
     {
         if (!this.TryPeek(out var value))
         {
-            ThrowHelper.ThrowInvalidOperationException(TouchSocketCoreResource.QueueEmpty);
+            ThrowHelper.ThrowInvalidOperationException(Strings.QueueIsEmpty);
         }
 
         return value;

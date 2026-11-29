@@ -82,7 +82,7 @@ internal static class CoAPThrowHelper
 
     private static void ThrowDataTooShort(int actual, int required)
     {
-        throw new CoAPException($"CoAP 数据长度不足：实际 {actual} 字节，需要至少 {required} 字节。");
+        throw new CoAPException(TouchSocket.Core.Strings.CoapDataLengthIsInsufficient(actual, required));
     }
 
     private static void ThrowErrorResponse(CoAPResponseCode responseCode)
@@ -92,16 +92,16 @@ internal static class CoAPThrowHelper
 
     private static void ThrowInvalidCoAPMessageLength(int length)
     {
-        throw new CoAPException($"无效的 CoAP 消息长度：{length}，最少需要 {CoAPConstant.MinMessageLength} 字节。");
+        throw new CoAPException(TouchSocket.Core.Strings.CoapMessageLengthIsInvalid(length, CoAPConstant.MinMessageLength));
     }
 
     private static void ThrowInvalidCoAPVersion(int version)
     {
-        throw new CoAPException($"不支持的 CoAP 版本：{version}，当前仅支持版本 {CoAPConstant.Version}。");
+        throw new CoAPException(TouchSocket.Core.Strings.CoapVersionIsNotSupported(version, CoAPConstant.Version));
     }
 
     private static void ThrowInvalidTokenLength(int tokenLength)
     {
-        throw new CoAPException($"Token 长度超出合法范围：{tokenLength}，合法范围为 0-8。");
+        throw new CoAPException(TouchSocket.Core.Strings.CoapTokenLengthIsOutOfRange(tokenLength));
     }
 }

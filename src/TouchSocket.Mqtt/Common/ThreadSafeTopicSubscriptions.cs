@@ -192,7 +192,7 @@ class ThreadSafeTopicSubscriptions
     {
         if (string.IsNullOrWhiteSpace(topic))
         {
-            throw new ArgumentException("主题名称不能为 null 或空白", nameof(topic));
+            throw new ArgumentException(TouchSocket.Core.Strings.TopicNameNullOrWhitespace, nameof(topic));
         }
     }
 }

@@ -80,7 +80,7 @@ public class DefaultSerializationSelector : ISerializationSelector
                 return SerializeConvert.XmlDeserializeFromBytes(ReaderExtension.ReadByteSpan(ref reader).ToArray(), parameterType);
 
             default:
-                throw new RpcException("未指定的反序列化方式");
+            throw new RpcException(TouchSocket.Core.Strings.UnknownDeserializationMode);
         }
     }
 
@@ -147,7 +147,7 @@ public class DefaultSerializationSelector : ISerializationSelector
                     break;
                 }
             default:
-                throw new RpcException("未指定的序列化方式");
+            throw new RpcException(TouchSocket.Core.Strings.UnknownSerializationMode);
         }
     }
 

@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics.CodeAnalysis;
 
 namespace TouchSocket.Dmtp;
@@ -22,9 +23,9 @@ public static class DmtpRouteServiceExtension
     /// <summary>
     /// 添加Dmtp路由服务。
     /// </summary>
-    public static void AddDmtpRouteService(this IRegistrator registrator)
+    public static void AddDmtpRouteService(this IServiceCollection registrator)
     {
-        registrator.RegisterSingleton<IDmtpRouteService, DmtpRouteService>();
+        registrator.AddSingleton<IDmtpRouteService, DmtpRouteService>();
     }
 
     /// <summary>
@@ -32,19 +33,19 @@ public static class DmtpRouteServiceExtension
     /// </summary>
     /// <typeparam name="TDmtpRouteService">DMTP路由服务的具体类型。</typeparam>
     /// <param name="registrator">服务注册器接口，用于在服务容器中注册服务。</param>
-    public static void AddDmtpRouteService<[DynamicallyAccessedMembers(AOT.Container)] TDmtpRouteService>(this IRegistrator registrator)
+    public static void AddDmtpRouteService<[DynamicallyAccessedMembers(AOT.Container)] TDmtpRouteService>(this IServiceCollection registrator)
         where TDmtpRouteService : class, IDmtpRouteService
     {
         // 使用单例模式注册DMTP路由服务，确保在整个应用生命周期中只创建一个实例。
-        registrator.RegisterSingleton<IDmtpRouteService, TDmtpRouteService>();
+        registrator.AddSingleton<IDmtpRouteService, TDmtpRouteService>();
     }
 
     /// <summary>
     /// 添加基于设定委托的Dmtp路由服务。
     /// </summary>
-    public static void AddDmtpRouteService(this IRegistrator registrator, Func<string, Task<IDmtpActor>> func)
+    public static void AddDmtpRouteService(this IServiceCollection registrator, Func<string, Task<IDmtpActor>> func)
     {
-        registrator.RegisterSingleton<IDmtpRouteService, DmtpRouteService>(new DmtpRouteService()
+        registrator.AddSingleton<IDmtpRouteService>(new DmtpRouteService()
         {
             FindDmtpActor = func
         });
@@ -55,7 +56,7 @@ public static class DmtpRouteServiceExtension
     /// </summary>
     /// <param name="registrator">服务注册器接口，用于注册服务。</param>
     /// <param name="action">一个函数委托，根据ID返回一个IDmtpActor实例。</param>
-    public static void AddDmtpRouteService(this IRegistrator registrator, Func<string, IDmtpActor> action)
+    public static void AddDmtpRouteService(this IServiceCollection registrator, Func<string, IDmtpActor> action)
     {
         // 调用重载版本的AddDmtpRouteService方法，处理异步操作
         AddDmtpRouteService(registrator, async (id) =>

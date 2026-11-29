@@ -12,7 +12,6 @@
 
 using System.Buffers;
 using System.ComponentModel;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Core;
 
@@ -61,7 +60,7 @@ public class FixedHeaderPackageAdapter : SingleStreamDataHandlingAdapter
                     TouchSocketBitConverter.Default.WriteBytes(lenBytes, length);
                     break;
                 }
-            default: throw new InvalidEnumArgumentException(TouchSocketCoreResource.InvalidParameter.Format(nameof(this.FixedHeaderType)));
+            default: throw new InvalidEnumArgumentException(Strings.EnumParameterIsInvalid(nameof(this.FixedHeaderType)));
         }
 
         writer.Write(lenBytes);

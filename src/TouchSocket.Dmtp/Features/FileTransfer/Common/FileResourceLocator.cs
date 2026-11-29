@@ -17,6 +17,9 @@ namespace TouchSocket.Dmtp.FileTransfer;
 /// </summary>
 public class FileResourceLocator : DisposableObject
 {
+    private readonly bool m_overwrite;
+    private int m_storageReleased;
+
     /// <summary>
     /// 缓存文件的扩展名。
     /// </summary>
@@ -46,12 +49,9 @@ public class FileResourceLocator : DisposableObject
     {
         if (string.IsNullOrEmpty(locatorPath))
         {
-            throw new ArgumentException($"“{nameof(locatorPath)}”不能为 null 或空。", nameof(locatorPath));
+            throw new ArgumentException(TouchSocket.Core.Strings.ArgumentCannotBeNullOrEmptyMessage(nameof(locatorPath)), nameof(locatorPath));
         }
-        if (overwrite)
-        {
-            FileUtility.Delete(locatorPath);
-        }
+        this.m_overwrite = overwrite;
         this.LocatorPath = locatorPath;
         this.FileResourceInfo = fileResourceInfo;
         this.FileAccess = FileAccess.Write;
@@ -144,19 +144,19 @@ public class FileResourceLocator : DisposableObject
             // 检查文件访问权限，确保是读权限。
             if (this.FileAccess != FileAccess.Read)
             {
-                return new FileSectionResult(ResultCode.Error, "该定位器是只写的。", default, fileSection);
+                return new FileSectionResult(ResultCode.Error, TouchSocket.Core.Strings.FileLocatorWriteOnly, default, fileSection);
             }
             // 检查文件块索引是否超出范围。
             if (fileSection.Index >= this.FileResourceInfo.FileSections.Length)
             {
-                return new FileSectionResult(ResultCode.Error, "实际数据块索引超出，可能写入的文件已经发生变化。", default, fileSection);
+                return new FileSectionResult(ResultCode.Error, TouchSocket.Core.Strings.FileSectionIndexOutOfRange, default, fileSection);
             }
             // 获取指定索引的旧文件块信息，以验证文件块的一致性。
             var oldFileSection = this.FileResourceInfo.FileSections[fileSection.Index];
             // 验证传入的文件块与现有的文件块是否一致。
             if (oldFileSection != fileSection)
             {
-                return new FileSectionResult(ResultCode.Error, "数据块不一致。", default, fileSection);
+                return new FileSectionResult(ResultCode.Error, TouchSocket.Core.Strings.FileSectionMismatch, default, fileSection);
             }
             // 创建一个与文件块长度相同的字节块，用于存储读取的数据。
             var bufferByteBlock = new ByteBlock(fileSection.Length);
@@ -165,7 +165,7 @@ public class FileResourceLocator : DisposableObject
             // 验证读取的长度是否与预期一致。
             if (r != fileSection.Length)
             {
-                return new FileSectionResult(ResultCode.Error, "读取长度不一致。", default, fileSection);
+                return new FileSectionResult(ResultCode.Error, TouchSocket.Core.Strings.FileSectionReadLengthMismatch, default, fileSection);
             }
             else
             {
@@ -194,7 +194,7 @@ public class FileResourceLocator : DisposableObject
         // 检查新旧资源路径是否一致，如果不一致则抛出异常
         if (fileResourceInfo.FileInfo.FullName != this.FileResourceInfo.FileInfo.FullName)
         {
-            throw new Exception("资源指向的地址不一致。");
+            throw new Exception(TouchSocket.Core.Strings.ResourceAddressMismatch);
         }
 
         // 更新当前实例的文件资源信息
@@ -221,21 +221,28 @@ public class FileResourceLocator : DisposableObject
             // 检查是否有未完成的文件块
             if (this.GetUnfinishedFileSection().Length > 0)
             {
-                return new Result(ResultCode.Failure, "还有文件块没有完成。");
+                return new Result(ResultCode.Failure, TouchSocket.Core.Strings.FileSectionsNotCompleted);
             }
 
             // 确保文件长度一致
             if (this.FileStorage.Length != this.FileResourceInfo.FileInfo.Length)
             {
-                return new Result(ResultCode.Failure, "文件长度不一致。");
+                return new Result(ResultCode.Failure, TouchSocket.Core.Strings.FileLengthMismatch);
             }
 
-            this.FileStorage.Dispose();
+            this.ReleaseFileStorage();
 
             // 确保文件移动并重命名，最多尝试10次
             for (var i = 0; i < 10; i++)
             {
-                File.Move(this.LocatorPath + ExtensionName, this.LocatorPath);
+                if (this.m_overwrite && File.Exists(this.LocatorPath))
+                {
+                    File.Replace(this.LocatorPath + ExtensionName, this.LocatorPath, null);
+                }
+                else
+                {
+                    File.Move(this.LocatorPath + ExtensionName, this.LocatorPath);
+                }
                 if (new FileInfo(this.LocatorPath).Length == this.FileResourceInfo.FileInfo.Length)
                 {
                     break;
@@ -266,14 +273,14 @@ public class FileResourceLocator : DisposableObject
         // 检查当前文件访问模式是否为写，确保操作的正确性
         if (this.FileAccess != FileAccess.Write)
         {
-            return new Result(ResultCode.Error, "该定位器是只读的。");
+            return new Result(ResultCode.Error, TouchSocket.Core.Strings.FileLocatorReadOnly);
         }
 
         // 验证文件块索引是否超出文件资源信息的范围
         if (fileSection.Index >= this.FileResourceInfo.FileSections.Length)
         {
             fileSection.Status = FileSectionStatus.Fail;
-            return new Result(ResultCode.Error, "实际数据块索引超出，可能写入的文件已经发生变化。");
+            return new Result(ResultCode.Error, TouchSocket.Core.Strings.FileSectionIndexOutOfRange);
         }
 
         // 获取对应索引处的源文件块信息
@@ -283,13 +290,13 @@ public class FileResourceLocator : DisposableObject
         if (value.Count != fileSection.Length)
         {
             fileSection.Status = FileSectionStatus.Fail;
-            return new Result(ResultCode.Error, "实际数据长度与期望长度不一致。");
+            return new Result(ResultCode.Error, TouchSocket.Core.Strings.FileSectionDataLengthMismatch);
         }
 
         // 比较传入的文件块信息与源文件块是否一致，确保数据的一致性
         if (!srcFileSection.Equals(fileSection))
         {
-            return new Result(ResultCode.Error, "数据块不一致。");
+            return new Result(ResultCode.Error, TouchSocket.Core.Strings.FileSectionMismatch);
         }
 
         // 实际写入文件操作
@@ -319,7 +326,7 @@ public class FileResourceLocator : DisposableObject
         // 检查文件访问权限是否为写，如果是读-only，则返回错误结果
         if (this.FileAccess != FileAccess.Write)
         {
-            return new Result(ResultCode.Error, "该定位器是只读的。");
+            return new Result(ResultCode.Error, TouchSocket.Core.Strings.FileLocatorReadOnly);
         }
         else
         {
@@ -339,7 +346,15 @@ public class FileResourceLocator : DisposableObject
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        this.FileStorage.Dispose();
+        this.ReleaseFileStorage();
         base.Dispose(disposing);
+    }
+
+    private void ReleaseFileStorage()
+    {
+        if (Interlocked.Exchange(ref this.m_storageReleased, 1) == 0)
+        {
+            this.FileStorage.Dispose();
+        }
     }
 }

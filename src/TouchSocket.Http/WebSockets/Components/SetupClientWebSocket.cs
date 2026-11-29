@@ -12,7 +12,6 @@
 
 using System.Buffers;
 using System.Net.WebSockets;
-using TouchSocket.Resources;
 using TouchSocket.Sockets;
 
 namespace TouchSocket.Http.WebSockets;
@@ -45,7 +44,6 @@ public abstract class SetupClientWebSocket : SetupConfigObject, IClosableClient,
     #endregion 字段
 
     #region 连接
-
 
     /// <summary>
     /// 异步连接 WebSocket。
@@ -224,7 +222,7 @@ public abstract class SetupClientWebSocket : SetupConfigObject, IClosableClient,
     {
         try
         {
-            await this.CloseAsync(TouchSocketResource.DisposeClose).ConfigureDefaultAwait();
+            await this.CloseAsync(TouchSocket.Core.Strings.DisposeActivelyDisconnects).ConfigureDefaultAwait();
             if (this.m_runTask != null)
             {
                 await this.m_runTask.ConfigureDefaultAwait();
@@ -232,7 +230,7 @@ public abstract class SetupClientWebSocket : SetupConfigObject, IClosableClient,
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -296,7 +294,6 @@ public abstract class SetupClientWebSocket : SetupConfigObject, IClosableClient,
                     var result = await client.ReceiveAsync(segment.GetArray(), cancellationToken).ConfigureDefaultAwait();
 #endif
 
-
                     if (result.MessageType == WebSocketMessageType.Close)
                     {
                         try
@@ -327,16 +324,16 @@ public abstract class SetupClientWebSocket : SetupConfigObject, IClosableClient,
                 }
                 catch (Exception ex)
                 {
-                    this.Logger?.Debug(this, ex);
+                    this.Logger?.LogDebug(ex, ex.Message);
                     break;
                 }
             }
-            this.m_closedEventArgs ??= new ClosedEventArgs(TouchSocketResource.RemoteDisconnects);
+            this.m_closedEventArgs ??= new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected);
         }
         catch (Exception ex)
         {
             this.m_closedEventArgs = new ClosedEventArgs(ex.Message, ex);
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
     }
 

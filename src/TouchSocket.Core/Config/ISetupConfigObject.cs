@@ -15,7 +15,7 @@ namespace TouchSocket.Core;
 /// <summary>
 /// 具有设置配置的对象接口
 /// </summary>
-public interface ISetupConfigObject : IResolverConfigObject
+public interface ISetupConfigObject : IServiceProviderConfigObject
 {
     /// <summary>
     /// 异步配置设置项

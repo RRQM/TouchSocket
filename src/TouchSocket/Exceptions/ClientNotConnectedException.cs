@@ -10,7 +10,6 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -23,7 +22,7 @@ public class ClientNotConnectedException : Exception
     /// <summary>
     /// 初始化未连接异常
     /// </summary>
-    public ClientNotConnectedException() : this(TouchSocketResource.ClientNotConnected)
+    public ClientNotConnectedException() : this(TouchSocket.Core.Strings.ClientNotConnected)
     { }
 
     /// <summary>

@@ -36,31 +36,16 @@ internal class Program
     static async Task RunAsyncReceived()
     {
         #region NamedPipe客户端异步阻塞接收
-        var client = new NamedPipeClient();
+        var client = new WaitingNamedPipeClient();
 
         await client.ConnectAsync("touchsocketpipe");
 
-        using (var receiver = client.CreateReceiver())
+        while (true)
         {
-            while (true)
-            {
-                await client.SendAsync(Console.ReadLine());
-
-                var cts = new CancellationTokenSource(1000 * 10);
-                using (var receiverResult = await receiver.ReadAsync(cts.Token))
-                {
-                    var memory = receiverResult.Memory;
-
-                    var mes = memory.Span.ToString(Encoding.UTF8);
-                    client.Logger.Info($"客户端接收到信息：{mes}");
-
-                    if (receiverResult.IsCompleted)
-                    {
-                        //断开连接
-                        break;
-                    }
-                }
-            }
+            var request = Console.ReadLine();
+            if (request == null) break;
+            using var response = await client.SendThenResponseAsync(request, 1000 * 10);
+            client.Logger.Info($"客户端接收到信息：{response.Memory.Span.ToString(Encoding.UTF8)}");
         }
         #endregion
 

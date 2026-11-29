@@ -23,11 +23,6 @@ public enum ChannelStatus : byte
     Default = 0,
 
     /// <summary>
-    /// 继续
-    /// </summary>
-    HoldOn = 1,
-
-    /// <summary>
     /// 取消
     /// </summary>
     Cancel = 2,

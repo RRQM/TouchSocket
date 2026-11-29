@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+﻿﻿//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -12,7 +12,6 @@
 
 using System.Buffers;
 using System.Net.Sockets;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -64,7 +63,7 @@ internal sealed class TcpCore : SafetyDisposableObject
 
         if (!socket.Connected)
         {
-            ThrowHelper.ThrowException(TouchSocketResource.SocketHaveToConnected);
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.TcpClientMustBeConnected);
         }
         this.Reset();
         this.m_socket = socket;
@@ -91,7 +90,7 @@ internal sealed class TcpCore : SafetyDisposableObject
 
             if (result.BytesTransferred != length)
             {
-                ThrowHelper.ThrowException(TouchSocketResource.IncompleteDataTransmission);
+                ThrowHelper.ThrowException(TouchSocket.Core.Strings.IncompleteDataTransmission);
             }
         }
         finally

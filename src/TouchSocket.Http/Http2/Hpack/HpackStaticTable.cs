@@ -156,7 +156,7 @@ internal static class HpackStaticTable
     {
         if (index < 1 || index > Count)
         {
-            throw new IndexOutOfRangeException($"HPACK 静态表索引 {index} 超出范围 [1, {Count}]");
+            throw new IndexOutOfRangeException(TouchSocket.Core.Strings.HpackStaticTableIndexIsOutOfRange(index, Count));
         }
         return s_entries[index - 1];
     }

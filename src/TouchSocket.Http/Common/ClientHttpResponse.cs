@@ -184,7 +184,7 @@ internal sealed class ClientHttpResponse : HttpResponse
                     // 头部未完成，需要更多数据
                     if (readResult.IsCompleted)
                     {
-                        throw new InvalidOperationException("连接意外关闭，HTTP响应头不完整");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.HttpResponseHeadersIncomplete);
                     }
                     reader.AdvanceTo(buffer.Start, buffer.End);
                 }
@@ -288,7 +288,7 @@ internal sealed class ClientHttpResponse : HttpResponse
 
                 if (pipeBuffer.IsEmpty && readResult.IsCompleted)
                 {
-                    ThrowHelper.ThrowInvalidOperationException("连接意外关闭，分块传输不完整");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.HttpChunkedResponseIncomplete);
                 }
 
                 if (pipeBuffer.IsEmpty)
@@ -331,7 +331,7 @@ internal sealed class ClientHttpResponse : HttpResponse
                 {
                     if (crlfResult.IsCompleted)
                     {
-                        ThrowHelper.ThrowInvalidOperationException("连接意外关闭，分块传输不完整");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.HttpChunkedResponseIncomplete);
                     }
                     reader.AdvanceTo(crlfBuffer.Start, crlfBuffer.End);
                     continue;
@@ -350,7 +350,7 @@ internal sealed class ClientHttpResponse : HttpResponse
             {
                 if (headerResult.IsCompleted)
                 {
-                    ThrowHelper.ThrowInvalidOperationException("连接意外关闭，分块传输不完整");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.HttpChunkedResponseIncomplete);
                 }
                 reader.AdvanceTo(headerBuffer.Start, headerBuffer.End);
                 continue;
@@ -360,7 +360,7 @@ internal sealed class ClientHttpResponse : HttpResponse
             using var memoryBuffer = new ContiguousMemoryBuffer(chunkSizeSlice);
             if (!TryParseChunkSize(memoryBuffer.Memory.Span, out var chunkSize))
             {
-                ThrowHelper.ThrowInvalidOperationException("无效的块大小格式");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.InvalidChunkSizeFormat);
             }
 
             if (chunkSize == 0)
@@ -405,7 +405,7 @@ internal sealed class ClientHttpResponse : HttpResponse
 
         if (pipeBuffer.IsEmpty && readResult.IsCompleted)
         {
-            ThrowHelper.ThrowInvalidOperationException("连接意外关闭，内容读取不完整");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.HttpContentReadIncomplete);
         }
 
         var remainingBytes = totalBytesToRead - this.m_bytesRead;

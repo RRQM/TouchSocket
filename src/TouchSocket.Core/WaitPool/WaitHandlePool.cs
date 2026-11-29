@@ -103,7 +103,7 @@ public sealed class WaitHandlePool<T>
         var waitData = this.GetOrCreate(sign, result);
         if (!this.m_waitDic.TryAdd(sign, waitData))
         {
-            ThrowHelper.ThrowInvalidOperationException($"The sign '{result.Sign}' is already in use.");
+            ThrowHelper.ThrowInvalidOperationException(Strings.SignIsAlreadyInUse(result.Sign));
         }
         return waitData;
 
@@ -125,7 +125,7 @@ public sealed class WaitHandlePool<T>
         var waitData = this.GetOrCreate(sign, default);
         if (!this.m_waitDic.TryAdd(sign, waitData))
         {
-            ThrowHelper.ThrowInvalidOperationException($"The sign '{sign}' is already in use.");
+            ThrowHelper.ThrowInvalidOperationException(Strings.SignIsAlreadyInUse(sign));
         }
         return waitData;
     }

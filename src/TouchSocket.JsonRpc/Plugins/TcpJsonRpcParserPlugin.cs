@@ -46,7 +46,7 @@ public sealed class TcpJsonRpcParserPlugin : JsonRpcParserPluginBase, ITcpConnec
                     var jsonRpcActor = new JsonRpcActor()
                     {
                         SerializerOptions = this.SerializerOptions,
-                        Resolver = client.Resolver,
+                        ServiceProvider = client.ServiceProvider,
                         SendAction = clientSender.SendAsync,
                         Logger = client.Logger
                     };

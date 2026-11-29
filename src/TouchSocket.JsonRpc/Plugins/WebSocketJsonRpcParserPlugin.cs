@@ -45,7 +45,7 @@ public sealed class WebSocketJsonRpcParserPlugin : JsonRpcParserPluginBase, IWeb
                 {
                     Logger = client.Logger,
                     SerializerOptions = this.SerializerOptions,
-                    Resolver = client.Client.Resolver,
+                    ServiceProvider = client.Client.ServiceProvider,
                     SendAction = (data, cancellationToken) => client.SendAsync(data, WSDataType.Text, true, cancellationToken)
                 };
 

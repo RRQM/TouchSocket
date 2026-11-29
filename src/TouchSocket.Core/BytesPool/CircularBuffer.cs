@@ -31,7 +31,7 @@ public sealed class CircularBuffer<T>
     {
         if (capacity <= 0)
         {
-            throw new ArgumentException("容量必须大于0", nameof(capacity));
+            throw new ArgumentException(Strings.CapacityMustBePositive, nameof(capacity));
         }
 
         this.Capacity = capacity;
@@ -78,7 +78,7 @@ public sealed class CircularBuffer<T>
         {
             if (index < 0 || index >= this.m_dataCount)
             {
-                throw new IndexOutOfRangeException("索引超出缓冲区数据范围");
+                throw new IndexOutOfRangeException(Strings.BufferIndexOutOfRange);
             }
 
             var actualIndex = (this.m_readIndex + index) % this.Capacity;
@@ -94,7 +94,7 @@ public sealed class CircularBuffer<T>
     {
         if (count < 0 || count > this.SpaceFree)
         {
-            throw new ArgumentOutOfRangeException(nameof(count), "写入数量超出可用空间范围");
+            throw new ArgumentOutOfRangeException(nameof(count), Strings.ValueExceedsAvailableSpace);
         }
         this.m_writeIndex = (this.m_writeIndex + count) % this.Capacity;
         this.m_dataCount += count;

@@ -22,7 +22,7 @@ public static class HsmsClientExtensions
     /// </summary>
     /// <param name="client">HSMS 客户端。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    public static Task<HsmsMessage?> SendLinkTestAsync(this IHsmsClient client, CancellationToken cancellationToken = default)
+    public static Task<HsmsMessage> SendLinkTestAsync(this IHsmsClient client, CancellationToken cancellationToken = default)
     {
         return client.SendHsmsMessageAsync(HsmsMessage.CreateLinkTestRequest(), cancellationToken);
     }

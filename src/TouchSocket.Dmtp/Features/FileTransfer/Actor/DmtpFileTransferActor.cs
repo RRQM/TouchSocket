@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -104,7 +104,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -130,7 +130,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -164,7 +164,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -190,7 +190,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -231,7 +231,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -257,7 +257,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -291,7 +291,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -317,7 +317,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -349,7 +349,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -374,7 +374,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -414,7 +414,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -440,7 +440,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -481,7 +481,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -508,7 +508,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
             }
             catch (Exception ex)
             {
-                this.DmtpActor.Logger?.Error(this, $"在protocol={message.ProtocolFlags}中发生错误。信息:{ex.Message}");
+                this.DmtpActor.Logger?.LogError(TouchSocket.Core.Strings.ProtocolProcessingError(message.ProtocolFlags, ex.Message));
             }
             return true;
         }
@@ -1133,7 +1133,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
         }
         catch (Exception ex)
         {
-            this.DmtpActor.Logger?.Debug(this, ex);
+            this.DmtpActor.Logger?.LogDebug(ex, ex.Message);
         }
     }
 
@@ -1278,25 +1278,31 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
                 {
                     var locator = this.FileController.LoadFileResourceLocatorForWrite(savePath, new FileResourceInfo(waitFileResource.FileInfo, waitFileResource.FileSectionSize));
 
-                    if (waitFileResource.ContinuationIndex > 0)//续传
+                    var continuationIndex = waitFileResource.ContinuationIndex;
+                    if (continuationIndex < 0 || continuationIndex > locator.FileResourceInfo.FileSections.Length)
                     {
-                        long size = waitFileResource.ContinuationIndex * waitFileResource.FileSectionSize;
+                        waitFileResource.Status = TouchSocketDmtpStatus.Exception.ToValue();
+                        waitFileResource.Message = TouchSocket.Core.Strings.FileTransferResumeLengthInvalid;
+                    }
+                    else
+                    {
+                        // 保留旧协议整除时的零长度尾分片，完整续传只要求实际文件长度。
+                        var size = Math.Min((long)continuationIndex * waitFileResource.FileSectionSize, locator.FileResourceInfo.FileInfo.Length);
                         if (locator.FileStorage.Length < size)
                         {
                             waitFileResource.Status = TouchSocketDmtpStatus.Exception.ToValue();
-                            waitFileResource.Message = "续传文件长度错误";
+                            waitFileResource.Message = TouchSocket.Core.Strings.FileTransferResumeLengthInvalid;
                         }
                         else
                         {
-                            for (var i = 0; i < waitFileResource.ContinuationIndex; i++)
+                            for (var i = 0; i < continuationIndex; i++)
                             {
                                 locator.FileResourceInfo.FileSections[i].Status = FileSectionStatus.Finished;
                             }
+                            waitFileResource.ResourceHandle = locator.FileResourceInfo.ResourceHandle;
+                            waitFileResource.Status = TouchSocketDmtpStatus.Success.ToValue();
                         }
                     }
-
-                    waitFileResource.ResourceHandle = locator.FileResourceInfo.ResourceHandle;
-                    waitFileResource.Status = TouchSocketDmtpStatus.Success.ToValue();
                 }
                 else
                 {
@@ -1652,7 +1658,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
         }
         catch (Exception ex)
         {
-            this.DmtpActor.Logger?.Debug(this, ex);
+            this.DmtpActor.Logger?.LogDebug(ex, ex.Message);
         }
         finally
         {
@@ -1717,7 +1723,7 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
         }
         catch (Exception ex)
         {
-            this.DmtpActor.Logger?.Debug(this, ex);
+            this.DmtpActor.Logger?.LogDebug(ex, ex.Message);
         }
     }
 

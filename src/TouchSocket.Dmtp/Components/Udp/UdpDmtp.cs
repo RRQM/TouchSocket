@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
 using System.Net;
 using TouchSocket.Sockets;
@@ -94,7 +95,7 @@ public partial class UdpDmtp : UdpSessionBase, IUdpDmtp
         {
             if (this.PluginManager.Enable)
             {
-                await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.Resolver, client, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
+                await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.ServiceProvider, client, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
             }
         }
     }
@@ -103,13 +104,18 @@ public partial class UdpDmtp : UdpSessionBase, IUdpDmtp
     {
         if (!this.m_udpDmtpClients.TryGetValue(endPoint, out var udpRpcActor))
         {
-            udpRpcActor = new UdpDmtpClient(this, endPoint, this.Resolver.Resolve<ILog>())
+            udpRpcActor = new UdpDmtpClient(this, endPoint, this.ServiceProvider.GetLogger(typeof(UdpDmtpClient)))
             {
                 Client = this,
             };
             if (await udpRpcActor.CreatedAsync(this.PluginManager).ConfigureDefaultAwait())
             {
                 this.m_udpDmtpClients.TryAdd(endPoint, udpRpcActor);
+            }
+            else
+            {
+                udpRpcActor.SafeDispose();
+                return null;
             }
         }
         return udpRpcActor;

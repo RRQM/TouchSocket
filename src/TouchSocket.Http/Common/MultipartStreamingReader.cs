@@ -114,12 +114,12 @@ internal sealed class MultipartStreamingReader : IDisposable
 
             if (m_isEof)
             {
-                ThrowHelper.ThrowException("Multipart 数据格式错误：未找到部分头部结束符。");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.MultipartHeaderTerminatorNotFound);
             }
 
             if (m_bufferLength >= maxHeaderSize)
             {
-                ThrowHelper.ThrowException($"Multipart 头部超出最大允许大小 {maxHeaderSize} 字节。");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.MultipartHeaderExceedsMaximum(maxHeaderSize));
             }
 
             await ReadMoreAsync(cancellationToken).ConfigureDefaultAwait();

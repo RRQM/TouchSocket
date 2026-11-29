@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Rpc;
 using TouchSocket.WebApi;
 
@@ -34,7 +35,7 @@ public static class SwaggerPluginManagerExtension
         // 默认使用 SwaggerDescriptionAttribute 提供标签
         option.GetTags ??= GetTagsFromSwaggerDescription;
 
-        var logger = pluginManager.Resolver.Resolve<ILog>();
+        var logger = pluginManager.ServiceProvider.GetLogger(typeof(SwaggerPlugin));
         pluginManager.Add(new OpenApiPlugin(logger, option));
         pluginManager.Add(new SwaggerPlugin(logger, option));
     }

@@ -12,13 +12,37 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Engine.IO 数据包类型。
+/// </summary>
 public enum EngineIoMessageType
 {
+    /// <summary>
+    /// 握手及会话参数。
+    /// </summary>
     Open = 0,
+    /// <summary>
+    /// 关闭连接。
+    /// </summary>
     Close = 1,
+    /// <summary>
+    /// 心跳请求。
+    /// </summary>
     Ping = 2,
+    /// <summary>
+    /// 心跳响应。
+    /// </summary>
     Pong = 3,
+    /// <summary>
+    /// 应用消息。
+    /// </summary>
     Message = 4,
+    /// <summary>
+    /// 传输升级完成。
+    /// </summary>
     Upgrade = 5,
+    /// <summary>
+    /// 空操作，用于结束待处理轮询。
+    /// </summary>
     Noop = 6
 }

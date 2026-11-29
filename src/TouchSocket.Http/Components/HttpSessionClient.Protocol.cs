@@ -10,7 +10,6 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
-using TouchSocket.Resources;
 using TouchSocket.Sockets;
 
 namespace TouchSocket.Http;
@@ -25,19 +24,19 @@ public abstract partial class HttpSessionClient : TcpSessionClientBase, IHttpSes
     {
         if (this.m_isCustomProtocol)
         {
-            return Task.FromResult((Result<ITransport>)Result.FromFail(TouchSocketHttpResource.ProtocolIsIncorrect));
+            return Task.FromResult((Result<ITransport>)Result.FromFail(TouchSocket.Core.Strings.HttpProtocolIsIncorrect));
         }
 
         var request = this.m_httpContext.Request;
         if (!request.IsUpgrade())
         {
-            return Task.FromResult((Result<ITransport>)Result.FromFail(TouchSocketHttpResource.WebSocketConnectionProtocolIsIncorrect));
+            return Task.FromResult((Result<ITransport>)Result.FromFail(TouchSocket.Core.Strings.WebSocketProtocolIsIncorrect));
         }
 
         var upgradeValue = request.Headers.Get(HttpHeaders.Upgrade);
         if (string.IsNullOrEmpty(upgradeValue))
         {
-            return Task.FromResult((Result<ITransport>)Result.FromFail(TouchSocketHttpResource.WebSocketConnectionProtocolIsIncorrect));
+            return Task.FromResult((Result<ITransport>)Result.FromFail(TouchSocket.Core.Strings.WebSocketProtocolIsIncorrect));
         }
 
         this.Protocol = new Protocol(upgradeValue);

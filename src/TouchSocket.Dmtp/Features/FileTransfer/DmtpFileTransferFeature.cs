@@ -10,6 +10,8 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace TouchSocket.Dmtp.FileTransfer;
 
 /// <summary>
@@ -25,11 +27,11 @@ public sealed class DmtpFileTransferFeature : PluginBase, IDmtpConnectingPlugin,
     /// </summary>
     /// <param name="resolver">服务解析器</param>
     /// <param name="option">配置选项</param>
-    public DmtpFileTransferFeature(IResolver resolver, DmtpFileTransferOption option)
+    public DmtpFileTransferFeature(IServiceProvider resolver, DmtpFileTransferOption option)
     {
         ThrowHelper.ThrowIfNull(option, nameof(option));
         this.m_option = option;
-        this.m_option.FileResourceController ??= resolver.Resolve<IFileResourceController>() ?? FileResourceController.Default;
+        this.m_option.FileResourceController ??= resolver.GetService<IFileResourceController>() ?? FileResourceController.Default;
     }
 
     /// <inheritdoc/>
@@ -82,11 +84,11 @@ public sealed class DmtpFileTransferFeature : PluginBase, IDmtpConnectingPlugin,
 
     private async Task OnFileTransfered(IDmtpActor actor, FileTransferredEventArgs e)
     {
-        await this.m_pluginManager.RaiseIDmtpFileTransferredPluginAsync(actor.Client.Resolver, actor.Client, e).ConfigureDefaultAwait();
+        await this.m_pluginManager.RaiseIDmtpFileTransferredPluginAsync(actor.Client.ServiceProvider, actor.Client, e).ConfigureDefaultAwait();
     }
 
     private async Task OnFileTransfering(IDmtpActor actor, FileTransferringEventArgs e)
     {
-        await this.m_pluginManager.RaiseIDmtpFileTransferringPluginAsync(actor.Client.Resolver, actor.Client, e).ConfigureDefaultAwait();
+        await this.m_pluginManager.RaiseIDmtpFileTransferringPluginAsync(actor.Client.ServiceProvider, actor.Client, e).ConfigureDefaultAwait();
     }
 }

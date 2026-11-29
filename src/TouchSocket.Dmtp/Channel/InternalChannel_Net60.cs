@@ -73,7 +73,7 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
         }
         catch (ChannelClosedException)
         {
-            throw new ObjectDisposedException(nameof(InternalChannel), "通道已被释放");
+            throw new ObjectDisposedException(nameof(InternalChannel), TouchSocket.Core.Strings.ChannelHasBeenReleased);
         }
     }
 }

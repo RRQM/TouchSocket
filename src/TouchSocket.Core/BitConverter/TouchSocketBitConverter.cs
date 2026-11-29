@@ -843,14 +843,14 @@ public sealed class TouchSocketBitConverter
 
         if (targetBitSize == 0)
         {
-            throw new InvalidOperationException("Target type cannot have zero size");
+            throw new InvalidOperationException(Strings.TargetTypeHasZeroSize);
         }
 
         // 计算目标长度并检查溢出
 
         var resultLength = (sourceBits + (targetBitSize - 1)) / targetBitSize;
         return resultLength > int.MaxValue
-            ? throw new OverflowException($"Converted length ({resultLength}) exceeds maximum Span size")
+            ? throw new OverflowException(Strings.FormatValueExceedsSpanSize(resultLength))
             : (int)resultLength;
     }
 

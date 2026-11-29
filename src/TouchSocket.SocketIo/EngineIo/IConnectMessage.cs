@@ -12,11 +12,29 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Engine.IO 握手响应参数。
+/// </summary>
 public interface IConnectMessage
 {
+    /// <summary>
+    /// 服务端分配的会话标识。
+    /// </summary>
     string Sid { get; set; }
+    /// <summary>
+    /// 服务端支持的传输升级方式。
+    /// </summary>
     IEnumerable<string> Upgrades { get; set; }
+    /// <summary>
+    /// 心跳发送间隔，单位为毫秒。
+    /// </summary>
     long PingInterval { get; set; }
+    /// <summary>
+    /// 心跳响应超时时间，单位为毫秒。
+    /// </summary>
     long PingTimeout { get; set; }
+    /// <summary>
+    /// 轮询单次负载的最大字节数。
+    /// </summary>
     int MaxPayload { get; set; }
 }

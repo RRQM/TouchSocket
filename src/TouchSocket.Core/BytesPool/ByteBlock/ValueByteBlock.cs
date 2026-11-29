@@ -238,7 +238,7 @@ public struct ValueByteBlock : IByteBlock
         {
             if (this.m_onRent == null || this.m_onReturn == null)
             {
-                ThrowHelper.ThrowNotSupportedException("不支持扩容");
+                ThrowHelper.ThrowNotSupportedException(Strings.ResizingNotSupported);
                 return;
             }
 
@@ -301,7 +301,7 @@ public struct ValueByteBlock : IByteBlock
     {
         if (value > this.m_memory.Length)
         {
-            ThrowHelper.ThrowException("设置的长度超过了内存的长度。");
+            ThrowHelper.ThrowException(Strings.MemoryLengthExceeded);
         }
         this.m_length = value;
     }

@@ -12,6 +12,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 
 namespace TouchSocket.SocketIo;
 
@@ -20,10 +21,27 @@ namespace TouchSocket.SocketIo;
 /// </summary>
 public class SystemTextJsonSerializer : ISocketIoSerializer
 {
-    private static readonly JsonSerializerOptions s_options = new JsonSerializerOptions
+    private readonly JsonSerializerOptions m_options;
+
+    /// <summary>
+    /// 初始化序列化器，使用内置协议类型和基础类型的源生成元数据。
+    /// </summary>
+    public SystemTextJsonSerializer() : this(null)
     {
-        PropertyNameCaseInsensitive = true
-    };
+    }
+
+    /// <summary>
+    /// 初始化序列化器，并合并自定义类型的 JSON 元数据。
+    /// </summary>
+    /// <param name="options">自定义序列化选项。自定义 DTO 需要在 TypeInfoResolver 中注册源生成上下文。</param>
+    public SystemTextJsonSerializer(JsonSerializerOptions options)
+    {
+        this.m_options = options == null ? new JsonSerializerOptions() : new JsonSerializerOptions(options);
+        this.m_options.PropertyNameCaseInsensitive = true;
+        this.m_options.TypeInfoResolver = options?.TypeInfoResolver == null
+            ? SocketIoJsonSerializerContext.Default
+            : JsonTypeInfoResolver.Combine(options.TypeInfoResolver, SocketIoJsonSerializerContext.Default);
+    }
 
     /// <summary>
     /// 构建包含文本和二进制数据项的列表。
@@ -71,14 +89,14 @@ public class SystemTextJsonSerializer : ISocketIoSerializer
     {
         var msg = (SystemTextJsonSocketIoMessage)message;
         var jsonNode = msg.JsonArray[index];
-        return jsonNode.Deserialize(targetType, s_options);
+        return jsonNode.Deserialize(this.m_options.GetTypeInfo(targetType));
     }
 
     /// <inheritdoc/>
     public IConnectMessage DeserializeHandshakeMessage(in EngineIoMessage message)
     {
-        var handshakeMessage = JsonSerializer.Deserialize<SystemTextJsonHandshakeMessage>(message.RawData.Span.ToUtf8String(), s_options)
-            ?? throw new InvalidOperationException("握手消息反序列化失败");
+        var handshakeMessage = (SystemTextJsonHandshakeMessage)JsonSerializer.Deserialize(message.RawData.Span.ToUtf8String(), this.m_options.GetTypeInfo(typeof(SystemTextJsonHandshakeMessage)))
+            ?? throw new InvalidOperationException(TouchSocket.Core.Strings.SocketIoHandshakeDeserializationFailed);
         handshakeMessage.Validate();
         return handshakeMessage;
     }
@@ -142,7 +160,7 @@ public class SystemTextJsonSerializer : ISocketIoSerializer
         return NewDataItems(builder, bytes);
     }
 
-    private static string SerializeWithBinaryPlaceholders(object[] data, List<ReadOnlyMemory<byte>> bytes)
+    private string SerializeWithBinaryPlaceholders(object[] data, List<ReadOnlyMemory<byte>> bytes)
     {
         var nodes = new JsonArray();
         foreach (var item in data)
@@ -155,7 +173,7 @@ public class SystemTextJsonSerializer : ISocketIoSerializer
                     ["_placeholder"] = JsonValue.Create(true),
                     ["num"] = JsonValue.Create(bytes.Count - 1)
                 };
-                nodes.Add(placeholder);
+                nodes.Add((JsonNode)placeholder);
             }
             else if (item is ReadOnlyMemory<byte> romBytes)
             {
@@ -165,11 +183,11 @@ public class SystemTextJsonSerializer : ISocketIoSerializer
                     ["_placeholder"] = JsonValue.Create(true),
                     ["num"] = JsonValue.Create(bytes.Count - 1)
                 };
-                nodes.Add(placeholder);
+                nodes.Add((JsonNode)placeholder);
             }
             else
             {
-                nodes.Add(JsonSerializer.SerializeToNode(item, s_options));
+                nodes.Add(item == null ? null : JsonSerializer.SerializeToNode(item, this.m_options.GetTypeInfo(item.GetType())));
             }
         }
         return nodes.ToJsonString();

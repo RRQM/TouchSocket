@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.Runtime.CompilerServices;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Core;
 
@@ -28,7 +27,7 @@ public abstract class DataHandlingAdapter : SafetyDisposableObject
     /// <summary>
     /// 日志记录器。
     /// </summary>
-    public ILog Logger { get; private set; }
+    public ILogger Logger { get; private set; }
 
     /// <summary>
     /// 获取或设置适配器能接收的最大数据包长度。默认1024*1024 Byte。
@@ -65,7 +64,7 @@ public abstract class DataHandlingAdapter : SafetyDisposableObject
     {
         if (this.Owner != null)
         {
-            throw new Exception(TouchSocketCoreResource.AdapterAlreadyUsed);
+            throw new Exception(Strings.AdapterAlreadyUsed);
         }
 
         if (owner is ILoggerObject loggerObject)

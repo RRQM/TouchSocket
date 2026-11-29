@@ -227,11 +227,11 @@ public abstract partial class HttpClientBase
                     break;
 
                 case Http2FrameType.RstStream when frame.Header.StreamId == streamId:
-                    ThrowHelper.ThrowException($"HTTP/2 流 {streamId} 被服务器重置");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.Http2StreamWasReset(streamId));
                     break;
 
                 case Http2FrameType.GoAway:
-                    ThrowHelper.ThrowException("HTTP/2 服务器发送了 GOAWAY，连接即将关闭");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.Http2GoawayReceived);
                     break;
             }
         }
@@ -265,15 +265,12 @@ public abstract partial class HttpClientBase
 
             if (result.IsCanceled || (result.IsCompleted && buffer.Length == 0))
             {
-                throw new OperationCanceledException("HTTP/2 连接已关闭");
+            throw new OperationCanceledException(TouchSocket.Core.Strings.Http2ConnectionClosed);
             }
 
             if (buffer.Length >= Http2FrameHeader.Size)
             {
-                Span<byte> headerBytes = stackalloc byte[Http2FrameHeader.Size];
-                buffer.Slice(0, Http2FrameHeader.Size).CopyTo(headerBytes);
-
-                if (Http2FrameHeader.TryRead(headerBytes, out var frameHeader))
+                if (Http2FrameHeader.TryRead(buffer, out var frameHeader))
                 {
                     var totalSize = Http2FrameHeader.Size + frameHeader.PayloadLength;
                     if (buffer.Length >= totalSize)

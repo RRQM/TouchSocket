@@ -29,7 +29,7 @@ internal static class WebSocketExtension
             if (result.MessageType == WebSocketMessageType.Close)
             {
                 await webSocket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closing", cancellationToken);
-                throw new WebSocketException("收到 WebSocket 关闭消息。");
+            throw new WebSocketException(TouchSocket.Core.Strings.WebSocketCloseMessageReceived);
             }
 
             ms.Write(buffer, 0, result.Count);
@@ -55,7 +55,7 @@ internal static class WebSocketExtension
             if (result.MessageType == WebSocketMessageType.Close)
             {
                 await webSocket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closing", cancellationToken);
-                throw new WebSocketException("收到 WebSocket 关闭消息。");
+            throw new WebSocketException(TouchSocket.Core.Strings.WebSocketCloseMessageReceived);
             }
 
             sb.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));

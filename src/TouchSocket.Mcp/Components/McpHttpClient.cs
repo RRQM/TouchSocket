@@ -25,7 +25,6 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
     private readonly McpClientBaseImpl m_clientBase = new McpClientBaseImpl();
     private Uri m_endpoint;
     private string m_sessionId;
-    private bool m_connected;
     private string m_protocolVersion;
 
     /// <summary>
@@ -46,7 +45,6 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
             throw new InvalidOperationException("McpHttpClient has not been setup.");
         }
 
-        this.m_connected = true;
         this.m_clientBase.SetConnected(true);
         return Task.CompletedTask;
     }
@@ -177,7 +175,6 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
         deleteRequest.Headers.Add("MCP-Protocol-Version", this.m_protocolVersion);
         using var response = await this.HttpClient.SendAsync(deleteRequest, cancellationToken).ConfigureDefaultAwait();
         this.m_sessionId = null;
-        this.m_connected = false;
         this.m_clientBase.SetConnected(false);
     }
 
@@ -192,7 +189,6 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
             throw new InvalidOperationException("McpHttpClient endpoint is required.");
         }
 
-        this.m_connected = false;
         this.m_sessionId = null;
         var options = config.GetValue(McpConfigExtension.McpClientOptionsProperty) ?? new McpClientOptions();
         this.m_protocolVersion = options.ProtocolVersion;
@@ -204,7 +200,6 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
     {
         if (disposing)
         {
-            this.m_connected = false;
             this.m_clientBase.SetConnected(false);
         }
 

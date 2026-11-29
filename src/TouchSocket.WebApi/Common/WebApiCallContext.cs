@@ -17,7 +17,7 @@ namespace TouchSocket.WebApi;
 
 internal sealed class WebApiCallContext : CallContext, IWebApiCallContext
 {
-    public WebApiCallContext(object caller, RpcMethod rpcMethod, HttpContext httpContext, IResolver resolver,CancellationToken cancellationToken)
+    public WebApiCallContext(object caller, RpcMethod rpcMethod, HttpContext httpContext, IServiceProvider resolver,CancellationToken cancellationToken)
         : base(caller, rpcMethod, resolver)
     {
         this.HttpContext = httpContext;

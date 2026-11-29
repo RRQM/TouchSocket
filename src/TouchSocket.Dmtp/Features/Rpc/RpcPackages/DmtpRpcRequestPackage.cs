@@ -137,7 +137,7 @@ internal class DmtpRpcRequestPackage : WaitRouterPackage, IDmtpRpcRequestPackage
             }
             else if (parameter.IsFromServices)
             {
-                ps[i] = this.m_callContext.Resolver.Resolve(parameter.Type);
+                ps[i] = this.m_callContext.ServiceProvider.GetService(parameter.Type);
             }
             else if (parameter.Type == typeof(CancellationToken))
             {

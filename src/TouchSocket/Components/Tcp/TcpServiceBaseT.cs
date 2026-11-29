@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.Net.Sockets;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -189,13 +188,13 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
             }
             this.m_serverState = ServerState.Running;
 
-            await this.PluginManager.RaiseIServerStartedPluginAsync(this.Resolver, this, new ServiceStateEventArgs(this.m_serverState, default)).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseIServerStartedPluginAsync(this.ServiceProvider, this, new ServiceStateEventArgs(this.m_serverState, default)).ConfigureDefaultAwait();
         }
         catch (Exception ex)
         {
             this.m_serverState = ServerState.Exception;
 
-            await this.PluginManager.RaiseIServerStartedPluginAsync(this.Resolver, this, new ServiceStateEventArgs(this.m_serverState, ex) { Message = ex.Message }).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseIServerStartedPluginAsync(this.ServiceProvider, this, new ServiceStateEventArgs(this.m_serverState, ex) { Message = ex.Message }).ConfigureDefaultAwait();
             throw;
         }
     }
@@ -218,7 +217,7 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
             if (serverState == ServerState.Running)
             {
                 //当且仅当服务器的状态是Running时才触发ServerStoped
-                await this.PluginManager.RaiseIServerStoppedPluginAsync(this.Resolver, this, new ServiceStateEventArgs(this.m_serverState, default)).ConfigureDefaultAwait();
+                await this.PluginManager.RaiseIServerStoppedPluginAsync(this.ServiceProvider, this, new ServiceStateEventArgs(this.m_serverState, default)).ConfigureDefaultAwait();
             }
             return Result.Success;
         }
@@ -252,7 +251,7 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
     protected virtual void OnAuthenticatingError(Exception ex)
     {
         // 尝试记录异常信息，如果Logger为空则不会记录
-        this.Logger?.Debug(this, ex);
+        this.Logger?.LogDebug(ex, ex.Message);
     }
 
     /// <summary>
@@ -318,7 +317,7 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
             else
             {
                 socket.SafeDispose();
-                this.Logger?.Warning(this, TouchSocketResource.ConnectedMaximum.Format(this.MaxCount));
+                this.Logger?.LogWarning(TouchSocket.Core.Strings.FormatConnectedClientLimitReached(this.MaxCount));
             }
         }
 
@@ -337,7 +336,7 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
             {
                 if (this.m_serverState == ServerState.Running)
                 {
-                    this.Logger?.Debug(this, ex);
+                    this.Logger?.LogDebug(ex, ex.Message);
                 }
                 e.SafeDispose();
                 return;
@@ -380,7 +379,7 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
 
             await client.InternalInitialized(
                 this,
-                this.Resolver,
+                this.ServiceProvider,
                 monitor.Option,
                 tcpCore,
                 this.PluginManager,
@@ -426,13 +425,13 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
                 }
                 else
                 {
-                    ThrowHelper.ThrowException(TouchSocketResource.IdAlreadyExists.Format(args.Id));
+                    ThrowHelper.ThrowException(TouchSocket.Core.Strings.IdIsAlreadyUsed(args.Id));
                 }
             }
         }
         catch (Exception ex)
         {
-            this.Logger?.Exception(this, ex);
+            this.Logger?.LogError(ex, ex.Message);
         }
         finally
         {

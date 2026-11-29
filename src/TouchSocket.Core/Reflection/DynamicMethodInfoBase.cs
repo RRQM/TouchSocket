@@ -65,7 +65,7 @@ internal abstract class DynamicMethodInfoBase : IDynamicMethodInfo
                 ? MemberAccessor.StaticGetValue(task, nameof(Task<object>.Result))
                 : null;
         }
-        ThrowHelper.ThrowException("当源生成无法使用时，无法处理非Task的Awaitable对象。");
+        ThrowHelper.ThrowException(Strings.AwaitableRequiresSourceGeneration);
         return null;
     }
 

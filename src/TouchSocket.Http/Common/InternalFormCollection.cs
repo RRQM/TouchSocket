@@ -31,7 +31,7 @@ internal class InternalFormCollection : Dictionary<string, string>, IFormCollect
         var indexes = context.Span.IndexOfInclude(0, context.Length, boundary);
         if (indexes.Count <= 0)
         {
-            throw new Exception("没有发现由Boundary包裹的数据。");
+            throw new Exception(TouchSocket.Core.Strings.MultipartBoundaryDataMissing);
         }
         //var files = new List<IFormFile>();
         for (var i = 0; i < indexes.Count; i++)

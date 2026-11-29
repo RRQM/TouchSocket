@@ -10,7 +10,6 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
-using TouchSocket.Resources;
 
 namespace TouchSocket.Core;
 
@@ -22,7 +21,7 @@ public sealed class UnknownErrorException : Exception
     /// <summary>
     /// 默认构造函数，当不指定错误消息时，默认使用资源文件中定义的未知错误消息。
     /// </summary>
-    public UnknownErrorException() : this(TouchSocketCoreResource.UnknownError)
+    public UnknownErrorException() : this(Strings.UnknownError)
     {
     }
 

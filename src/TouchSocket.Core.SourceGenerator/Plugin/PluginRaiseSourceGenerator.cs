@@ -146,7 +146,7 @@ namespace TouchSocket.Core
             var firstParameter = method.Parameters[0];
             var secondParameter = method.Parameters[1];
 
-            codeBuilder.AppendLine($"public static ValueTask<bool> Raise{namedTypeSymbol.Name}Async(this IPluginManager pluginManager, IResolver resolver, {firstParameter.Type.ToDisplayString()} sender, {secondParameter.Type.ToDisplayString()} e)");
+            codeBuilder.AppendLine($"public static ValueTask<bool> Raise{namedTypeSymbol.Name}Async(this IPluginManager pluginManager, global::System.IServiceProvider resolver, {firstParameter.Type.ToDisplayString()} sender, {secondParameter.Type.ToDisplayString()} e)");
 
             using (this.CreateCodeSpace(codeBuilder))
             {

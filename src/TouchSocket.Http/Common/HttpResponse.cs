@@ -195,7 +195,7 @@ public abstract class HttpResponse : HttpBase
             //issue：https://github.com/RRQM/TouchSocket/issues/118
             if (this.m_sentLength + count > this.ContentLength)
             {
-                ThrowHelper.ThrowInvalidOperationException($"尝试写入的数据长度（{count}）超过了剩余可写入的内容长度（{this.ContentLength - this.m_sentLength}）。");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.HttpResponseWriteExceedsRemainingMessage(count, this.ContentLength - this.m_sentLength));
             }
 
             writer.Write(memory.Span);
@@ -378,7 +378,7 @@ public abstract class HttpResponse : HttpBase
     {
         if (this.Responsed)
         {
-            throw new Exception("该对象已被响应。");
+            throw new Exception(TouchSocket.Core.Strings.HttpResponseAlreadySent);
         }
     }
 }

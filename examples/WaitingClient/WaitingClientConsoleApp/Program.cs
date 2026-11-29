@@ -28,23 +28,24 @@ internal class Program
     private static async Task TcpService_WaitingClient()
     {
         #region Tcp服务器WaitingClient示例
-        var service = new TcpService();
+        var service = new WaitingTcpService();
         await service.StartAsync(7789);//启动服务器
 
         //在服务器中，找到指定Id的会话客户端
         if (service.TryGetClient("targetId", out var tcpSessionClient))
         {
-            //调用CreateWaitingClient获取到IWaitingClient的对象。
-            var waitClient = tcpSessionClient.CreateWaitingClient(new WaitingOptions()
+            if (tcpSessionClient is not WaitingTcpSessionClient waitingClient)
             {
-                FilterFunc = response => //设置用于筛选的fun委托，当返回为true时，才会响应返回
-                {
-                    return true;
-                }
-            });
+                return;
+            }
+
+            var waitingOptions = new WaitingOptions()
+            {
+                FilterFunc = response => true
+            };
 
             //发送数据，并等待响应
-            using (var responsedData = await waitClient.SendThenResponseAsync(Encoding.UTF8.GetBytes("RRQM")))
+            using (var responsedData = await waitingClient.SendThenResponseAsync(Encoding.UTF8.GetBytes("RRQM"), waitingOptions))
             {
                 var memory = responsedData.Memory;
                 Console.WriteLine(memory.Span.ToString(Encoding.UTF8));
@@ -57,13 +58,11 @@ internal class Program
     private static async Task TcpClient_WaitingClient()
     {
         #region Tcp客户端WaitingClient示例
-        var client = new TcpClient();
+        var client = new WaitingTcpClient();
         await client.ConnectAsync("tcp://127.0.0.1:7789");
 
-        //调用CreateWaitingClient获取到IWaitingClient的对象。
-
         #region WaitingClient设置筛选函数
-        var waitingClient = client.CreateWaitingClient(new WaitingOptions()
+        var waitingOptions = new WaitingOptions()
         {
             FilterFunc = response => //设置用于筛选的fun委托，当返回为true时，才会响应返回
             {
@@ -73,13 +72,13 @@ internal class Program
                 //这里可以根据服务端返回的信息，判断是否响应
                 return true;
             }
-        });
+        };
         #endregion
 
 
 
         //发送数据，并等待响应
-        using (var responsedData = await waitingClient.SendThenResponseAsync(Encoding.UTF8.GetBytes("RRQM")))
+        using (var responsedData = await client.SendThenResponseAsync(Encoding.UTF8.GetBytes("RRQM"), waitingOptions))
         {
             var memory = responsedData.Memory;
             Console.WriteLine(memory.Span.ToString(Encoding.UTF8));
@@ -89,7 +88,7 @@ internal class Program
         #endregion
 
         #region WaitingClient默认超时示例
-        using var responsed = await waitingClient.SendThenResponseAsync("hello");//默认5秒超时
+        using var responsed = await client.SendThenResponseAsync("hello");//默认5秒超时
         #endregion
 
         #region WaitingClient指定超时取消示例
@@ -100,18 +99,18 @@ internal class Program
             await Task.Delay(5000);
             cts.Cancel();//5秒后取消等待，不再等待服务端的消息。这里模拟的是客户端主动取消等待
         });
-        using var responsed2 = await waitingClient.SendThenResponseAsync("hello", cts.Token);
+        using var responsed2 = await client.SendThenResponseAsync(Encoding.UTF8.GetBytes("hello"), cancellationToken: cts.Token);
         #endregion
 
     }
 
     private static async Task WaitingClient_FilterFuncRetrigger()
     {
-        var m_tcpClient = new TcpClient();
+        var m_tcpClient = new WaitingTcpClient();
         await m_tcpClient.ConnectAsync("tcp://127.0.0.1:7789");
 
         #region WaitingClient筛选函数重新触发插件
-        var waitingClient = m_tcpClient.CreateWaitingClient(new WaitingOptions()
+        var waitingOptions = new WaitingOptions()
         {
             FilterFuncAsync = async (response) =>
             {
@@ -133,18 +132,20 @@ internal class Program
                     return false;
                 }
             }
-        });
+        };
         #endregion
+
+        using var response = await m_tcpClient.SendThenResponseAsync(Encoding.UTF8.GetBytes("RRQM"), waitingOptions);
     }
 
     private static void WaitingClient_WrongUsageInReceived()
     {
         #region WaitingClient错误使用时机示例
-        var tcpClient = new TcpClient();
+        var tcpClient = new WaitingTcpClient();
 
         tcpClient.Received = async (client, e) =>
         {
-            var waitingClient = client.CreateWaitingClient(new WaitingOptions());
+            var waitingClient = (WaitingTcpClient)client;
 
             //这里将导致死锁
             await waitingClient.SendThenResponseAsync("hello");
@@ -154,7 +155,7 @@ internal class Program
 
     private static void WaitingClient_CorrectUsageInReceived()
     {
-        var m_tcpClient = new TcpClient();
+        var m_tcpClient = new WaitingTcpClient();
 
         #region WaitingClient正确使用时机示例
         m_tcpClient.Received = async (client, e) =>
@@ -162,7 +163,7 @@ internal class Program
             //此处不能await，否则也会导致死锁
             _ = Task.Run(async () =>
             {
-                var waitingClient = client.CreateWaitingClient(new WaitingOptions());
+                var waitingClient = (WaitingTcpClient)client;
 
                 await waitingClient.SendThenResponseAsync("hello");
             });

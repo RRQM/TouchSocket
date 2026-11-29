@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Dmtp.FileTransfer;
 
@@ -49,7 +48,7 @@ public static class DmtpFileTransferActorExtension
     public static IDmtpFileTransferActor GetDmtpFileTransferActor(this IDmtpActorObject client)
     {
         var actor = client.DmtpActor.GetDmtpFileTransferActor();
-        ThrowHelper.ThrowIfNull(actor, nameof(actor), TouchSocketDmtpResource.DmtpFileTransferActorNull);
+        ThrowHelper.ThrowIfNull(actor, nameof(actor), TouchSocket.Core.Strings.DmtpFileTransferActorArgumentNull);
         return actor;
     }
 
@@ -68,7 +67,7 @@ public static class DmtpFileTransferActorExtension
     {
         if (fileOperator is null)
         {
-            return fileOperator.SetResult(new Result(ResultCode.Error, TouchSocketCoreResource.ArgumentIsNull.Format(nameof(fileOperator))));
+            return fileOperator.SetResult(new Result(ResultCode.Error, TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(fileOperator))));
         }
         if (fileOperator.IsEnd)
         {
@@ -197,7 +196,7 @@ public static class DmtpFileTransferActorExtension
     {
         if (fileOperator is null)
         {
-            return fileOperator.SetResult(new Result(ResultCode.Error, TouchSocketCoreResource.ArgumentIsNull.Format(nameof(fileOperator))));
+            return fileOperator.SetResult(new Result(ResultCode.Error, TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(fileOperator))));
         }
         if (fileOperator.IsEnd)
         {

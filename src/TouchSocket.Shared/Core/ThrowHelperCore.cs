@@ -12,8 +12,6 @@
 
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using TouchSocket.Resources;
-
 namespace TouchSocket.Core;
 
 internal static partial class ThrowHelper
@@ -21,7 +19,7 @@ internal static partial class ThrowHelper
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowArgumentNullException(string name)
     {
-        throw new ArgumentNullException(TouchSocketCoreResource.ArgumentIsNull.Format(name));
+        throw new ArgumentNullException(Strings.FormatArgumentIsNull(name));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -35,26 +33,26 @@ internal static partial class ThrowHelper
     {
         if (string.IsNullOrEmpty(stringValue))
         {
-            throw new ArgumentNullException(TouchSocketCoreResource.ArgumentIsNull.Format(name));
+            throw new ArgumentNullException(Strings.FormatArgumentIsNull(name));
         }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowArgumentOutOfRangeException_BetweenAnd(string name, long actualValue, long min, long max)
     {
-        throw new ArgumentOutOfRangeException(name, TouchSocketCoreResource.ValueBetweenAnd.Format(name, actualValue, min, max));
+        throw new ArgumentOutOfRangeException(name, Strings.FormatValueBetweenAnd(name, actualValue, min, max));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowArgumentOutOfRangeException_LessThan(string name, long actualValue, long min)
     {
-        throw new ArgumentOutOfRangeException(name, TouchSocketCoreResource.ValueLessThan.Format(name, actualValue, min));
+        throw new ArgumentOutOfRangeException(name, Strings.FormatValueLessThan(name, actualValue, min));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowArgumentOutOfRangeException_MoreThan(string name, long actualValue, long max)
     {
-        throw new ArgumentOutOfRangeException(name, TouchSocketCoreResource.ValueMoreThan.Format(name, actualValue, max));
+        throw new ArgumentOutOfRangeException(name, Strings.FormatValueMoreThan(name, actualValue, max));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -74,7 +72,7 @@ internal static partial class ThrowHelper
     {
         if (obj is null)
         {
-            throw new ArgumentNullException(TouchSocketCoreResource.ArgumentIsNull.Format(objectName));
+            throw new ArgumentNullException(Strings.FormatArgumentIsNull(objectName));
         }
     }
 
@@ -96,13 +94,13 @@ internal static partial class ThrowHelper
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowMessageNotFoundException(string tokenString)
     {
-        throw new MessageNotFoundException(TouchSocketCoreResource.MessageNotFound.Format(tokenString));
+        throw new MessageNotFoundException(Strings.FormatMessageNotFound(tokenString));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowMessageRegisteredException(string tokenString)
     {
-        throw new MessageRegisteredException(TouchSocketCoreResource.TokenExisted.Format(tokenString));
+        throw new MessageRegisteredException(Strings.FormatTokenAlreadyRegistered(tokenString));
     }
 
     #region NotSupportedException
@@ -124,7 +122,7 @@ internal static partial class ThrowHelper
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowObjectDisposedException(object obj)
     {
-        throw new ObjectDisposedException(TouchSocketCoreResource.ObjectDisposed.Format(obj.GetType().FullName, obj.GetHashCode()));
+        throw new ObjectDisposedException(Strings.FormatObjectDisposed(obj.GetType().FullName, obj.GetHashCode()));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -138,20 +136,20 @@ internal static partial class ThrowHelper
     {
         if (disposableObject.DisposedValue)
         {
-            throw new ObjectDisposedException(TouchSocketCoreResource.ObjectDisposed.Format(disposableObject.GetType().FullName, disposableObject.GetHashCode()));
+            throw new ObjectDisposedException(Strings.FormatObjectDisposed(disposableObject.GetType().FullName, disposableObject.GetHashCode()));
         }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowOperationCanceledException()
     {
-        throw new OperationCanceledException(TouchSocketCoreResource.OperationCanceled);
+        throw new OperationCanceledException(Strings.OperationCanceled);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowTimeoutException()
     {
-        throw new TimeoutException(TouchSocketCoreResource.OperationOvertime);
+        throw new TimeoutException(Strings.OperationOvertime);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -166,7 +164,7 @@ internal static partial class ThrowHelper
     public static InvalidEnumArgumentException CreateInvalidEnumArgumentException<TEnum>(TEnum @enum)
         where TEnum : Enum
     {
-        return new InvalidEnumArgumentException(TouchSocketCoreResource.InvalidEnum.Format(@enum.GetType(), @enum));
+        return new InvalidEnumArgumentException(Strings.FormatInvalidEnum(@enum.GetType(), @enum));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -184,7 +182,7 @@ internal static partial class ThrowHelper
     {
         if (value)
         {
-            throw new Exception(TouchSocketCoreResource.AssertFalseFail.Format(name, value));
+            throw new Exception(Strings.FormatAssertFalseFailed(name, value));
         }
     }
 
@@ -195,7 +193,7 @@ internal static partial class ThrowHelper
             return;
         }
 
-        throw new Exception(TouchSocketCoreResource.AssertTrueFail.Format(name, value));
+        throw new Exception(Strings.FormatAssertTrueFailed(name, value));
     }
 
     #endregion Assert

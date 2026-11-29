@@ -490,7 +490,7 @@ internal class Program
         var consoleAction = new ConsoleAction();
         consoleAction.Add("1", "以Received委托接收", RunClientForReceived);
         consoleAction.Add("2", "以Ipv6的Received委托接收", RunClientForReceivedWithIpv6);
-        consoleAction.Add("3", "以ReadAsync异步阻塞接收", RunClientForReadAsync);
+        consoleAction.Add("3", "发送并等待响应", RunClientForReadAsync);
 
         var service = await CreateService();
 
@@ -499,41 +499,19 @@ internal class Program
     }
     private static async Task RunClientForReadAsync()
     {
-        #region Tcp客户端异步阻塞接收
-        var client = new TcpClient();
+        #region Tcp客户端发送并等待响应
+        var client = new WaitingTcpClient();
         await client.ConnectAsync("tcp://127.0.0.1:7789");//连接
 
         client.Logger.Info("客户端成功连接");
 
         Console.WriteLine("输入任意内容，回车发送");
-        //receiver可以复用，不需要每次接收都新建
-        using (var receiver = client.CreateReceiver())
+        while (true)
         {
-            while (true)
-            {
-                //发送信息
-                await client.SendAsync(Console.ReadLine());
-
-                //设置接收超时
-                using (var cts = new CancellationTokenSource(1000 * 60))
-                {
-                    //receiverResult必须释放
-                    using (var receiverResult = await receiver.ReadAsync(cts.Token))
-                    {
-                        if (receiverResult.IsCompleted)
-                        {
-                            //断开连接了
-                        }
-
-                        //从服务器收到信息。
-                        var mes = receiverResult.Memory.Span.ToString(Encoding.UTF8);
-                        client.Logger.Info($"客户端接收到信息：{mes}");
-
-                        //如果是适配器信息，则可以直接获取receiverResult.RequestInfo;
-                    }
-                }
-
-            }
+            var request = Console.ReadLine();
+            if (request == null) break;
+            using var response = await client.SendThenResponseAsync(request, 1000 * 60);
+            client.Logger.Info($"客户端接收到信息：{response.Memory.Span.ToString(Encoding.UTF8)}");
         }
         #endregion
 
@@ -631,37 +609,14 @@ internal class MyTcpClient : TcpClientBase
 }
 
 #endregion
-#region Tcp服务器异步阻塞接收
-internal class TcpServiceReceiveAsyncPlugin : PluginBase, ITcpConnectedPlugin
+#region Tcp服务器通过Received插件接收
+internal class TcpServiceReceiveAsyncPlugin : PluginBase, ITcpReceivedPlugin
 {
-    public async Task OnTcpConnected(ITcpSession client, ConnectedEventArgs e)
+    public async Task OnTcpReceived(ITcpSession client, ReceivedDataEventArgs e)
     {
-        if (client is not ITcpSessionClient sessionClient)
-        {
-            await e.InvokeNext();
-            return;
-        }
-        //receiver可以复用，不需要每次接收都新建
-        using (var receiver = sessionClient.CreateReceiver())
-        {
-            while (true)
-            {
-                //receiverResult必须释放
-                using (var receiverResult = await receiver.ReadAsync(CancellationToken.None))
-                {
-                    if (receiverResult.IsCompleted)
-                    {
-                        //断开连接了
-                    }
-
-                    //从服务器收到信息。
-                    var mes = receiverResult.Memory.Span.ToString(Encoding.UTF8);
-                    client.Logger.Info($"客户端接收到信息：{mes}");
-
-                    //如果是适配器信息，则可以直接获取receiverResult.RequestInfo;
-                }
-            }
-        }
+        var message = e.Memory.Span.ToString(Encoding.UTF8);
+        client.Logger.Info($"收到数据：{message}");
+        await e.InvokeNext();
     }
 }
 #endregion

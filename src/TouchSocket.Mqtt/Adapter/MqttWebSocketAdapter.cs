@@ -46,7 +46,7 @@ internal class MqttWebSocketAdapter : CustomDataHandlingAdapter<MqttMessage>
         mqttMessage.Unpack(ref reader);
         if (reader.BytesRead != position + remainingLength + 1 + MqttExtension.GetVariableByteIntegerCount((int)remainingLength))
         {
-            throw new Exception("存在没有读取的数据");
+            throw new Exception(TouchSocket.Core.Strings.UnreadDataExists);
         }
 
         if (mqttMessage.MessageType == MqttMessageType.Connect)

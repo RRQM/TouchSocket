@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using System.Buffers;
 using System.Buffers.Binary;
 
 namespace TouchSocket.Http;
@@ -71,6 +72,27 @@ internal readonly struct Http2FrameHeader
 
         header = new Http2FrameHeader(length, type, flags, streamId);
         return true;
+    }
+
+    /// <summary>
+    /// 从可能跨越多个内存段的缓冲区解析帧头。
+    /// </summary>
+    public static bool TryRead(ReadOnlySequence<byte> buffer, out Http2FrameHeader header)
+    {
+        if (buffer.Length < Size)
+        {
+            header = default;
+            return false;
+        }
+
+        if (buffer.First.Length >= Size)
+        {
+            return TryRead(buffer.First.Span, out header);
+        }
+
+        Span<byte> headerBytes = stackalloc byte[Size];
+        buffer.Slice(0, Size).CopyTo(headerBytes);
+        return TryRead(headerBytes, out header);
     }
 
     /// <summary>

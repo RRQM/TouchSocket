@@ -85,7 +85,7 @@ public class HsmsMessage : IRequestInfo, IBytesBuilder, IWaitHandle
     /// <summary>
     /// 获取或设置 SECS-II 数据体。
     /// </summary>
-    public SecsItem? Body { get; set; }
+    public SecsItem Body { get; set; }
 
     /// <inheritdoc/>
     public int MaxLength => 1024 * 64;

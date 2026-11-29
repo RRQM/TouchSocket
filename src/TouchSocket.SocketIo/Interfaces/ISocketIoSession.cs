@@ -12,9 +12,21 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Socket.IO 会话，提供事件发送和确认响应能力。
+/// </summary>
 public interface ISocketIoSession : IClient, IOnlineClient, IClosableClient, IIdClient
 {
+    /// <summary>
+    /// 发送指定数据包的 Ack 确认响应。
+    /// </summary>
     Task AckAsync(int packetId, object[] data, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// 发送 Socket.IO 事件。
+    /// </summary>
     Task EmitAsync(string eventName, object[] data, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// 发送 Socket.IO 事件并等待对端 Ack 响应。
+    /// </summary>
     Task<ISocketIoResponse> EmitWithAckAsync(string eventName, object[] data, CancellationToken token);
 }

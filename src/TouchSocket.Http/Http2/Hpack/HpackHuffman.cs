@@ -179,7 +179,7 @@ internal static class HpackHuffman
                     }
                     if (outputIndex >= output.Length)
                     {
-                        throw new Http2ConnectionException(Http2ErrorCode.CompressionError, "Huffman 解码缓冲区溢出");
+            throw new Http2ConnectionException(Http2ErrorCode.CompressionError, TouchSocket.Core.Strings.HpackHuffmanBufferOverflow);
                     }
                     output[outputIndex++] = (byte)symbol;
                     node = 0;
@@ -238,7 +238,7 @@ internal static class HpackHuffman
                     else
                     {
                         // 内部节点冲突（理论上不应发生）
-                        throw new InvalidOperationException("Huffman 树构建失败：节点冲突");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.HpackHuffmanTreeBuildFailed);
                     }
                 }
             }

@@ -10,6 +10,8 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace TouchSocket.Rpc.RateLimiting;
 
 /// <summary>
@@ -22,10 +24,10 @@ public static class RateLimitingContainerExtension
     /// </summary>
     /// <param name="registrator">需要注册限流策略的注册器</param>
     /// <param name="action">用于配置限流策略选项的委托</param>
-    public static void AddRateLimiter(this IRegistrator registrator, Action<RateLimiterOptions> action)
+    public static void AddRateLimiter(this IServiceCollection registrator, Action<RateLimiterOptions> action)
     {
         var options = new RateLimiterOptions();
         action.Invoke(options);
-        registrator.RegisterSingleton<IRateLimitService, RateLimitService>(new RateLimitService(options));
+        registrator.AddSingleton<IRateLimitService>(new RateLimitService(options));
     }
 }

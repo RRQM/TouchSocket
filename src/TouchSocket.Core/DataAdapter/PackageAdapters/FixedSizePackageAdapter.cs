@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.Buffers;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Core;
 
@@ -60,7 +59,7 @@ public class FixedSizePackageAdapter : SingleStreamDataHandlingAdapter
         var dataLen = sequence.Length;
         if (dataLen != this.FixedSize)
         {
-            throw new OverlengthException(TouchSocketCoreResource.ValueMoreThan.Format(nameof(sequence.Length), this.FixedSize));
+            throw new OverlengthException(Strings.ConvertedValueExceedsMaximum(nameof(sequence.Length), sequence.Length, this.FixedSize));
         }
         base.SendInput(ref writer, sequence);
     }

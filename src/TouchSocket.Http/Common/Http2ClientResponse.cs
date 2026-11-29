@@ -53,15 +53,15 @@ internal sealed class Http2ClientResponse : HttpResponse
 
     /// <inheritdoc/>
     public override Task AnswerAsync(CancellationToken cancellationToken = default)
-        => throw new NotSupportedException("HTTP/2 客户端响应不支持发送数据。");
+        => throw new NotSupportedException(TouchSocket.Core.Strings.Http2ClientResponseCannotSend);
 
     /// <inheritdoc/>
     public override Task WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
-        => throw new NotSupportedException("HTTP/2 客户端响应不支持写入操作。");
+        => throw new NotSupportedException(TouchSocket.Core.Strings.Http2ClientResponseCannotWrite);
 
     /// <inheritdoc/>
     public override Task CompleteChunkAsync(CancellationToken cancellationToken = default)
-        => throw new NotSupportedException("HTTP/2 客户端响应不支持完成分块操作。");
+        => throw new NotSupportedException(TouchSocket.Core.Strings.Http2ClientResponseCannotCompleteChunk);
 
     /// <inheritdoc/>
     protected override void ReadRequestLine(ReadOnlySpan<byte> responseLineSpan)

@@ -53,7 +53,7 @@ public sealed class HttpJsonRpcParserPlugin : JsonRpcParserPluginBase, IHttpPlug
                     jsonRpcActor = new JsonRpcActor()
                     {
                         Logger = client.Logger,
-                        Resolver = client.Resolver,
+                        ServiceProvider = client.ServiceProvider,
                         SendAction = async (data, cancellationToken) =>
                         {
                             var response = e.Context.Response;

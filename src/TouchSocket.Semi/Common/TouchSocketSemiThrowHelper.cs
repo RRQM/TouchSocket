@@ -26,7 +26,7 @@ public static class TouchSocketSemiThrowHelper
     {
         if (status != SelectStatus.Success)
         {
-            throw new HsmsException($"HSMS Select 失败，状态码：{status}（{(byte)status}）。");
+        throw new HsmsException(TouchSocket.Core.Strings.HsmsSelectionFailed(status, (byte)status));
         }
     }
 }

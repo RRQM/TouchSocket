@@ -113,7 +113,7 @@ public sealed class WebApiParserPlugin : PluginBase, IHttpPlugin
 
     private async Task ExecuteRpcMethodAsync(IHttpSessionClient client, HttpContextEventArgs e, RpcMethod rpcMethod)
     {
-        var callContext = new WebApiCallContext(client, rpcMethod, e.Context, client.Resolver, client.ClosedToken);
+        var callContext = new WebApiCallContext(client, rpcMethod, e.Context, client.ServiceProvider, client.ClosedToken);
         try
         {
             var invokeResult = new InvokeResult();
@@ -187,7 +187,7 @@ public sealed class WebApiParserPlugin : PluginBase, IHttpPlugin
         }
         else if (parameter.IsFromServices)
         {
-            return callContext.Resolver.Resolve(parameter.Type);
+            return callContext.ServiceProvider.GetService(parameter.Type);
         }
         else if (parameter.Type == typeof(CancellationToken))
         {
@@ -351,7 +351,7 @@ public sealed class WebApiParserPlugin : PluginBase, IHttpPlugin
         var jsonString = this.Converter.Serialize(httpContext, new ActionResult()
         {
             Status = InvokeStatus.UnEnable,
-            Message = "HTTP方法不被允许"
+            Message = TouchSocket.Core.Strings.HttpMethodNotAllowed
         });
 
         await httpResponse

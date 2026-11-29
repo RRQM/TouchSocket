@@ -129,13 +129,13 @@ public sealed class TimeoutTokenSource : DisposableObject
         {
             // 如果是超时取消（超时令牌被取消，但原始令牌没有被取消）
             this.m_state = TimeoutTokenState.TimedOut;
-            throw new TimeoutException($"操作在 {this.m_timeoutMs} 毫秒内未完成");
+            throw new TimeoutException(Strings.OperationTimedOutAfter(this.m_timeoutMs));
         }
         else if (this.m_originalToken.IsCancellationRequested)
         {
             // 如果是用户主动取消
             this.m_state = TimeoutTokenState.Cancelled;
-            throw new OperationCanceledException("操作被用户取消", this.m_originalToken);
+            throw new OperationCanceledException(Strings.OperationCanceledByUser, this.m_originalToken);
         }
         else
         {

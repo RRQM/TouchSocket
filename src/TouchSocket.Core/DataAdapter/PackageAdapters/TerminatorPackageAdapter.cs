@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.Buffers;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Core;
 
@@ -93,7 +92,7 @@ public class TerminatorPackageAdapter : SingleStreamDataHandlingAdapter
     {
         if (sequence.Length > this.MaxPackageSize)
         {
-            throw new Exception(TouchSocketCoreResource.ValueMoreThan.Format(nameof(sequence.Length), this.MaxPackageSize));
+            throw new Exception(Strings.ConvertedValueExceedsMaximum(nameof(sequence.Length), sequence.Length, this.MaxPackageSize));
         }
         foreach (var memory in sequence)
         {

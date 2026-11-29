@@ -30,6 +30,9 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
     private ClientWebSocket m_clientWebSocket;
     private TaskCompletionSource<bool> m_connectCompletion;
 
+    /// <summary>
+    /// 初始化 Socket.IO 客户端。
+    /// </summary>
     public SocketIoClient()
     {
         this.m_socketIo = new SocketIoCore()
@@ -40,13 +43,34 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
 
     #region 属性
 
+    /// <summary>
+    /// 当前 Engine.IO 协议版本。
+    /// </summary>
     public EngineIoVersion EIO => this.m_socketIo.EIO;
+    /// <summary>
+    /// 当前 Socket.IO 命名空间。
+    /// </summary>
     public string Namespace => this.m_socketIo.Namespace;
+    /// <summary>
+    /// 客户端是否已连接。
+    /// </summary>
     public bool Online => this.m_online;
+    /// <summary>
+    /// 远程服务地址。
+    /// </summary>
     public IPHost RemoteIpHost { get; private set; }
+    /// <summary>
+    /// 当前使用的传输实例。
+    /// </summary>
     public ISocketIoTransport Transport => this.m_transport;
+    /// <summary>
+    /// 当前使用的传输方式。
+    /// </summary>
     public EngineIoTransportType TransportType => this.m_socketIo.TransportType;
 
+    /// <summary>
+    /// 服务端分配的会话标识。
+    /// </summary>
     public string Id => this.m_socketIo.Sid;
 
     /// <inheritdoc/>
@@ -68,16 +92,19 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
 
     #region Emit
 
+    /// <inheritdoc/>
     public Task AckAsync(int packetId, object[] data,CancellationToken cancellationToken=default)
     {
         return this.m_socketIo.AckAsync(packetId, data, cancellationToken);
     }
 
+    /// <inheritdoc/>
     public Task EmitAsync(string eventName, object[] data, CancellationToken cancellationToken = default)
     {
         return this.m_socketIo.EmitAsync(eventName, data, cancellationToken);
     }
 
+    /// <inheritdoc/>
     public async Task<ISocketIoResponse> EmitWithAckAsync(string eventName, object[] data, CancellationToken token)
     {
         return await this.m_socketIo.EmitWithAckAsync(eventName, data, token);
@@ -92,7 +119,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
     /// </summary>
     protected virtual async Task OnConnecting(SocketIoVerifyEventArgs e)
     {
-        await this.PluginManager.RaiseISocketIoConnectingPluginAsync(this.Resolver, this, e);
+        await this.PluginManager.RaiseISocketIoConnectingPluginAsync(this.ServiceProvider, this, e);
     }
 
     /// <summary>
@@ -103,7 +130,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
         try
         {
             var e = new SocketIoConnectedEventArgs();
-            await this.PluginManager.RaiseISocketIoConnectedPluginAsync(this.Resolver, this, e);
+            await this.PluginManager.RaiseISocketIoConnectedPluginAsync(this.ServiceProvider, this, e);
         }
         catch
         {
@@ -117,7 +144,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
     {
         try
         {
-            await this.PluginManager.RaiseISocketIoClosingPluginAsync(this.Resolver, this, e);
+            await this.PluginManager.RaiseISocketIoClosingPluginAsync(this.ServiceProvider, this, e);
         }
         catch
         {
@@ -131,7 +158,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
     {
         try
         {
-            await this.PluginManager.RaiseISocketIoClosedPluginAsync(this.Resolver, this, e);
+            await this.PluginManager.RaiseISocketIoClosedPluginAsync(this.ServiceProvider, this, e);
         }
         catch
         {
@@ -241,6 +268,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
         var option = config.GetValue(SocketIoConfigExtension.SocketIoOptionProperty) ?? throw new ArgumentNullException(nameof(SocketIoConfigExtension.SocketIoOptionProperty));
 
         this.m_socketIo.EIO = option.EIO;
+        this.m_socketIo.Serializer = option.Serializer ?? throw new ArgumentNullException(nameof(option.Serializer));
         this.m_socketIo.TransportType = option.Transport;
         this.m_option = option;
         this.m_socketIo.Namespace = option.Namespace;
@@ -265,7 +293,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
         var bodyBytes = await response.Content.ReadAsByteArrayAsync().ConfigureDefaultAwait();
         if (bodyBytes.Length == 0)
         {
-            throw new ArgumentNullException(nameof(bodyBytes), "获得的握手响应数据为空，可能对方并不是SocketIo服务器。");
+            throw new ArgumentNullException(nameof(bodyBytes), TouchSocket.Core.Strings.SocketIoHandshakeResponseEmpty);
         }
         var values = SocketIoUtility.SplitEIO3(bodyBytes.AsMemory());
 
@@ -303,7 +331,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
                     await this.ReceivedSocketIoMessage(this.m_socketIo.Decode(message)).ConfigureDefaultAwait();
                 }
             }
-            _ = Task.Run(() => this.m_transport.BeginPolling(this.m_closedTokenSource.Token));
+            this.StartReceiving(this.m_transport, this.m_closedTokenSource.Token);
             if (!string.IsNullOrEmpty(this.Namespace))
             {
                 await this.SendNamespaceConnectAsync(httpClient).ConfigureDefaultAwait();
@@ -320,13 +348,13 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
         var bodyBytes = await response.Content.ReadAsByteArrayAsync().ConfigureDefaultAwait();
         if (bodyBytes.Length == 0)
         {
-            throw new ArgumentNullException(nameof(bodyBytes), "获得的握手响应数据为空，可能对方并不是SocketIo服务器。");
+            throw new ArgumentNullException(nameof(bodyBytes), TouchSocket.Core.Strings.SocketIoHandshakeResponseEmpty);
         }
 
         var eioMessage = this.m_socketIo.Decode(bodyBytes.AsMemory());
         if (eioMessage.MessageType != EngineIoMessageType.Open)
         {
-            throw new InvalidOperationException("握手响应类型不正确，可能对方并不是SocketIo服务器。");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.SocketIoHandshakeResponseTypeInvalid);
         }
 
         var handshakeMessage = this.m_socketIo.DeserializeHandshakeMessage(eioMessage);
@@ -365,7 +393,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
                     await this.ReceivedSocketIoMessage(this.m_socketIo.Decode(message)).ConfigureDefaultAwait();
                 }
             }
-            _ = Task.Run(() => this.m_transport.BeginPolling(this.m_closedTokenSource.Token));
+            this.StartReceiving(this.m_transport, this.m_closedTokenSource.Token);
         }
     }
 
@@ -393,7 +421,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
         this.m_socketIo.Sid = handshakeMessage.Sid;
 
         this.m_transport = new WebSocketTransport(this.m_socketIo, webSocketClient, this.ReceivedSocketIoMessage);
-        _ = Task.Run(() => this.m_transport.BeginPolling(this.m_closedTokenSource.Token));
+        this.StartReceiving(this.m_transport, this.m_closedTokenSource.Token);
         var nsp = this.m_socketIo.Namespace;
         if (!string.IsNullOrEmpty(nsp))
         {
@@ -435,6 +463,29 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
         return this.m_clientWebSocket;
     }
 
+    private void StartReceiving(ISocketIoTransport transport, CancellationToken cancellationToken)
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await transport.BeginPolling(cancellationToken).ConfigureDefaultAwait();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception ex)
+            {
+                this.Logger?.LogError(ex, "Socket.IO receive loop failed.");
+                this.m_connectCompletion?.TrySetException(ex);
+                if (!this.DisposedValue && !cancellationToken.IsCancellationRequested)
+                {
+                    await this.CloseAsync(ex.Message).ConfigureDefaultAwait();
+                }
+            }
+        });
+    }
+
     private async Task ReceivedSocketIoMessage(ISocketIoMessage socketIOMessage)
     {
         this.LastReceivedTime = DateTimeOffset.Now;
@@ -454,7 +505,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
             case SocketIoMessageType.Binary:
             case SocketIoMessageType.Event:
                 {
-                    this.m_socketIo.DispatchEvent(() => this.PluginManager.RaiseISocketIoReceivedPluginAsync(this.Resolver, this, new SocketIoEventArgs(socketIOMessage, this.m_socketIo)).AsTask());
+                    this.m_socketIo.DispatchEvent(() => this.PluginManager.RaiseISocketIoReceivedPluginAsync(this.ServiceProvider, this, new SocketIoEventArgs(socketIOMessage, this.m_socketIo)).AsTask());
                 }
                 break;
 

@@ -10,6 +10,8 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace TouchSocket.Sockets;
 
 /// <summary>
@@ -44,7 +46,7 @@ public static class SocketPluginManagerExtension
         var option = new CheckClearOption<TClient>();
         options?.Invoke(option);
 
-        var logger = pluginManager.Resolver.Resolve<ILog>();
+        var logger = pluginManager.ServiceProvider.GetLogger(typeof(CheckClearPlugin<TClient>));
         var checkClearPlugin = new CheckClearPlugin<TClient>(logger, option);
         pluginManager.Add(checkClearPlugin);
         return checkClearPlugin;

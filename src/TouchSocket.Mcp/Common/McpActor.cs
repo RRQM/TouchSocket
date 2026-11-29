@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using System.Collections.Concurrent;
 using System.Reflection;
@@ -89,12 +90,12 @@ public sealed class McpActor : DisposableObject
     /// <summary>
     /// 获取或设置依赖注入解析器。
     /// </summary>
-    public IResolver Resolver { get; set; }
+    public IServiceProvider ServiceProvider { get; set; }
 
     /// <summary>
     /// 获取或设置日志记录器。
     /// </summary>
-    public ILog Logger { get; set; }
+    public ILogger Logger { get; set; }
 
     /// <summary>
     /// 将 <see cref="IRpcServerProvider"/> 中标注了 MCP 特性的方法注册到各动作映射和元数据列表中。
@@ -559,7 +560,7 @@ public sealed class McpActor : DisposableObject
         McpInitializeParams initializeParams = null;
         if (request.Params.HasValue)
         {
-            initializeParams = JsonSerializer.Deserialize<McpInitializeParams>(request.Params.Value.GetRawText(), this.m_options.JsonSerializerOptions);
+            initializeParams = (McpInitializeParams)JsonSerializer.Deserialize(request.Params.Value.GetRawText(), this.m_options.JsonSerializerOptions.GetTypeInfo(typeof(McpInitializeParams)));
         }
 
         if (initializeParams is null || string.IsNullOrWhiteSpace(initializeParams.ProtocolVersion)
@@ -639,7 +640,7 @@ public sealed class McpActor : DisposableObject
         McpCallToolParams callParams = null;
         if (request.Params.HasValue)
         {
-            callParams = JsonSerializer.Deserialize<McpCallToolParams>(request.Params.Value.GetRawText(), this.m_options.JsonSerializerOptions);
+            callParams = (McpCallToolParams)JsonSerializer.Deserialize(request.Params.Value.GetRawText(), this.m_options.JsonSerializerOptions.GetTypeInfo(typeof(McpCallToolParams)));
         }
 
         if (callParams == null || string.IsNullOrEmpty(callParams.Name))
@@ -659,12 +660,12 @@ public sealed class McpActor : DisposableObject
 
         if (rpcMethod.Reenterable == false || this.RpcDispatcher.Reenterable == false)
         {
-            callContext.SetResolver(callContext.Resolver ?? this.Resolver);
+            callContext.SetServiceProvider(callContext.ServiceProvider ?? this.ServiceProvider);
         }
         else
         {
-            var resolver = callContext.Resolver ?? this.Resolver;
-            callContext.SetResolver(resolver.CreateScopedResolver());
+            var resolver = callContext.ServiceProvider ?? this.ServiceProvider;
+            callContext.SetServiceProvider(resolver.CreateScope());
         }
 
         this.BuildToolParameters(callContext, rpcMethod, callParams.Arguments);
@@ -711,12 +712,12 @@ public sealed class McpActor : DisposableObject
 
         if (rpcMethod.Reenterable == false || this.RpcDispatcher.Reenterable == false)
         {
-            callContext.SetResolver(callContext.Resolver ?? this.Resolver);
+            callContext.SetServiceProvider(callContext.ServiceProvider ?? this.ServiceProvider);
         }
         else
         {
-            var resolver = callContext.Resolver ?? this.Resolver;
-            callContext.SetResolver(resolver.CreateScopedResolver());
+            var resolver = callContext.ServiceProvider ?? this.ServiceProvider;
+            callContext.SetServiceProvider(resolver.CreateScope());
         }
 
         this.BuildResourceParameters(callContext, rpcMethod, uri, templateArguments);
@@ -736,7 +737,7 @@ public sealed class McpActor : DisposableObject
         McpGetPromptParams promptParams = null;
         if (request.Params.HasValue)
         {
-            promptParams = JsonSerializer.Deserialize<McpGetPromptParams>(request.Params.Value.GetRawText(), this.m_options.JsonSerializerOptions);
+            promptParams = (McpGetPromptParams)JsonSerializer.Deserialize(request.Params.Value.GetRawText(), this.m_options.JsonSerializerOptions.GetTypeInfo(typeof(McpGetPromptParams)));
         }
 
         if (promptParams == null || string.IsNullOrEmpty(promptParams.Name))
@@ -756,12 +757,12 @@ public sealed class McpActor : DisposableObject
 
         if (rpcMethod.Reenterable == false || this.RpcDispatcher.Reenterable == false)
         {
-            callContext.SetResolver(callContext.Resolver ?? this.Resolver);
+            callContext.SetServiceProvider(callContext.ServiceProvider ?? this.ServiceProvider);
         }
         else
         {
-            var resolver = callContext.Resolver ?? this.Resolver;
-            callContext.SetResolver(resolver.CreateScopedResolver());
+            var resolver = callContext.ServiceProvider ?? this.ServiceProvider;
+            callContext.SetServiceProvider(resolver.CreateScope());
         }
 
         this.BuildPromptParameters(callContext, rpcMethod, promptParams.Arguments);
@@ -785,7 +786,7 @@ public sealed class McpActor : DisposableObject
             }
             else if (param.IsFromServices)
             {
-                ps[i] = callContext.Resolver?.Resolve(param.Type);
+                ps[i] = callContext.ServiceProvider?.GetService(param.Type);
             }
             else if (param.Type == typeof(CancellationToken))
             {
@@ -798,7 +799,7 @@ public sealed class McpActor : DisposableObject
                 {
                     throw new ArgumentException($"Required argument '{param.Name}' cannot be null.");
                 }
-                ps[i] = pv.Deserialize(param.Type, this.m_options.JsonSerializerOptions);
+                ps[i] = pv.Deserialize(this.m_options.JsonSerializerOptions.GetTypeInfo(param.Type));
             }
             else if (param.ParameterInfo.HasDefaultValue)
             {
@@ -824,7 +825,7 @@ public sealed class McpActor : DisposableObject
             }
             else if (param.IsFromServices)
             {
-                ps[i] = callContext.Resolver?.Resolve(param.Type);
+                ps[i] = callContext.ServiceProvider?.GetService(param.Type);
             }
             else if (param.Type == typeof(CancellationToken))
             {
@@ -838,7 +839,7 @@ public sealed class McpActor : DisposableObject
             {
                 ps[i] = param.Type == typeof(string)
                     ? templateValue
-                    : JsonSerializer.Deserialize(JsonSerializer.Serialize(templateValue, this.m_options.JsonSerializerOptions), param.Type, this.m_options.JsonSerializerOptions);
+                    : JsonSerializer.Deserialize(JsonSerializer.Serialize(templateValue, this.m_options.JsonSerializerOptions.GetTypeInfo(typeof(string))), this.m_options.JsonSerializerOptions.GetTypeInfo(param.Type));
             }
             else if (param.ParameterInfo.HasDefaultValue)
             {
@@ -846,7 +847,7 @@ public sealed class McpActor : DisposableObject
             }
             else
             {
-                ps[i] = param.Type.GetDefault();
+                throw new ArgumentException($"Missing required argument '{param.Name}'.");
             }
         }
         callContext.SetParameters(ps);
@@ -864,7 +865,7 @@ public sealed class McpActor : DisposableObject
             }
             else if (param.IsFromServices)
             {
-                ps[i] = callContext.Resolver?.Resolve(param.Type);
+                ps[i] = callContext.ServiceProvider?.GetService(param.Type);
             }
             else if (param.Type == typeof(CancellationToken))
             {
@@ -874,7 +875,7 @@ public sealed class McpActor : DisposableObject
             {
                 ps[i] = param.Type == typeof(string)
                     ? (object)strVal
-                    : JsonSerializer.Deserialize(JsonSerializer.Serialize(strVal, this.m_options.JsonSerializerOptions), param.Type, this.m_options.JsonSerializerOptions);
+                    : JsonSerializer.Deserialize(JsonSerializer.Serialize(strVal, this.m_options.JsonSerializerOptions.GetTypeInfo(typeof(string))), this.m_options.JsonSerializerOptions.GetTypeInfo(param.Type));
             }
             else if (param.ParameterInfo.HasDefaultValue)
             {
@@ -882,7 +883,7 @@ public sealed class McpActor : DisposableObject
             }
             else
             {
-                ps[i] = param.Type.GetDefault();
+                throw new ArgumentException($"Missing required argument '{param.Name}'.");
             }
         }
         callContext.SetParameters(ps);
@@ -1154,7 +1155,7 @@ public sealed class McpActor : DisposableObject
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex.Message);
+            this.Logger?.LogDebug(ex.Message);
         }
         finally
         {
@@ -1198,7 +1199,7 @@ public sealed class McpActor : DisposableObject
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex.Message);
+            this.Logger?.LogDebug(ex.Message);
         }
         finally
         {
@@ -1242,7 +1243,7 @@ public sealed class McpActor : DisposableObject
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex.Message);
+            this.Logger?.LogDebug(ex.Message);
         }
         finally
         {

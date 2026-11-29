@@ -12,7 +12,6 @@
 
 using System.IO.Pipelines;
 using System.Runtime.CompilerServices;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -24,7 +23,7 @@ internal abstract class BaseTransport : SafetyDisposableObject, ITransport
     protected ClosedEventArgs m_closedEventArgs;
     protected ValueCounter m_receiveCounter;
     protected ValueCounter m_sentCounter;
-    private static readonly ClosedEventArgs s_defaultClosedEventArgs = new ClosedEventArgs(TouchSocketResource.RemoteDisconnects);
+    private static readonly ClosedEventArgs s_defaultClosedEventArgs = new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected);
     private readonly object m_closeLock = new object();
     private readonly int m_maxBufferSize;
     private readonly int m_minBufferSize;

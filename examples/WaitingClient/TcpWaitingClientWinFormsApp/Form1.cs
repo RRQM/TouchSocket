@@ -20,7 +20,7 @@ public partial class Form1 : Form
 {
     private CancellationTokenSource cts;
 
-    private TcpClient m_tcpClient;
+    private WaitingTcpClient m_tcpClient;
 
     private TcpService m_tcpService;
 
@@ -61,10 +61,8 @@ public partial class Form1 : Form
         try
         {
             await this.IsConnected();
-            var waitingClient = this.m_tcpClient.CreateWaitingClient(new WaitingOptions());
-
             this.cts = new CancellationTokenSource(5000);
-            using var responsedData = await waitingClient.SendThenResponseAsync(this.textBox2.Text.ToUtf8Bytes(), this.cts.Token);
+            using var responsedData = await this.m_tcpClient.SendThenResponseAsync(this.textBox2.Text.ToUtf8Bytes(), cancellationToken: this.cts.Token);
             MessageBox.Show($"message:{Encoding.UTF8.GetString(responsedData.Memory.Span)}");
         }
         catch (Exception ex)
@@ -78,7 +76,7 @@ public partial class Form1 : Form
         try
         {
             await this.IsConnected();
-            var waitingClient = this.m_tcpClient.CreateWaitingClient(new WaitingOptions()
+            var waitingOptions = new WaitingOptions()
             {
                 FilterFuncAsync = async (response) =>
                 {
@@ -103,10 +101,10 @@ public partial class Form1 : Form
                     }
                     return false;
                 }
-            });
+            };
 
             this.cts = new CancellationTokenSource(500000);
-            using var responsedData = await waitingClient.SendThenResponseAsync(this.textBox3.Text.ToUtf8Bytes(), this.cts.Token);
+            using var responsedData = await this.m_tcpClient.SendThenResponseAsync(this.textBox3.Text.ToUtf8Bytes(), waitingOptions, this.cts.Token);
 
             MessageBox.Show($"message:{Encoding.UTF8.GetString(responsedData.Memory.Span)}");
         }
@@ -144,15 +142,14 @@ public partial class Form1 : Form
                 return;
             }
             await this.m_tcpClient.CloseAsync();
-            this.m_tcpClient = new TcpClient();
+            this.m_tcpClient = new WaitingTcpClient();
 
             this.m_tcpClient.Received = async (client, e) =>
             {
                 //此处不能await，否则也会导致死锁
                 _ = Task.Run(async () =>
                 {
-                    var waitingClient = client.CreateWaitingClient(new WaitingOptions());
-
+                    var waitingClient = (WaitingTcpClient)client;
                     using var bytes = await waitingClient.SendThenResponseAsync("hello");
                 });
 

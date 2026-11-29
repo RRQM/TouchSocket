@@ -82,19 +82,19 @@ public sealed class MqttClientActor : MqttActor
     /// <inheritdoc/>
     protected override Task InputMqttConnectMessageAsync(MqttConnectMessage message, CancellationToken cancellationToken)
     {
-        throw ThrowHelper.CreateNotSupportedException($"遇到无法处理的数据报文,Message={message}");
+                throw ThrowHelper.CreateNotSupportedException(TouchSocket.Core.Strings.UnsupportedPacketDataMessage(message));
     }
 
     /// <inheritdoc/>
     protected override Task InputMqttSubscribeMessageAsync(MqttSubscribeMessage message, CancellationToken cancellationToken)
     {
-        throw ThrowHelper.CreateNotSupportedException($"遇到无法处理的数据报文,Message={message}");
+                throw ThrowHelper.CreateNotSupportedException(TouchSocket.Core.Strings.UnsupportedPacketDataMessage(message));
     }
 
     /// <inheritdoc/>
     protected override Task InputMqttUnsubscribeMessageAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken)
     {
-        throw ThrowHelper.CreateNotSupportedException($"遇到无法处理的数据报文,Message={message}");
+                throw ThrowHelper.CreateNotSupportedException(TouchSocket.Core.Strings.UnsupportedPacketDataMessage(message));
     }
 
     #endregion 重写

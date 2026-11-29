@@ -12,8 +12,14 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Socket.IO 消息接收插件。
+/// </summary>
 [DynamicMethod]
 public interface ISocketIoReceivedPlugin : IPlugin
 {
+    /// <summary>
+    /// 处理收到的 Socket.IO 事件。
+    /// </summary>
     Task OnSocketIoReceivedEvent(ISocketIoSession client, SocketIoEventArgs e);
 }

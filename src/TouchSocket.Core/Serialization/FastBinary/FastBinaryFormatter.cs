@@ -381,7 +381,7 @@ public static class FastBinaryFormatter
     {
         if (ReaderExtension.ReadValue<TReader, byte>(ref reader) != 1)
         {
-            throw new Exception("Fast反序列化数据流解析错误。");
+            throw new Exception(Strings.DeserializationDataStreamInvalid);
         }
 
         serializerContext ??= s_defaultFastSerializerContext;

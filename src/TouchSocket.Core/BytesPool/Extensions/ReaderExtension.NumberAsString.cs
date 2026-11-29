@@ -38,7 +38,7 @@ public static partial class ReaderExtension
         var charsDecoded = encoding.GetChars(byteSpan, charBuf);
         if (!TNumber.TryParse(charBuf.Slice(0, charsDecoded), CultureInfo.InvariantCulture, out var result))
         {
-            ThrowHelper.ThrowException($"无法将字符串解析为{typeof(TNumber).Name}。");
+            ThrowHelper.ThrowException(Strings.InvalidStringNumber(typeof(TNumber).Name));
         }
         reader.Advance(byteLength);
         return result;

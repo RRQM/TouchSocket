@@ -25,7 +25,6 @@ public sealed class McpStdioClient : SetupConfigObject, IMcpClient, IDisposable
     private Process m_process;
     private readonly SemaphoreSlim m_writeLock = new SemaphoreSlim(1, 1);
     private CancellationTokenSource m_readCts;
-    private bool m_disposed;
     private bool m_connected;
     private bool m_killOnDispose;
     private McpStdioClientOptions m_options;
@@ -264,14 +263,14 @@ public sealed class McpStdioClient : SetupConfigObject, IMcpClient, IDisposable
     }
 
     /// <inheritdoc/>
-    public void Dispose()
+    protected override void SafetyDispose(bool disposing)
     {
-        if (this.m_disposed)
+        if (!disposing)
         {
+            base.SafetyDispose(disposing);
             return;
         }
 
-        this.m_disposed = true;
         this.m_connected = false;
         this.m_clientBase.SetConnected(false);
         this.m_readCts?.Cancel();
@@ -289,6 +288,7 @@ public sealed class McpStdioClient : SetupConfigObject, IMcpClient, IDisposable
         }
 
         this.m_process?.Dispose();
+        base.SafetyDispose(disposing);
     }
 
     private void StartReading(StreamReader reader, CancellationToken cancellationToken)

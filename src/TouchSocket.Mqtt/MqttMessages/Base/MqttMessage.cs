@@ -268,7 +268,7 @@ public abstract class MqttMessage : IRequestInfo, IBytesBuilder
     {
         if (this.Flags != 2)
         {
-            ThrowHelper.ThrowException($"{this.MessageType}消息的固定头的flags不合法");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.InvalidMqttFixedHeaderFlagsMessage(this.MessageType));
         }
     }
 

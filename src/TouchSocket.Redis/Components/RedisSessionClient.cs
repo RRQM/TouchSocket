@@ -62,6 +62,6 @@ public class RedisSessionClient : TcpSessionClientBase, IRedisSession
     /// </summary>
     protected virtual async Task OnRedisReceived(RedisReceivedEventArgs e)
     {
-        await this.PluginManager.RaiseIRedisReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIRedisReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 }

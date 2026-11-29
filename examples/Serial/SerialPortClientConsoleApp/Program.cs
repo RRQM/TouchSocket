@@ -83,35 +83,17 @@ internal class Program
 
     private static async Task CreateWithReadAsync()
     {
-        #region 串口通过ReadAsync读取
-        var client = new SerialPortClient();
+        #region 串口发送并等待响应
+        var client = new WaitingSerialPortClient();
         await client.SetupAsync(new TouchSocketConfig());//此处省略配置
         await client.ConnectAsync();
 
-        using (var receiver = client.CreateReceiver())
+        while (true)
         {
-            while (true)
-            {
-                //客户端发送数据
-                await client.SendAsync(Console.ReadLine());
-
-                //设置10秒超时
-                using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
-                {
-                    //等待接收数据
-                    using (var receiverResult = await receiver.ReadAsync(cts.Token))
-                    {
-                        if (receiverResult.IsCompleted)
-                        {
-                            //已断开
-                            break;
-                        }
-
-                        //按照适配器类型。此处可以获取receiverResult.ByteBlock或者receiverResult.RequestInfo
-                        await Console.Out.WriteLineAsync(receiverResult.Memory.Span.ToString(Encoding.UTF8));
-                    }
-                }
-            }
+            var request = Console.ReadLine();
+            if (request == null) break;
+            using var response = await client.SendThenResponseAsync(request, 10000);
+            await Console.Out.WriteLineAsync(response.Memory.Span.ToString(Encoding.UTF8));
         }
         #endregion
 

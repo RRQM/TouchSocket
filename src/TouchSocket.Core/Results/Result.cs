@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.Diagnostics;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Core;
 
@@ -24,32 +23,32 @@ public record struct Result
     /// <summary>
     /// 成功
     /// </summary>
-    public static readonly Result Success = new Result(ResultCode.Success, TouchSocketCoreResource.OperationSuccessful);
+    public static readonly Result Success = new Result(ResultCode.Success, TouchSocket.Core.Strings.OperationSuccessful);
 
     /// <summary>
     /// 初始状态
     /// </summary>
-    public static readonly Result Default = new Result(ResultCode.Default, TouchSocketCoreResource.Default);
+    public static readonly Result Default = new Result(ResultCode.Default, TouchSocket.Core.Strings.DefaultResultMessage);
 
     /// <summary>
     /// 操作对象已被释放
     /// </summary>
-    public static readonly Result Disposed = new Result(ResultCode.Disposed, TouchSocketCoreResource.ObjectDisposed);
+    public static readonly Result Disposed = new Result(ResultCode.Disposed, TouchSocket.Core.Strings.ObjectDisposedResult);
 
     /// <summary>
     /// 未知失败
     /// </summary>
-    public static readonly Result UnknownFail = new Result(ResultCode.Failure, TouchSocketCoreResource.UnknownError);
+    public static readonly Result UnknownFail = new Result(ResultCode.Failure, TouchSocket.Core.Strings.UnknownError);
 
     /// <summary>
     /// 超时
     /// </summary>
-    public static readonly Result Overtime = new Result(ResultCode.Overtime, TouchSocketCoreResource.OperationOvertime);
+    public static readonly Result Overtime = new Result(ResultCode.Overtime, TouchSocket.Core.Strings.OperationOvertime);
 
     /// <summary>
     /// 取消
     /// </summary>
-    public static readonly Result Canceled = new Result(ResultCode.Canceled, TouchSocketCoreResource.OperationCanceled);
+    public static readonly Result Canceled = new Result(ResultCode.Canceled, TouchSocket.Core.Strings.OperationCanceled);
 
     /// <summary>
     /// 构造函数
@@ -173,6 +172,6 @@ public record struct Result
     /// <inheritdoc/>
     public override readonly string ToString()
     {
-        return TouchSocketCoreResource.ResultToString.Format(this.ResultCode, this.Message);
+        return TouchSocket.Core.Strings.FormatResultToString(this.ResultCode, this.Message);
     }
 }

@@ -80,7 +80,7 @@ public sealed class Property
     {
         if (this.m_seter == null)
         {
-            throw new NotSupportedException($"{this.Info.Name}不允许赋值");
+            throw new NotSupportedException(Strings.PropertyAssignmentIsNotSupported(this.Info.Name));
         }
         this.m_seter.Invoke(instance, value);
     }

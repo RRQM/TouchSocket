@@ -39,7 +39,7 @@ public class CoAPException : Exception
     /// </summary>
     /// <param name="responseCode">CoAP 响应错误码。</param>
     public CoAPException(CoAPResponseCode responseCode)
-        : base($"CoAP 错误响应: {responseCode} (0x{(byte)responseCode:X2})")
+        : base(TouchSocket.Core.Strings.CoapErrorResponse(responseCode, (byte)responseCode))
     {
         this.ResponseCode = responseCode;
     }

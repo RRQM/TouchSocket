@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -80,13 +80,13 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
         var response = responseResult.Response;
         if (response.StatusCode != 101)
         {
-            throw new WebSocketConnectException($"协议升级失败，信息：{response.StatusMessage}，更多信息请捕获WebSocketConnectException异常，获得HttpContext得知。", new HttpContext(request, response));
+            throw new WebSocketConnectException(TouchSocket.Core.Strings.WebSocketUpgradeFailedMessage(response.StatusMessage), new HttpContext(request, response));
         }
         var accept = response.Headers.Get("sec-websocket-accept");
         if (accept.IsEmpty || !accept.Equals(WSTools.CalculateBase64Key(base64Key).Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            await base.CloseAsync("WS服务器返回的应答3码不正确", cancellationToken).ConfigureDefaultAwait();
-            throw new WebSocketConnectException($"WS服务器返回的应答码不正确，更多信息请捕获WebSocketConnectException异常，获得HttpContext得知。", new HttpContext(request, response));
+            await base.CloseAsync(TouchSocket.Core.Strings.WebSocketHandshakeResponseInvalid, cancellationToken).ConfigureDefaultAwait();
+            throw new WebSocketConnectException(TouchSocket.Core.Strings.WebSocketResponseCodeInvalid, new HttpContext(request, response));
         }
         this.Protocol = Protocol.WebSocket;
         this.m_webSocket.Online = true;
@@ -104,7 +104,7 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
     [Obsolete("请使用ProtectedWebSocketConnectAsync方法进行连接。", true)]
     protected sealed override Task HttpConnectAsync(CancellationToken cancellationToken)
     {
-        throw new NotSupportedException("请使用ProtectedWebSocketConnectAsync方法进行连接。");
+            throw new NotSupportedException(TouchSocket.Core.Strings.UseProtectedWebSocketConnect);
     }
 #pragma warning restore CS0809
 
@@ -125,7 +125,7 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
     /// <returns>一个 <see cref="Task"/> 对象，表示异步操作的完成。</returns>
     protected virtual async Task OnWebSocketClosed(ClosedEventArgs e)
     {
-        await this.PluginManager.RaiseIWebSocketClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebSocketClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -135,7 +135,7 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
     /// <returns>A <see cref="Task"/> 表示事件处理的异步操作。</returns>
     protected virtual async Task OnWebSocketClosing(ClosingEventArgs e)
     {
-        await this.PluginManager.RaiseIWebSocketClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebSocketClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
     /// <returns>一个表示任务已完成的Task对象。</returns>
     protected virtual async Task OnWebSocketConnected(HttpContextEventArgs e)
     {
-        await this.PluginManager.RaiseIWebSocketConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebSocketConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -155,7 +155,7 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
     /// <returns>一个表示异步操作完成的任务</returns>
     protected virtual async Task OnWebSocketConnecting(HttpContextEventArgs e)
     {
-        await this.PluginManager.RaiseIWebSocketConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebSocketConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     private Task PrivateOnConnected(HttpContextEventArgs e)
@@ -178,7 +178,7 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
     /// <returns>一个Task对象，表示异步操作</returns>
     protected virtual async Task OnWebSocketReceived(WSDataFrameEventArgs e)
     {
-        await this.PluginManager.RaiseIWebSocketReceivedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebSocketReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     #region Properties
@@ -211,7 +211,7 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
                 }
                 catch (Exception ex)
                 {
-                    this.Logger?.Exception(this, ex);
+                    this.Logger?.LogError(ex, ex.Message);
                 }
             }
         }

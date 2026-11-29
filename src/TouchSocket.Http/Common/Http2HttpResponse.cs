@@ -115,11 +115,11 @@ internal sealed class Http2HttpResponse : HttpResponse
 
     /// <inheritdoc/>
     public override ValueTask<ReadOnlyMemory<byte>> GetContentAsync(CancellationToken cancellationToken = default)
-        => throw new NotSupportedException("HTTP/2 服务器端响应不支持读取内容。");
+        => throw new NotSupportedException(TouchSocket.Core.Strings.Http2ServerResponseCannotReadContent);
 
     /// <inheritdoc/>
     public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
-        => throw new NotSupportedException("HTTP/2 服务器端响应不支持读取操作。");
+        => throw new NotSupportedException(TouchSocket.Core.Strings.Http2ServerResponseCannotRead);
 
     /// <inheritdoc/>
     protected override void ReadRequestLine(ReadOnlySpan<byte> responseLineSpan)

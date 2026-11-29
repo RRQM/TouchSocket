@@ -233,7 +233,7 @@ public sealed class RpcMethod : Method
     /// </summary>
     /// <param name="filters">全局筛选器</param>
     /// <param name="resolver">IoC解析器。</param>
-    public IReadOnlyList<IRpcActionFilter> GetFilters(IReadOnlyList<Type> filters, IResolver resolver)
+    public IReadOnlyList<IRpcActionFilter> GetFilters(IReadOnlyList<Type> filters, IServiceProvider resolver)
     {
         if (this.m_hasFilters[0] || this.m_hasFilters[1] || this.m_hasFilters[2] || this.m_hasFilters[3] || filters.Count > 0)
         {
@@ -287,7 +287,7 @@ public sealed class RpcMethod : Method
             //全局筛选器
             foreach (var filterType in filters)
             {
-                var filter = resolver.Resolve(filterType);
+                var filter = resolver.GetService(filterType);
                 AddActionFilter(Unsafe.As<object, IRpcActionFilter>(ref filter), ref actionFilters);
             }
             return actionFilters;

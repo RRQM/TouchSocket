@@ -10,6 +10,7 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics.CodeAnalysis;
 
 namespace TouchSocket.Rpc;
@@ -23,21 +24,21 @@ public static partial class RpcContainerExtension
     /// 将指定类型的RPC调用上下文访问器注册为单例。
     /// </summary>
     /// <typeparam name="TRpcCallContextAccessor">实现 <see cref="IRpcCallContextAccessor"/> 的类型。</typeparam>
-    /// <param name="registrator">用于注册依赖项的 <see cref="IRegistrator"/> 实例。</param>
-    /// <returns>返回 <see cref="IRegistrator"/> 实例以支持链式调用。</returns>
-    public static IRegistrator AddRpcCallContextAccessor<[DynamicallyAccessedMembers(AOT.Container)] TRpcCallContextAccessor>(this IRegistrator registrator)
+    /// <param name="registrator">用于注册依赖项的 <see cref="IServiceCollection"/> 实例。</param>
+    /// <returns>返回 <see cref="IServiceCollection"/> 实例以支持链式调用。</returns>
+    public static IServiceCollection AddRpcCallContextAccessor<[DynamicallyAccessedMembers(AOT.Container)] TRpcCallContextAccessor>(this IServiceCollection registrator)
        where TRpcCallContextAccessor : class, IRpcCallContextAccessor
     {
-        registrator.RegisterSingleton<IRpcCallContextAccessor, TRpcCallContextAccessor>();
+        registrator.AddSingleton<IRpcCallContextAccessor, TRpcCallContextAccessor>();
         return registrator;
     }
 
     /// <summary>
     /// 将默认的RPC调用上下文访问器注册为单例。
     /// </summary>
-    /// <param name="registrator">用于注册依赖项的 <see cref="IRegistrator"/> 实例。</param>
-    /// <returns>返回 <see cref="IRegistrator"/> 实例以支持链式调用。</returns>
-    public static IRegistrator AddRpcCallContextAccessor(this IRegistrator registrator)
+    /// <param name="registrator">用于注册依赖项的 <see cref="IServiceCollection"/> 实例。</param>
+    /// <returns>返回 <see cref="IServiceCollection"/> 实例以支持链式调用。</returns>
+    public static IServiceCollection AddRpcCallContextAccessor(this IServiceCollection registrator)
     {
         return AddRpcCallContextAccessor<RpcCallContextAccessor>(registrator);
     }

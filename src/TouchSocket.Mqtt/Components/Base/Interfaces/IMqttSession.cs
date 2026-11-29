@@ -17,6 +17,6 @@ namespace TouchSocket.Mqtt;
 /// <summary>
 /// 表示一个Mqtt会话接口。
 /// </summary>
-public interface IMqttSession : IDependencyClient, IResolverConfigObject, IOnlineClient, IClosableClient
+public interface IMqttSession : IDependencyClient, IServiceProviderConfigObject, IOnlineClient, IClosableClient
 {
 }

@@ -24,9 +24,9 @@ public abstract class RpcAttribute : Attribute
     /// </summary>
     public RpcAttribute()
     {
-        this.Exceptions.Add(typeof(TimeoutException), "调用超时");
-        this.Exceptions.Add(typeof(RpcInvokeException), "Rpc调用异常");
-        this.Exceptions.Add(typeof(Exception), "其他异常");
+        this.Exceptions.Add(typeof(TimeoutException), TouchSocket.Core.Strings.RpcCallTimedOut);
+        this.Exceptions.Add(typeof(RpcInvokeException), TouchSocket.Core.Strings.RpcInvocationFailed);
+        this.Exceptions.Add(typeof(Exception), TouchSocket.Core.Strings.OtherErrorOccurred);
     }
 
     /// <summary>
@@ -499,7 +499,7 @@ public abstract class RpcAttribute : Attribute
         var codeString = new StringBuilder();
         codeString.AppendLine("if(this.Client==null)");
         codeString.AppendLine("{");
-        codeString.AppendLine("throw new RpcException(\"IRpcClient为空，请先初始化或者进行赋值\");");
+            codeString.AppendLine($"throw new RpcException(\"{TouchSocket.Core.Strings.RpcClientInstanceNull}\");");
         codeString.AppendLine("}");
 
         var returnTypeString = rpcMethod.HasReturn ? string.Format("typeof({0})", this.GetProxyParameterName(rpcMethod.Info.ReturnParameter)) : "null";

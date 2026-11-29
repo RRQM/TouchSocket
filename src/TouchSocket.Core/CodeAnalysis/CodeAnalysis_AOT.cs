@@ -14,7 +14,7 @@
 
 namespace System.Diagnostics.CodeAnalysis;
 
-#if NET462 || NETSTANDARD2_0 || NETSTANDARD2_1||NET6_0
+#if NETFRAMEWORK || NETSTANDARD2_0 || NETSTANDARD2_1
 /// <summary>
 /// 指示方法需要动态代码支持的特性
 /// </summary>
@@ -43,7 +43,7 @@ public sealed class RequiresDynamicCodeAttribute : Attribute
 #endif
 
 
-#if NET462 || NETSTANDARD2_0 || NETSTANDARD2_1
+#if NETFRAMEWORK || NETSTANDARD2_0 || NETSTANDARD2_1
 /// <summary>
 /// 无条件抑制消息特性
 /// </summary>
@@ -93,7 +93,7 @@ public sealed class UnconditionalSuppressMessageAttribute : Attribute
 }
 #endif
 
-#if NET462 || NETSTANDARD2_0 || NETSTANDARD2_1
+#if NETFRAMEWORK || NETSTANDARD2_0 || NETSTANDARD2_1
 /// <summary>
 /// 指示方法需要未引用的代码的特性
 /// </summary>

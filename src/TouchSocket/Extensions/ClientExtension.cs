@@ -10,7 +10,6 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -78,7 +77,7 @@ public static class ClientExtension
     {
         if (client is null)
         {
-            return Result.FromFail(TouchSocketCoreResource.ArgumentIsNull.Format(nameof(client)));
+            return Result.FromFail(TouchSocket.Core.Strings.FormatArgumentIsNull(nameof(client)));
         }
         return await client.CloseAsync(string.Empty).ConfigureDefaultAwait();
     }

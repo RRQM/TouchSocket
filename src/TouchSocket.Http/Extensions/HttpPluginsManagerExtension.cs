@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Http;
 using TouchSocket.Sockets;
 
@@ -77,7 +78,7 @@ public static class HttpPluginManagerExtension
     public static CorsPlugin UseCors(this IPluginManager pluginManager, string policyName)
     {
         // 为插件管理器添加一个CorsPlugin，使用给定的跨域策略名称
-        return pluginManager.Add(resolver => new CorsPlugin(resolver.Resolve<ICorsService>(), policyName));
+        return pluginManager.Add(resolver => new CorsPlugin(resolver.GetService<ICorsService>(), policyName));
     }
 
 

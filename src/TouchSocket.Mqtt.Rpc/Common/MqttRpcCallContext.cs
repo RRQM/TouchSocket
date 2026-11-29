@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Rpc;
 
 namespace TouchSocket.Mqtt.Rpc;
@@ -19,7 +20,7 @@ namespace TouchSocket.Mqtt.Rpc;
 /// </summary>
 public class MqttRpcCallContext : CallContext, IMqttRpcCallContext
 {
-    private IScopedResolver m_scopedResolver;
+    private IServiceScope m_serviceScope;
 
     /// <summary>
     /// 初始化 <see cref="MqttRpcCallContext"/> 的新实例。
@@ -55,15 +56,15 @@ public class MqttRpcCallContext : CallContext, IMqttRpcCallContext
         this.Parameters = parameters;
     }
 
-    internal void SetResolver(IResolver resolver)
+    internal void SetServiceProvider(IServiceProvider resolver)
     {
-        this.Resolver = resolver;
+        this.ServiceProvider = resolver;
     }
 
-    internal void SetResolver(IScopedResolver scopedResolver)
+    internal void SetServiceProvider(IServiceScope serviceScope)
     {
-        this.Resolver = scopedResolver.Resolver;
-        this.m_scopedResolver = scopedResolver;
+        this.ServiceProvider = serviceScope.ServiceProvider;
+        this.m_serviceScope = serviceScope;
     }
 
     /// <inheritdoc/>
@@ -71,7 +72,7 @@ public class MqttRpcCallContext : CallContext, IMqttRpcCallContext
     {
         if (disposing)
         {
-            this.m_scopedResolver.SafeDispose();
+            this.m_serviceScope.SafeDispose();
         }
         base.SafetyDispose(disposing);
     }

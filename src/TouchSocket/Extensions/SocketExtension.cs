@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+﻿﻿//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.Net.Sockets;
-using TouchSocket.Resources;
 
 namespace TouchSocket.Sockets;
 
@@ -44,7 +43,7 @@ public static class SocketExtension
                 // 如果发送失败（发送字节数为0）且仍有数据待发送，则抛出异常。
                 if (r == 0 && length > 0)
                 {
-                    ThrowHelper.ThrowException(TouchSocketResource.IncompleteDataTransmission);
+                    ThrowHelper.ThrowException(TouchSocket.Core.Strings.IncompleteDataTransmission);
                 }
                 // 更新缓冲区索引和剩余待发送长度。
                 offset += r;

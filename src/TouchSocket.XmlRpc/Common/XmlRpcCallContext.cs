@@ -17,7 +17,7 @@ namespace TouchSocket.XmlRpc;
 
 internal sealed class XmlRpcCallContext : CallContext, IXmlRpcCallContext
 {
-    public XmlRpcCallContext(object caller, RpcMethod rpcMethod, IResolver resolver, HttpContext httpContext, string xmlString,CancellationToken cancellationToken) : base(caller, rpcMethod, resolver)
+    public XmlRpcCallContext(object caller, RpcMethod rpcMethod, IServiceProvider resolver, HttpContext httpContext, string xmlString,CancellationToken cancellationToken) : base(caller, rpcMethod, resolver)
     {
         this.HttpContext = httpContext;
         this.XmlString = xmlString;

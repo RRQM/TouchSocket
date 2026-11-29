@@ -34,6 +34,6 @@ public static class MqttRpcClientExtension
         {
             return actor;
         }
-        throw new InvalidOperationException("未找到 MqttRpcActor，请确保已配置 MqttRpcParserPlugin。");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.MqttRpcActorNotFound);
     }
 }

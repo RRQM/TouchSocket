@@ -10,6 +10,8 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace TouchSocket.Core;
 
 /// <summary>
@@ -17,6 +19,30 @@ namespace TouchSocket.Core;
 /// </summary>
 public class TouchSocketConfig : DependencyObject, ICloneable
 {
+    internal IServiceCollection ServiceCollection { get; private set; }
+
+    internal IServiceProvider ServiceProvider { get; private set; }
+
+    /// <summary>
+    /// 设置用于构建服务提供者的服务集合。
+    /// </summary>
+    public TouchSocketConfig SetServiceCollection(IServiceCollection services)
+    {
+        this.ThrowIfDisposed();
+        this.ServiceCollection = services;
+        return this;
+    }
+
+    /// <summary>
+    /// 使用由调用者管理生命周期的服务提供者。
+    /// </summary>
+    public TouchSocketConfig SetServiceProvider(IServiceProvider provider)
+    {
+        this.ThrowIfDisposed();
+        this.ServiceProvider = provider;
+        return this;
+    }
+
     /// <summary>
     /// 克隆配置依赖项，并返回一个新的克隆对象。
     /// </summary>
@@ -24,7 +50,11 @@ public class TouchSocketConfig : DependencyObject, ICloneable
     {
         this.ThrowIfDisposed();
 
-        var config = new TouchSocketConfig();
+        var config = new TouchSocketConfig
+        {
+            ServiceCollection = this.ServiceCollection,
+            ServiceProvider = this.ServiceProvider
+        };
         this.CloneTo(config, true);
         return config;
     }
@@ -32,5 +62,17 @@ public class TouchSocketConfig : DependencyObject, ICloneable
     object ICloneable.Clone()
     {
         return this.Clone();
+    }
+
+    /// <inheritdoc/>
+    protected override void SafetyDispose(bool disposing)
+    {
+        if (disposing)
+        {
+            this.ServiceCollection = null;
+            this.ServiceProvider = null;
+        }
+
+        base.SafetyDispose(disposing);
     }
 }

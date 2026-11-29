@@ -10,8 +10,8 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Http;
-using TouchSocket.Resources;
 using TouchSocket.Sockets;
 
 namespace TouchSocket.Dmtp.AspNetCore;
@@ -53,7 +53,7 @@ public class WebSocketDmtpService : ConnectableService<WebSocketDmtpSessionClien
         }
         else
         {
-            throw new ClientNotFindException(TouchSocketAspNetCoreResource.ClientNotFind.GetDescription(sourceId));
+            throw new ClientNotFindException(TouchSocket.Core.Strings.ClientIsNotFound(sourceId));
         }
     }
 
@@ -82,16 +82,16 @@ public class WebSocketDmtpService : ConnectableService<WebSocketDmtpSessionClien
             if (!this.m_clients.TryAdd(client))
             {
                 // 如果添加失败，抛出异常，提示该Id已经存在。
-                ThrowHelper.ThrowException(TouchSocketResource.IdAlreadyExists.Format(id));
+                ThrowHelper.ThrowException(TouchSocket.Core.Strings.IdIsAlreadyUsed(id));
             }
             client.InternalSetService(this);
             client.InternalSetConfig(this.Config);
-            client.InternalSetContainer(this.Resolver);
+            client.InternalSetServiceProvider(this.ServiceProvider);
             client.InternalSetPluginManager(this.PluginManager);
 
             var allowRoute = false;
             Func<string, Task<IDmtpActor>> findDmtpActor = default;
-            var dmtpRouteService = this.Resolver.Resolve<IDmtpRouteService>();
+            var dmtpRouteService = this.ServiceProvider.GetService<IDmtpRouteService>();
             if (dmtpRouteService != null)
             {
                 allowRoute = true;
@@ -184,7 +184,7 @@ public class WebSocketDmtpService : ConnectableService<WebSocketDmtpSessionClien
     /// <exception cref="NotSupportedException">抛出不支持异常。</exception>
     public override Task StartAsync(CancellationToken cancellationToken = default)
     {
-        throw new NotSupportedException("此服务的生命周期跟随主Host");
+            throw new NotSupportedException(TouchSocket.Core.Strings.ServiceLifetimeFollowsHost);
     }
 
     /// <inheritdoc/>
@@ -195,7 +195,7 @@ public class WebSocketDmtpService : ConnectableService<WebSocketDmtpSessionClien
     /// <exception cref="NotSupportedException">抛出不支持异常。</exception>
     public override Task<Result> StopAsync(CancellationToken cancellationToken = default)
     {
-        throw new NotSupportedException("此服务的生命周期跟随主Host");
+            throw new NotSupportedException(TouchSocket.Core.Strings.ServiceLifetimeFollowsHost);
     }
 
     /// <inheritdoc/>

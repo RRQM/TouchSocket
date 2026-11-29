@@ -18,7 +18,7 @@ namespace TouchSocket.Http.WebSockets;
 /// <summary>
 /// 定义WebSocket服务的接口。
 /// </summary>
-public interface IWebSocket : IOnlineClient, IClosableClient, IResolverObject, IClient
+public interface IWebSocket : IOnlineClient, IClosableClient, IServiceProviderObject, IClient
 {
     /// <summary>
     /// 使用的Http客户端

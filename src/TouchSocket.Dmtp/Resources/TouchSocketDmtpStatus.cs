@@ -22,180 +22,180 @@ internal enum TouchSocketDmtpStatus : byte
     /// <summary>
     /// 未知错误
     /// </summary>
-    [Description("未知错误")]
+    [Description(TouchSocket.Core.Strings.UnknownError)]
     UnknownError,
 
     /// <summary>
     /// 操作成功
     /// </summary>
-    [Description("操作成功")]
+    [Description(TouchSocket.Core.Strings.OperationSuccessful)]
     Success,
 
     /// <summary>
     /// 操作超时
     /// </summary>
-    [Description("操作超时")]
+    [Description(TouchSocket.Core.Strings.OperationOvertime)]
     Overtime,
 
     /// <summary>
     /// 用户主动取消操作。
     /// </summary>
-    [Description("用户主动取消操作。")]
+    [Description(TouchSocket.Core.Strings.OperationCanceled)]
     Canceled,
 
     /// <summary>
     ///发生异常，信息：{0}。
     /// </summary>
-    [Description("发生异常，信息：{0}。")]
+    [Description(TouchSocket.Core.Strings.ExceptionOccurred)]
     Exception,
 
     /// <summary>
     /// 不允许路由该包，信息：{0}。
     /// </summary>
-    [Description("不允许路由该包，信息：{0}。")]
+    [Description(TouchSocket.Core.Strings.DmtpRoutingNotAllowed)]
     RoutingNotAllowed,
 
     /// <summary>
     /// 未找到该公共方法，或该方法未标记为Rpc
     /// </summary>
-    [Description("未找到该公共方法，或该方法未标记为Rpc")]
+    [Description(TouchSocket.Core.Strings.DmtpRpcMethodNotFound)]
     RpcMethodNotFind,
 
     /// <summary>
     /// 方法已被禁用
     /// </summary>
-    [Description("方法已被禁用")]
+    [Description(TouchSocket.Core.Strings.DmtpRpcMethodDisabled)]
     RpcMethodDisable,
 
     /// <summary>
     /// 函数执行异常，详细信息：{0}
     /// </summary>
-    [Description("函数执行异常，详细信息：{0}")]
+    [Description(TouchSocket.Core.Strings.DmtpRpcInvocationFailed)]
     RpcInvokeException,
 
     /// <summary>
     /// 事件操作器异常
     /// </summary>
-    [Description("事件操作器异常。")]
+    [Description(TouchSocket.Core.Strings.DmtpEventOperationFailed)]
     GetEventArgsFail,
 
     /// <summary>
     /// 通道设置失败。
     /// </summary>
-    [Description("通道设置失败。")]
+    [Description(TouchSocket.Core.Strings.DmtpChannelSetupFailed)]
     SetChannelFail,
 
     /// <summary>
     /// Id为{0}的通道已存在。
     /// </summary>
-    [Description("Id为{0}的通道已存在。")]
+    [Description(TouchSocket.Core.Strings.DmtpChannelAlreadyExists)]
     ChannelExisted,
 
     /// <summary>
     /// 远程终端拒绝该操作，反馈信息：{0}。
     /// </summary>
-    [Description("远程终端拒绝该操作，反馈信息：{0}。")]
+    [Description(TouchSocket.Core.Strings.DmtpRemoteRefused)]
     RemoteRefuse,
 
     /// <summary>
     /// 从‘{0}’创建写入流失败，信息：{1}。"
     /// </summary>
-    [Description("从‘{0}’创建写入流失败，信息：{1}。")]
+    [Description(TouchSocket.Core.Strings.DmtpWriteStreamCreationFailed)]
     CreateWriteStreamFail,
 
     /// <summary>
     ///没有找到路径‘{0}’对应的流文件。
     /// </summary>
-    [Description("没有找到路径‘{0}’对应的流文件。")]
+    [Description(TouchSocket.Core.Strings.StreamNotFound)]
     StreamNotFind,
 
     /// <summary>
     /// 没有找到Id为{0}的客户端。
     /// </summary>
-    [Description("没有找到Id为{0}的客户端。")]
+    [Description(TouchSocket.Core.Strings.ClientNotFound)]
     ClientNotFind,
 
     /// <summary>
     /// 路径‘{0}’对应的流文件，仍然被‘{1}’对象应用。
     /// </summary>
-    [Description("路径‘{0}’对应的流文件，仍然被‘{1}’对象应用。")]
+    [Description(TouchSocket.Core.Strings.StreamIsStillReferenced)]
     StreamReferencing,
 
     /// <summary>
     /// 从‘{0}’路径加载流异常，信息：‘{1}’。
     /// </summary>
-    [Description("从‘{0}’路径加载流异常，信息：‘{1}’。")]
+    [Description(TouchSocket.Core.Strings.DmtpStreamLoadFailed)]
     LoadStreamFail,
 
     /// <summary>
     /// 目录‘{0}’已存在。
     /// </summary>
-    [Description("目录‘{0}’已存在。")]
+    [Description(TouchSocket.Core.Strings.DmtpDirectoryAlreadyExists)]
     DirectoryExisted,
 
     /// <summary>
     /// 文件‘{0}’已存在。
     /// </summary>
-    [Description("文件‘{0}’已存在。")]
+    [Description(TouchSocket.Core.Strings.DmtpFileAlreadyExists)]
     FileExisted,
 
     /// <summary>
     /// 文件‘{0}’不存在。
     /// </summary>
-    [Description("文件‘{0}’不存在。")]
+    [Description(TouchSocket.Core.Strings.FileDoesNotExist)]
     FileNotExists,
 
     /// <summary>
     /// 目录‘{0}’不存在。
     /// </summary>
-    [Description("目录‘{0}’不存在。")]
+    [Description(TouchSocket.Core.Strings.DmtpDirectoryDoesNotExist)]
     DirectoryNotExists,
 
     /// <summary>
     /// 名称为“{0}”的事件已存在
     /// </summary>
-    [Description("名称为“{0}”的事件已存在。")]
+    [Description(TouchSocket.Core.Strings.EventNameExists)]
     EventExisted,
 
     /// <summary>
     /// 名称为“{0}”的事件不存在
     /// </summary>
-    [Description("名称为“{0}”的事件不存在。")]
+    [Description(TouchSocket.Core.Strings.EventNameDoesNotExist)]
     EventNotExist,
 
     /// <summary>
     /// 资源句柄{0}对应的资源没有找到，可能操作已超时。
     /// </summary>
-    [Description("资源句柄{0}对应的资源没有找到，可能操作已超时。")]
+    [Description(TouchSocket.Core.Strings.DmtpResourceHandleNotFound)]
     ResourceHandleNotFind,
 
     /// <summary>
     /// 还有多个资源没有完成。
     /// </summary>
-    [Description("还有多个资源没有完成。")]
+    [Description(TouchSocket.Core.Strings.DmtpResourcesIncomplete)]
     HasUnFinished,
 
     /// <summary>
     /// 文件长度太长。
     /// </summary>
-    [Description("文件长度太长。")]
+    [Description(TouchSocket.Core.Strings.DmtpFileLengthTooLong)]
     FileLengthTooLong,
 
     /// <summary>
     /// 读取文件长度错误。
     /// </summary>
-    [Description("读取文件长度错误。")]
+    [Description(TouchSocket.Core.Strings.DmtpFileLengthReadError)]
     LengthErrorWhenRead,
 
     /// <summary>
     /// 没有找到任何可用的目标Id。
     /// </summary>
-    [Description("没有找到任何可用的目标Id。")]
+    [Description(TouchSocket.Core.Strings.NoAvailableTargetIds)]
     NotFindAnyTargetId,
 
     /// <summary>
     /// 响应方不支持路由操作。
     /// </summary>
-    [Description("响应方不支持路由操作。")]
+    [Description(TouchSocket.Core.Strings.DmtpRoutingNotSupported)]
     RoutingNotSupported,
 }

@@ -12,6 +12,7 @@
 
 using TouchSocket.Core;
 using TouchSocket.Sockets;
+using System.Text;
 
 namespace TcpServiceReadAsyncConsoleApp;
 
@@ -46,35 +47,14 @@ internal class Program
     }
 }
 
-internal class TcpServiceReceiveAsyncPlugin : PluginBase, ITcpConnectedPlugin
+#region Tcp服务端通过Received插件接收
+internal class TcpServiceReceiveAsyncPlugin : PluginBase, ITcpReceivedPlugin
 {
-    public async Task OnTcpConnected(ITcpSession client, ConnectedEventArgs e)
+    public async Task OnTcpReceived(ITcpSession client, ReceivedDataEventArgs e)
     {
-        if (client is ITcpSessionClient sessionClient)
-        {
-            //receiver可以复用，不需要每次接收都新建
-            using (var receiver = sessionClient.CreateReceiver())
-            {
-                while (true)
-                {
-                    //receiverResult每次接收完必须释放
-                    using (var receiverResult = await receiver.ReadAsync(CancellationToken.None))
-                    {
-                        //收到的数据，此处的数据会根据适配器投递不同的数据。
-                        var memory = receiverResult.Memory;
-                        var requestInfo = receiverResult.RequestInfo;
-
-                        if (receiverResult.IsCompleted)
-                        {
-                            //断开连接了
-                            Console.WriteLine($"断开信息：{receiverResult.Message}");
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-
+        var message = e.Memory.Span.ToString(Encoding.UTF8);
+        client.Logger.Info($"收到数据：{message}");
         await e.InvokeNext();
     }
 }
+#endregion

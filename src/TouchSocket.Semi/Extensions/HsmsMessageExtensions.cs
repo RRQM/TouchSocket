@@ -275,13 +275,13 @@ public static class HsmsMessageExtensions
         SkipWhitespace(sml, ref pos);
 
         if (pos >= sml.Length || char.ToUpperInvariant(sml[pos]) != 'S')
-            throw new FormatException($"SML格式错误：位置 {pos} 处缺少 'S'。");
+                throw new FormatException(TouchSocket.Core.Strings.SmlFormatIsInvalidAt(pos, "S"));
         pos++;
 
         var s = ParseUInt8(sml, ref pos);
 
         if (pos >= sml.Length || char.ToUpperInvariant(sml[pos]) != 'F')
-            throw new FormatException($"SML格式错误：位置 {pos} 处缺少 'F'。");
+                throw new FormatException(TouchSocket.Core.Strings.SmlFormatIsInvalidAt(pos, "F"));
         pos++;
 
         var f = ParseUInt8(sml, ref pos);
@@ -299,7 +299,7 @@ public static class HsmsMessageExtensions
 
         SkipWhitespace(sml, ref pos);
 
-        SecsItem? body = null;
+        SecsItem body = null;
         if (pos < sml.Length && sml[pos] == '<')
         {
             body = ParseSecsItem(sml, ref pos);
@@ -319,7 +319,7 @@ public static class HsmsMessageExtensions
         SkipWhitespace(span, ref pos);
 
         if (pos >= span.Length || span[pos] != '<')
-            throw new FormatException($"SML格式错误：位置 {pos} 处缺少 '<'。");
+                throw new FormatException(TouchSocket.Core.Strings.SmlFormatIsInvalidAt(pos, "<"));
         pos++;
 
         var nameStart = pos;
@@ -581,7 +581,7 @@ public static class HsmsMessageExtensions
                 return new F8SecsItem(vals.ToArray());
             }
             default:
-                throw new FormatException($"SML格式错误：未知的数据格式 '{name}'。");
+                throw new FormatException(TouchSocket.Core.Strings.SmlFormatHasUnknownDataFormat(name));
         }
     }
 

@@ -129,7 +129,7 @@
 //                        }
 //                        else if (parameter.IsFromServices)
 //                        {
-//                            ps[i] = callContext.Resolver.Resolve(parameter.Type);
+//                            ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
 //                        }
 //                        else if (parameter.ParameterInfo.HasDefaultValue)
 //                        {
@@ -152,7 +152,7 @@
 //                        }
 //                        else if (parameter.IsFromServices)
 //                        {
-//                            ps[i] = callContext.Resolver.Resolve(parameter.Type);
+//                            ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
 //                        }
 //                        else if (obj.TryGetValue(parameter.Name, out var jToken))
 //                        {
@@ -180,7 +180,7 @@
 //                        }
 //                        else if (parameter.IsFromServices)
 //                        {
-//                            ps[i] = callContext.Resolver.Resolve(parameter.Type);
+//                            ps[i] = callContext.ServiceProvider.GetService(parameter.Type);
 //                        }
 //                        else if (index < array.Count)
 //                        {

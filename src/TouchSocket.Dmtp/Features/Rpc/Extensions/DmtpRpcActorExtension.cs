@@ -14,7 +14,6 @@
 using System.Diagnostics.CodeAnalysis;
 #endif
 
-using TouchSocket.Resources;
 
 namespace TouchSocket.Dmtp.Rpc;
 
@@ -64,7 +63,7 @@ public static class DmtpRpcActorExtension
     public static IDmtpRpcActor GetDmtpRpcActor(this IDmtpActorObject client)
     {
         var actor = client.DmtpActor.GetDmtpRpcActor();
-        ThrowHelper.ThrowIfNull(actor, nameof(actor), TouchSocketDmtpResource.DmtpRpcActorArgumentNull);
+        ThrowHelper.ThrowIfNull(actor, nameof(actor), TouchSocket.Core.Strings.DmtpRpcActorArgumentNull);
         return actor;
     }
 
@@ -77,7 +76,7 @@ public static class DmtpRpcActorExtension
     public static TDmtpRpcActor GetDmtpRpcActor<TDmtpRpcActor>(this IDmtpActorObject client) where TDmtpRpcActor : IDmtpRpcActor
     {
         var actor = client.DmtpActor.GetDmtpRpcActor();
-        ThrowHelper.ThrowIfNull(actor, nameof(actor), TouchSocketDmtpResource.DmtpRpcActorArgumentNull);
+        ThrowHelper.ThrowIfNull(actor, nameof(actor), TouchSocket.Core.Strings.DmtpRpcActorArgumentNull);
         return (TDmtpRpcActor)actor;
     }
 }

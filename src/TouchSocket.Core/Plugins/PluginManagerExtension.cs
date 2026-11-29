@@ -26,13 +26,13 @@ public static class PluginManagerExtension
     /// <param name="func">一个函数，用于通过解析器创建插件实例。</param>
     /// <typeparam name="TPlugin">要添加的插件类型。</typeparam>
     /// <returns>返回添加到插件管理器中的插件实例。</returns>
-    public static TPlugin Add<[DynamicallyAccessedMembers(AOT.PluginMemberType)] TPlugin>(this IPluginManager pluginManager, Func<IResolver, TPlugin> func) where TPlugin : class, IPlugin
+    public static TPlugin Add<[DynamicallyAccessedMembers(AOT.PluginMemberType)] TPlugin>(this IPluginManager pluginManager, Func<IServiceProvider, TPlugin> func) where TPlugin : class, IPlugin
     {
         // 检查传入的函数是否为<see langword="null"/>，并抛出异常
         ThrowHelper.ThrowIfNull(func, nameof(func));
 
         // 使用提供的函数和插件管理器的解析器来创建插件实例
-        var plugin = func.Invoke(pluginManager.Resolver);
+        var plugin = func.Invoke(pluginManager.ServiceProvider);
 
         // 将创建的插件实例添加到插件管理器中
         pluginManager.Add(plugin);
@@ -171,7 +171,7 @@ public static class PluginManagerExtension
         pluginManager.Add(interfaceType, newFunc, action);
     }
 
-    ///<inheritdoc cref="IPluginManager.RaiseAsync(Type, IResolver, object, PluginEventArgs)"/>
+    ///<inheritdoc cref="IPluginManager.RaiseAsync(Type, IServiceProvider, object, PluginEventArgs)"/>
     public static ValueTask<bool> RaiseAsync(this IPluginManager pluginManager, [DynamicallyAccessedMembers(AOT.PluginMemberType)] Type pluginType, object sender, PluginEventArgs e)
     {
         return pluginManager.RaiseAsync(pluginType, default, sender, e);

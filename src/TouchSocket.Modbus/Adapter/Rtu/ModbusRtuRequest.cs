@@ -40,7 +40,7 @@ internal sealed class ModbusRtuRequest : ModbusRtuBase, IBytesBuilder, IRequestI
         where TWriter : IBytesWriter
     {
         var handler = this.m_registry.GetHandler(this.FunctionCode)
-            ?? throw new InvalidOperationException($"不支持的Modbus功能码: {this.FunctionCode}");
+            ?? throw new InvalidOperationException(TouchSocket.Core.Strings.ModbusFunctionCodeIsNotSupported(this.FunctionCode));
 
         var memory = writer.GetMemory(this.MaxLength);
         var bytesWriter = new BytesWriter(memory);

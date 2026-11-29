@@ -10,8 +10,6 @@
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
 
-#nullable enable
-
 using System;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
@@ -38,17 +36,17 @@ public class KcpService : UdpSessionBase
     /// <summary>
     /// 新KCP会话连接时触发。
     /// </summary>
-    public ConnectedEventHandler<KcpSessionClient>? Connected;
+    public ConnectedEventHandler<KcpSessionClient> Connected;
 
     /// <summary>
     /// KCP会话断开时触发。
     /// </summary>
-    public ClosedEventHandler<KcpSessionClient>? Closed;
+    public ClosedEventHandler<KcpSessionClient> Closed;
 
     /// <summary>
     /// 收到来自某个KCP会话的应用层数据时触发。
     /// </summary>
-    public Func<KcpService, KcpSessionClient, KcpReceivedEventArgs, Task>? Received;
+    public Func<KcpService, KcpSessionClient, KcpReceivedEventArgs, Task> Received;
 
     #region 属性
 
@@ -105,7 +103,7 @@ public class KcpService : UdpSessionBase
 
     private KcpSessionClient CreateSession(uint conv, EndPoint ep)
     {
-        var session = new KcpSessionClient(this, conv, ep, this.Resolver);
+        var session = new KcpSessionClient(this, conv, ep, this.ServiceProvider);
         session.Start();
 
         // 触发连接事件（fire-and-forget，避免在 GetOrAdd 回调中 await）
@@ -138,7 +136,7 @@ public class KcpService : UdpSessionBase
         {
             await this.Connected.Invoke(session, e).ConfigureDefaultAwait();
         }
-        await this.PluginManager.RaiseIKcpConnectedPluginAsync(this.Resolver, session, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIKcpConnectedPluginAsync(this.ServiceProvider, session, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -150,7 +148,7 @@ public class KcpService : UdpSessionBase
         {
             await this.Closed.Invoke(session, e).ConfigureDefaultAwait();
         }
-        await this.PluginManager.RaiseIKcpClosedPluginAsync(this.Resolver, session, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIKcpClosedPluginAsync(this.ServiceProvider, session, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -164,7 +162,7 @@ public class KcpService : UdpSessionBase
             await this.Received.Invoke(this, session, e).ConfigureDefaultAwait();
             if (e.Handled) return;
         }
-        await this.PluginManager.RaiseIKcpSessionReceivedPluginAsync(this.Resolver, session, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIKcpSessionReceivedPluginAsync(this.ServiceProvider, session, e).ConfigureDefaultAwait();
     }
 
     #endregion

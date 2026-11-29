@@ -21,4 +21,7 @@
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" PrivateAssets="all" />
 	</ItemGroup>
 
+<ItemGroup>
+  <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
+</ItemGroup>
 </Project>

@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics.CodeAnalysis;
 
 namespace TouchSocket.Rpc;
@@ -22,12 +23,12 @@ public static partial class RpcContainerExtension
     /// <summary>
     /// 向容器中添加<see cref="RpcStore"/>。
     /// </summary>
-    public static IRegistrator AddRpcStore(this IRegistrator registrator, Action<RpcStore> action)
+    public static IServiceCollection AddRpcStore(this IServiceCollection registrator, Action<RpcStore> action)
     {
         AddRpcServerProvider(registrator);
         var rpcStore = new RpcStore(registrator);
         action.Invoke(rpcStore);
-        registrator.RegisterSingleton(rpcStore);
+        registrator.AddSingleton(rpcStore);
         return registrator;
     }
 
@@ -35,16 +36,16 @@ public static partial class RpcContainerExtension
     /// 添加Rpc服务器提供者
     /// </summary>
     /// <typeparam name="TRpcServerProvider"></typeparam>
-    public static IRegistrator AddRpcServerProvider<[DynamicallyAccessedMembers(AOT.Container)] TRpcServerProvider>(this IRegistrator registrator) where TRpcServerProvider : class, IRpcServerProvider
+    public static IServiceCollection AddRpcServerProvider<[DynamicallyAccessedMembers(AOT.Container)] TRpcServerProvider>(this IServiceCollection registrator) where TRpcServerProvider : class, IRpcServerProvider
     {
-        registrator.RegisterSingleton<IRpcServerProvider, TRpcServerProvider>();
+        registrator.AddSingleton<IRpcServerProvider, TRpcServerProvider>();
         return registrator;
     }
 
     /// <summary>
     /// 添加默认Rpc服务器提供者
     /// </summary>
-    public static IRegistrator AddRpcServerProvider(this IRegistrator registrator)
+    public static IServiceCollection AddRpcServerProvider(this IServiceCollection registrator)
     {
         return AddRpcServerProvider<InternalRpcServerProvider>(registrator);
     }

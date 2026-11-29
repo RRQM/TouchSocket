@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Buffers;
 using System.Net.WebSockets;
 using System.Text.Json;
@@ -65,8 +66,8 @@ public class ClientWebSocketJsonRpcClient : SetupClientWebSocket, IWebSocketJson
         base.LoadConfig(config);
 
         this.m_jsonRpcActor.Logger = this.Logger;
-        this.m_jsonRpcActor.Resolver = this.Resolver;
-        var rpcServerProvider = this.Resolver.Resolve<IRpcServerProvider>();
+        this.m_jsonRpcActor.ServiceProvider = this.ServiceProvider;
+        var rpcServerProvider = this.ServiceProvider.GetService<IRpcServerProvider>();
         if (rpcServerProvider is not null)
         {
             this.m_jsonRpcActor.SetRpcServerProvider(rpcServerProvider);

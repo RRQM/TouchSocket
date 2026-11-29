@@ -17,6 +17,9 @@ namespace TouchSocket.SocketIo;
 /// </summary>
 public static class SocketIoResponseExtension
 {
+    /// <summary>
+    /// 将指定索引处的响应参数反序列化为目标类型。
+    /// </summary>
     public static TValue GetValue<TValue>(this ISocketIoResponse response, int index)
     {
         return (TValue)response.GetValue(typeof(TValue), index);

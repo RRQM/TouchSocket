@@ -22,7 +22,7 @@ public enum ModbusErrorCode : byte
     /// <summary>
     /// 成功
     /// </summary>
-    [Description("成功")]
+    [Description(TouchSocket.Core.Strings.RelayStatusSuccess)]
     Success = 0,
 
     /// <summary>

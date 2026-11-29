@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
@@ -20,13 +21,13 @@ namespace TouchSocket.Rpc;
 /// </summary>
 public sealed class RpcStore
 {
-    private readonly IRegistrator m_registrator;
+    private readonly IServiceCollection m_registrator;
     private readonly ConcurrentDictionary<Type, List<RpcMethod>> m_serverTypes = new ConcurrentDictionary<Type, List<RpcMethod>>();
 
     /// <summary>
     /// 实例化一个Rpc仓库。
     /// </summary>
-    public RpcStore(IRegistrator registrator)
+    public RpcStore(IServiceCollection registrator)
     {
         this.m_registrator = registrator;
     }
@@ -137,13 +138,13 @@ public sealed class RpcStore
     {
         if (!typeof(IRpcActionFilter).IsAssignableFrom(filterType))
         {
-            throw new RpcException($"注册类型必须与{nameof(IRpcActionFilter)}有继承关系");
+            throw new RpcException(TouchSocket.Core.Strings.RpcRegistrationTypeMustDeriveFromMessage(nameof(IRpcActionFilter)));
         }
 
         if (!this.m_filters.Any(s => s == filterType))
         {
             this.m_filters.Add(filterType);
-            this.m_registrator.RegisterTransient(filterType);
+            this.m_registrator.AddTransient(filterType);
         }
     }
 
@@ -162,12 +163,12 @@ public sealed class RpcStore
     {
         if (!typeof(IRpcServer).IsAssignableFrom(serverFromType))
         {
-            throw new RpcException($"注册类型必须与{nameof(IRpcServer)}有继承关系");
+            throw new RpcException(TouchSocket.Core.Strings.RpcRegistrationTypeMustDeriveFromMessage(nameof(IRpcServer)));
         }
 
         if (!serverFromType.IsAssignableFrom(rpcServer.GetType()))
         {
-            throw new RpcException("实例类型必须与注册类型有继承关系。");
+            throw new RpcException(TouchSocket.Core.Strings.RpcInstanceTypeMustDeriveFromRegistration);
         }
 
         foreach (var item in this.m_serverTypes.Keys)
@@ -181,7 +182,7 @@ public sealed class RpcStore
         var rpcMethods = CodeGenerator.GetRpcMethods(serverFromType, typeof(TRpcServer));
 
         this.m_serverTypes.AddOrUpdate(serverFromType, new List<RpcMethod>(rpcMethods));
-        this.m_registrator.Register(new DependencyDescriptor(serverFromType, typeof(TRpcServer), rpcServer));
+        this.m_registrator.AddSingleton(serverFromType, rpcServer);
     }
 
     /// <summary>
@@ -193,12 +194,12 @@ public sealed class RpcStore
     {
         if (!typeof(IRpcServer).IsAssignableFrom(serverFromType))
         {
-            throw new RpcException($"注册类型必须与{nameof(IRpcServer)}有继承关系");
+            throw new RpcException(TouchSocket.Core.Strings.RpcRegistrationTypeMustDeriveFromMessage(nameof(IRpcServer)));
         }
 
         if (!serverFromType.IsAssignableFrom(serverToType))
         {
-            throw new RpcException("实例类型必须与注册类型有继承关系。");
+            throw new RpcException(TouchSocket.Core.Strings.RpcInstanceTypeMustDeriveFromRegistration);
         }
 
         foreach (var item in this.m_serverTypes.Keys)
@@ -211,15 +212,15 @@ public sealed class RpcStore
 
         if (typeof(ITransientRpcServer).IsAssignableFrom(serverFromType))
         {
-            this.m_registrator.RegisterTransient(serverFromType, serverToType);
+            this.m_registrator.AddTransient(serverFromType, serverToType);
         }
         else if (typeof(IScopedRpcServer).IsAssignableFrom(serverFromType))
         {
-            this.m_registrator.Register(new DependencyDescriptor(serverFromType, serverToType, Lifetime.Scoped));
+            this.m_registrator.AddScoped(serverFromType, serverToType);
         }
         else
         {
-            this.m_registrator.RegisterSingleton(serverFromType, serverToType);
+            this.m_registrator.AddSingleton(serverFromType, serverToType);
         }
         var rpcMethods = CodeGenerator.GetRpcMethods(serverFromType, serverToType);
 

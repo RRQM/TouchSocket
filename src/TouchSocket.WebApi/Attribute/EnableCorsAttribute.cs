@@ -10,6 +10,7 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using TouchSocket.Http;
 using TouchSocket.Rpc;
 
@@ -40,8 +41,8 @@ public sealed class EnableCorsAttribute : RpcActionFilterAttribute
     {
         if (callContext is IHttpCallContext httpCallContext && httpCallContext.HttpContext != default)
         {
-            var corsService = callContext.Resolver.Resolve<ICorsService>();
-            var corsPolicy = corsService.GetPolicy(this.PolicyName) ?? throw new Exception($"没有找到名称为{this.PolicyName}的跨域策略。");
+            var corsService = callContext.ServiceProvider.GetService<ICorsService>();
+        var corsPolicy = corsService.GetPolicy(this.PolicyName) ?? throw new Exception(TouchSocket.Core.Strings.CorsPolicyIsNotFound(this.PolicyName));
 
             corsPolicy.Apply(httpCallContext.HttpContext);
         }

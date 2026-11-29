@@ -15,7 +15,7 @@ namespace TouchSocket.Rpc;
 /// <summary>
 /// Rpc调用上下文
 /// </summary>
-public interface ICallContext : IResolverObject, IDependencyObject
+public interface ICallContext : IServiceProviderObject, IDependencyObject
 {
     /// <summary>
     /// 调用此服务的主体。

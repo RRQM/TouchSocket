@@ -26,6 +26,12 @@ TouchSocket 框架的 Socket.IO 协议组件，提供完整的 Socket.IO 客户�
 
 ## 快速使用
 
+默认 JSON 序列化器使用源生成元数据。自定义 DTO 需要在自己的
+`JsonSerializerContext` 上添加 `[JsonSerializable(typeof(MyDto))]`，再通过
+`SocketIoOption.Serializer` 设置
+`new SystemTextJsonSerializer(new JsonSerializerOptions { TypeInfoResolver = MyJsonContext.Default })`。
+服务端使用 `SocketIoWebSocketFeatureOption.Serializer` 设置相同的序列化器。
+
 ```csharp
 var client = new SocketIoClient();
 client.Setup(new TouchSocketConfig()
@@ -49,12 +55,12 @@ var result = response.GetValue<string>(0);
 
 ## 支持的目标框架
 
-- net462
+- net472
 - netstandard2.0
 - netstandard2.1
-- net6.0
 - net8.0
 - net10.0
+- net11.0
 
 ## 文档
 

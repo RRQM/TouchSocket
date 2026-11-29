@@ -32,7 +32,7 @@ public class CorsPlugin : PluginBase, IHttpPlugin
     /// <inheritdoc/>
     public async Task OnHttpRequest(IHttpSessionClient client, HttpContextEventArgs e)
     {
-        var corsPolicy = this.m_corsService.GetPolicy(this.m_policyName) ?? throw new Exception($"没有找到名称为{this.m_policyName}的跨域策略。");
+            var corsPolicy = this.m_corsService.GetPolicy(this.m_policyName) ?? throw new Exception(TouchSocket.Core.Strings.CorsPolicyIsNotFound(this.m_policyName));
 
         corsPolicy.Apply(e.Context);
 

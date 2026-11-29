@@ -12,7 +12,6 @@
 
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
-using TouchSocket.Resources;
 using TouchSocket.Sockets;
 
 namespace TouchSocket.Core;
@@ -22,13 +21,13 @@ internal static partial class ThrowHelper
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowClientNotConnectedException()
     {
-        throw new ClientNotConnectedException(TouchSocketResource.ClientNotConnected);
+        throw new ClientNotConnectedException(Strings.ClientNotConnected);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowClientNotFindException(string id)
     {
-        throw new ClientNotFindException(TouchSocketResource.ClientNotFind.Format(id));
+        throw new ClientNotFindException(Strings.ClientIsNotFound(id));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

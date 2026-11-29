@@ -12,8 +12,14 @@
 
 namespace TouchSocket.SocketIo;
 
+/// <summary>
+/// Engine.IO 握手参数扩展。
+/// </summary>
 public static class EngineIoExtension
 {
+    /// <summary>
+    /// 检查握手响应是否允许升级至 WebSocket。
+    /// </summary>
     public static bool UpgradeWebSocket(this IConnectMessage message)
     {
         if (message.Upgrades == null)
@@ -31,6 +37,9 @@ public static class EngineIoExtension
         return false;
     }
 
+    /// <summary>
+    /// 验证握手响应中的会话标识和心跳参数。
+    /// </summary>
     public static void Validate(this IConnectMessage message)
     {
         if (message.Sid.IsNullOrEmpty())

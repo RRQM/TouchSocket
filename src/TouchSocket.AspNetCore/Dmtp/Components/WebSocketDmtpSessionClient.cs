@@ -10,11 +10,11 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Http;
 using System.Buffers;
 using System.Net.WebSockets;
 using TouchSocket.Http.WebSockets;
-using TouchSocket.Resources;
 using TouchSocket.Sockets;
 
 namespace TouchSocket.Dmtp.AspNetCore;
@@ -22,7 +22,7 @@ namespace TouchSocket.Dmtp.AspNetCore;
 /// <summary>
 /// WebSocket Dmtp会话客户端。
 /// </summary>
-public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSessionClient
+public class WebSocketDmtpSessionClient : ServiceProviderConfigObject, IWebSocketDmtpSessionClient
 {
     /// <summary>
     /// 初始化WebSocket Dmtp会话客户端。
@@ -45,7 +45,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
     private string m_id;
     private IPluginManager m_pluginManager;
     private ValueCounter m_receiveCounter;
-    private IResolver m_resolver;
+    private IServiceProvider m_resolver;
     private ValueCounter m_sentCounter;
     private WebSocketDmtpService m_service;
 
@@ -85,7 +85,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
     public Protocol Protocol { get; protected set; } = DmtpUtility.DmtpProtocol;
 
     /// <inheritdoc/>
-    public override IResolver Resolver => this.m_resolver;
+    public override IServiceProvider ServiceProvider => this.m_resolver;
 
     /// <inheritdoc/>
     public IWebSocketDmtpService Service => this.m_service;
@@ -137,10 +137,10 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
         this.m_dmtpAdapter.Config(config);
     }
 
-    internal void InternalSetContainer(IResolver resolver)
+    internal void InternalSetServiceProvider(IServiceProvider resolver)
     {
         this.m_resolver = resolver;
-        this.Logger ??= resolver.Resolve<ILog>();
+        this.Logger ??= resolver.GetLogger(this.GetType());
     }
 
     internal void InternalSetId(string id)
@@ -189,7 +189,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
         this.m_httpContext = context;
         await this.ReceiveLoopAsync(client, cancellationToken).ConfigureDefaultAwait();
 
-        var closedArgs = this.m_closedEventArgs ?? new ClosedEventArgs(TouchSocketResource.RemoteDisconnects);
+        var closedArgs = this.m_closedEventArgs ?? new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected);
         var actor = this.m_dmtpActor;
         try
         {
@@ -220,7 +220,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
                 if (this.PluginManager.Enable)
                 {
                     var e = new IdChangedEventArgs(sourceId, targetId);
-                    await this.PluginManager.RaiseIIdChangedPluginAsync(this.Resolver, sessionClient, e).ConfigureDefaultAwait();
+                    await this.PluginManager.RaiseIIdChangedPluginAsync(this.ServiceProvider, sessionClient, e).ConfigureDefaultAwait();
                 }
                 return;
             }
@@ -229,17 +229,17 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
                 sessionClient.m_id = sourceId;
                 if (this.m_service.TryAdd(sessionClient))
                 {
-                    throw new Exception("Id重复");
+            throw new Exception(TouchSocket.Core.Strings.DuplicateId);
                 }
                 else
                 {
-                    await sessionClient.CloseAsync("修改新Id时操作失败，且回退旧Id时也失败。").ConfigureDefaultAwait();
+                    await sessionClient.CloseAsync(TouchSocket.Core.Strings.ResetIdAndRollbackFailed).ConfigureDefaultAwait();
                 }
             }
         }
         else
         {
-            throw new ClientNotFindException(TouchSocketAspNetCoreResource.ClientNotFind.GetDescription(sourceId));
+            throw new ClientNotFindException(TouchSocket.Core.Strings.ClientIsNotFound(sourceId));
         }
     }
 
@@ -248,7 +248,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
     {
         if (disposing)
         {
-            _ = EasyTask.SafeRun(async () => await this.CloseAsync(TouchSocketResource.DisposeClose).ConfigureDefaultAwait());
+            _ = EasyTask.SafeRun(async () => await this.CloseAsync(TouchSocket.Core.Strings.DisposeActivelyDisconnects).ConfigureDefaultAwait());
         }
     }
 
@@ -275,13 +275,13 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
                 var message = DmtpMessage.CreateFrom(buffer.Memory);
                 if (!await this.m_dmtpActor.InputReceivedData(message).ConfigureDefaultAwait())
                 {
-                    await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.Resolver, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
+                    await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.ServiceProvider, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
                 }
             }
         }
         catch (Exception ex)
         {
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
             await this.CloseTransportAsync(ex.Message, false, CancellationToken.None).ConfigureDefaultAwait();
         }
     }
@@ -291,7 +291,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
         var message = (DmtpMessage)requestInfo;
         if (!await this.m_dmtpActor.InputReceivedData(message).ConfigureDefaultAwait())
         {
-            await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.Resolver, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
+            await this.PluginManager.RaiseIDmtpReceivedPluginAsync(this.ServiceProvider, this, new DmtpMessageEventArgs(message)).ConfigureDefaultAwait();
         }
     }
 
@@ -343,16 +343,16 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
                 }
                 catch (Exception ex)
                 {
-                    this.Logger?.Debug(this, ex);
+                    this.Logger?.LogDebug(ex, ex.Message);
                     break;
                 }
             }
-            this.m_closedEventArgs ??= new ClosedEventArgs(TouchSocketResource.RemoteDisconnects);
+            this.m_closedEventArgs ??= new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected);
         }
         catch (Exception ex)
         {
             this.m_closedEventArgs = new ClosedEventArgs(ex.Message, ex);
-            this.Logger?.Debug(this, ex);
+            this.Logger?.LogDebug(ex, ex.Message);
         }
     }
 
@@ -386,7 +386,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
         }
         else
         {
-            e.Message = "Token不受理";
+            e.Message = TouchSocket.Core.Strings.TokenNotAccepted;
         }
         await this.OnConnecting(e).ConfigureDefaultAwait();
     }
@@ -417,7 +417,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
             return;
         }
 
-        await this.PluginManager.RaiseIDmtpCreatedChannelPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpCreatedChannelPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -430,7 +430,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
         {
             return;
         }
-        await this.PluginManager.RaiseIDmtpConnectedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpConnectedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -443,7 +443,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
         {
             return;
         }
-        await this.PluginManager.RaiseIDmtpConnectingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpConnectingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -456,7 +456,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
         {
             return;
         }
-        await this.PluginManager.RaiseIDmtpRoutingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpRoutingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -479,7 +479,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
             return;
         }
         // 通知插件管理器，触发IDmtpClosingPlugin接口的事件处理程序，并传递相关参数。
-        await this.PluginManager.RaiseIDmtpClosingPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpClosingPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -494,7 +494,7 @@ public class WebSocketDmtpSessionClient : ResolverConfigObject, IWebSocketDmtpSe
             return;
         }
         // 异步触发插件管理器中的 IDmtpClosedPlugin 接口的事件，并传递相关参数
-        await this.PluginManager.RaiseIDmtpClosedPluginAsync(this.Resolver, this, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIDmtpClosedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
     #endregion 事件
 

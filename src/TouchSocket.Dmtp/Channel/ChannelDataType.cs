@@ -17,5 +17,5 @@ internal enum ChannelDataType : byte
     Data,
     Completed,
     Canceled,
-    HoldOn
+    LegacyHoldOn = 3
 }

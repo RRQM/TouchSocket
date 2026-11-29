@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using TouchSocket.Http.WebSockets;
-using TouchSocket.Resources;
 using TouchSocket.Sockets;
 
 namespace TouchSocket.Http;
@@ -58,7 +57,7 @@ public partial class HttpSessionClient : TcpSessionClientBase, IHttpSessionClien
     protected virtual async Task OnWebSocketConnecting(IWebSocket webSocket, HttpContextEventArgs e)
     {
         // 提前WebSocket握手过程中的插件执行
-        await this.PluginManager.RaiseIWebSocketConnectingPluginAsync(this.Resolver, webSocket, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebSocketConnectingPluginAsync(this.ServiceProvider, webSocket, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -69,7 +68,7 @@ public partial class HttpSessionClient : TcpSessionClientBase, IHttpSessionClien
     /// <returns>一个表示事件处理完成的Task对象。</returns>
     protected virtual async Task OnWebSocketConnected(IWebSocket webSocket, HttpContextEventArgs e)
     {
-        await this.PluginManager.RaiseIWebSocketConnectedPluginAsync(this.Resolver, webSocket, e)
+        await this.PluginManager.RaiseIWebSocketConnectedPluginAsync(this.ServiceProvider, webSocket, e)
             .ConfigureDefaultAwait();
     }
 
@@ -84,7 +83,7 @@ public partial class HttpSessionClient : TcpSessionClientBase, IHttpSessionClien
     /// </remarks>
     protected virtual async Task OnWebSocketReceived(IWebSocket webSocket, WSDataFrameEventArgs e)
     {
-        await this.PluginManager.RaiseIWebSocketReceivedPluginAsync(this.Resolver, webSocket, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebSocketReceivedPluginAsync(this.ServiceProvider, webSocket, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -95,7 +94,7 @@ public partial class HttpSessionClient : TcpSessionClientBase, IHttpSessionClien
     /// <returns>异步任务</returns>
     protected virtual async Task OnWebSocketClosing(IWebSocket webSocket, ClosingEventArgs e)
     {
-        await this.PluginManager.RaiseIWebSocketClosingPluginAsync(this.Resolver, webSocket, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebSocketClosingPluginAsync(this.ServiceProvider, webSocket, e).ConfigureDefaultAwait();
     }
 
     /// <summary>
@@ -108,7 +107,7 @@ public partial class HttpSessionClient : TcpSessionClientBase, IHttpSessionClien
     /// </remarks>
     protected virtual async Task OnWebSocketClosed(IWebSocket webSocket, ClosedEventArgs e)
     {
-        await this.PluginManager.RaiseIWebSocketClosedPluginAsync(this.Resolver, webSocket, e).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIWebSocketClosedPluginAsync(this.ServiceProvider, webSocket, e).ConfigureDefaultAwait();
     }
 
     #endregion 事件
@@ -145,7 +144,7 @@ public partial class HttpSessionClient : TcpSessionClientBase, IHttpSessionClien
 
                 if (response.Responsed)
                 {
-                    return Result.FromFail(TouchSocketHttpResource.RequestHasBeenResponded);
+                    return Result.FromFail(TouchSocket.Core.Strings.CurrentHttpRequestAlreadyResponded);
                 }
 
                 if (e.IsPermitOperation)
@@ -170,7 +169,7 @@ public partial class HttpSessionClient : TcpSessionClientBase, IHttpSessionClien
                     response.SetStatus(403, "Forbidden");
                     await response.AnswerAsync();
 
-                    var msg = TouchSocketHttpResource.RefuseWebSocketConnection.Format(e.Message);
+                    var msg = TouchSocket.Core.Strings.FormatWebSocketConnectionRefused(e.Message);
                     _ = EasyTask.SafeNewRun(async () =>
                     {
                         await this.CloseAsync(msg).ConfigureDefaultAwait();
@@ -182,10 +181,10 @@ public partial class HttpSessionClient : TcpSessionClientBase, IHttpSessionClien
             {
                 _ = EasyTask.SafeNewRun(async () =>
                 {
-                    await this.CloseAsync(TouchSocketHttpResource.WebSocketConnectionProtocolIsIncorrect).ConfigureDefaultAwait();
+                    await this.CloseAsync(TouchSocket.Core.Strings.WebSocketProtocolIsIncorrect).ConfigureDefaultAwait();
                 });
 
-                return Result.FromFail(TouchSocketHttpResource.WebSocketConnectionProtocolIsIncorrect);
+                return Result.FromFail(TouchSocket.Core.Strings.WebSocketProtocolIsIncorrect);
             }
         }
         catch (System.Exception ex)
@@ -229,7 +228,7 @@ public partial class HttpSessionClient : TcpSessionClientBase, IHttpSessionClien
                 }
                 catch (Exception ex)
                 {
-                    this.Logger?.Exception(this, ex);
+                    this.Logger?.LogError(ex, ex.Message);
                     return;
                 }
             }

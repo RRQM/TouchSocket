@@ -37,9 +37,10 @@ internal class Eio4HttpSockeIoTransport : ISocketIoTransport
         {
             try
             {
-                var request = this.m_func.Invoke(HttpMethod.Get);
+                using var request = this.m_func.Invoke(HttpMethod.Get);
 
-                var response = await this.m_httpClientPool.SendAsync(request, cancellationToken);
+                using var response = await this.m_httpClientPool.SendAsync(request, cancellationToken);
+                response.EnsureSuccessStatusCode();
                 if (response.IsSuccessStatusCode)
                 {
                     var bodyBytes = await response.Content.ReadAsByteArrayAsync().ConfigureDefaultAwait();
@@ -67,9 +68,6 @@ internal class Eio4HttpSockeIoTransport : ISocketIoTransport
             catch (OperationCanceledException)
             {
                 return;
-            }
-            catch (Exception ex)
-            {
             }
         }
     }

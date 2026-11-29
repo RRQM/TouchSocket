@@ -27,7 +27,7 @@ public static class HttpSseExtensions
         var contentType = response.ContentType;
         if (contentType.IsEmpty || !contentType.First.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("响应的Content-Type不是text/event-stream");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.SseContentTypeInvalid);
         }
 
         return new InternalSseReader(response);

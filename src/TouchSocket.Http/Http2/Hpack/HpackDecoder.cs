@@ -82,7 +82,7 @@ internal sealed class HpackDecoder
         var index = DecodeInteger(block, ref pos, 7);
         if (index == 0)
         {
-            throw new Http2ConnectionException(Http2ErrorCode.CompressionError, "HPACK 索引不能为 0");
+            throw new Http2ConnectionException(Http2ErrorCode.CompressionError, TouchSocket.Core.Strings.HpackIndexCannotBeZero);
         }
 
         headers.Add(this.LookupIndex((int)index));
@@ -130,7 +130,7 @@ internal sealed class HpackDecoder
         if (newSize > this.m_dynamicTableSizeLimit)
         {
             throw new Http2ConnectionException(Http2ErrorCode.CompressionError,
-                $"HPACK 动态表大小更新值 {newSize} 超过上限 {this.m_dynamicTableSizeLimit}");
+                TouchSocket.Core.Strings.HpackDynamicTableSizeExceeded(newSize, this.m_dynamicTableSizeLimit));
         }
         this.EvictToLimit((uint)newSize);
     }
@@ -207,7 +207,7 @@ internal sealed class HpackDecoder
         if (dynIndex >= this.m_dynamicTable.Count)
         {
             throw new Http2ConnectionException(Http2ErrorCode.CompressionError,
-                $"HPACK 索引 {index} 超出动态表范围");
+                TouchSocket.Core.Strings.HpackDynamicIndexOutOfRange(index));
         }
         return this.m_dynamicTable[dynIndex];
     }

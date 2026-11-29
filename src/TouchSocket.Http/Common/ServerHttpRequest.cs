@@ -305,7 +305,7 @@ internal sealed class ServerHttpRequest : HttpRequest
             using var tempBuffer = new ContiguousMemoryBuffer(chunkSizeSlice);
             if (!TryParseChunkSize(tempBuffer.Memory.Span, out var chunkSize))
             {
-                ThrowHelper.ThrowInvalidOperationException("无效的 chunk 大小格式");
+            ThrowHelper.ThrowInvalidOperationException(TouchSocket.Core.Strings.InvalidChunkSizeFormat);
             }
 
             var afterSizePos = headerBuffer.GetPosition(crlfIndex + 2);

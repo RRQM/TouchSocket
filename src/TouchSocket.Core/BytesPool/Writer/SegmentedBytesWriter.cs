@@ -108,21 +108,21 @@ public sealed class SegmentedBytesWriter : DisposableObject, IBytesWriter
         Span<BufferSegment> segSpan = CollectionsMarshal.AsSpan(this.m_segments);
         if (segSpan.Length == 0)
         {
-            ThrowHelper.ThrowInvalidOperationException("No segments available");
+            ThrowHelper.ThrowInvalidOperationException(Strings.NoSegmentsAvailable);
         }
 
         var currentSegment = segSpan[^1];
 #else
         if (this.m_segments.Count == 0)
         {
-            ThrowHelper.ThrowInvalidOperationException("No segments available");
+            ThrowHelper.ThrowInvalidOperationException(Strings.NoSegmentsAvailable);
         }
 
         var currentSegment = this.m_segments[^1];
 #endif
         if (currentSegment.Available < count)
         {
-            ThrowHelper.ThrowInvalidOperationException("Not enough space in current segment");
+            ThrowHelper.ThrowInvalidOperationException(Strings.NotEnoughSpaceInCurrentSegment);
         }
 
         currentSegment.Advance(count);
@@ -281,7 +281,7 @@ public sealed class SegmentedBytesWriter : DisposableObject, IBytesWriter
             if (available == 0)
             {
                 // 这种情况不应该发生，因为 EnsureCapacity 应该保证有空间
-                ThrowHelper.ThrowInvalidOperationException("No available space after ensuring capacity");
+                ThrowHelper.ThrowInvalidOperationException(Strings.NoSpaceAfterEnsuringCapacity);
             }
 
             var copyCount = remaining < available ? remaining : available;
@@ -305,13 +305,13 @@ public sealed class SegmentedBytesWriter : DisposableObject, IBytesWriter
         Span<BufferSegment> segSpan = CollectionsMarshal.AsSpan(this.m_segments);
         if (segSpan.Length == 0)
         {
-            ThrowHelper.ThrowInvalidOperationException("No segments available");
+            ThrowHelper.ThrowInvalidOperationException(Strings.NoSegmentsAvailable);
         }
         return segSpan[^1];
 #else
         if (this.m_segments.Count == 0)
         {
-            ThrowHelper.ThrowInvalidOperationException("No segments available");
+            ThrowHelper.ThrowInvalidOperationException(Strings.NoSegmentsAvailable);
         }
         return this.m_segments[^1];
 #endif

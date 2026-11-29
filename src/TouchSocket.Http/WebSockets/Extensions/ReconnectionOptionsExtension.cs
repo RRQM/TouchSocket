@@ -42,12 +42,12 @@ public static class ReconnectionOptionsExtension
 
         if (span <= TimeSpan.Zero)
         {
-            throw new ArgumentOutOfRangeException(nameof(activeTimeSpan), "活动时间间隔必须大于零");
+            throw new ArgumentOutOfRangeException(nameof(activeTimeSpan), TouchSocket.Core.Strings.IntervalMustBePositive);
         }
 
         if (interval <= TimeSpan.Zero)
         {
-            throw new ArgumentOutOfRangeException(nameof(pingInterval), "Ping间隔必须大于零");
+            throw new ArgumentOutOfRangeException(nameof(pingInterval), TouchSocket.Core.Strings.IntervalMustBePositive);
         }
 
         var lastPingTime = DateTimeOffset.MinValue;
@@ -81,7 +81,7 @@ public static class ReconnectionOptionsExtension
                     }
 
                     using var closeCts = new CancellationTokenSource(pingOperationTimeout);
-                    await client.CloseAsync("心跳插件ping失败主动断开连接", closeCts.Token).ConfigureDefaultAwait();
+                    await client.CloseAsync(TouchSocket.Core.Strings.HeartbeatPingFailedDisconnect, closeCts.Token).ConfigureDefaultAwait();
                     return ConnectionCheckResult.Dead;
                 }
                 catch
@@ -112,7 +112,7 @@ public static class ReconnectionOptionsExtension
 
         if (span <= TimeSpan.Zero)
         {
-            throw new ArgumentOutOfRangeException(nameof(activeTimeSpan), "活动时间间隔必须大于零");
+            throw new ArgumentOutOfRangeException(nameof(activeTimeSpan), TouchSocket.Core.Strings.IntervalMustBePositive);
         }
 
         reconnectionOption.CheckAction = async (client) =>
