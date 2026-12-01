@@ -1,0 +1,10 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>37d31552-8a04-484a-b1dc-a15e599a61fb</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)DmtpRpcClientCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DmtpRpcClientSourceGenerator.cs" />
+  </ItemGroup>
+</Project>

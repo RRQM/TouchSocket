@@ -1,0 +1,14 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>8de6580c-0520-4bef-9ebe-1b1a56e8b3b5</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Analyzers\RpcAnalyzer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Analyzers\RpcDiagnosticSuppressor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Client\RpcClientSourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Server\GeneratorRpcServerAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Server\RegisterRpcServerCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Server\RpcServerSourceGenerator.cs" />
+  </ItemGroup>
+</Project>

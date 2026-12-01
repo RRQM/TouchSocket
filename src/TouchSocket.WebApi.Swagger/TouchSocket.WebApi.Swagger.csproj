@@ -8,13 +8,6 @@
 说明文档：https://touchsocket.net/	</Description>
 		<Title>TouchSocket.WebApi.Swagger</Title>
 	</PropertyGroup>
-  <ItemGroup>
-    <None Remove="api\*.*" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="api\*.*" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\TouchSocket.WebApi\TouchSocket.WebApi.csproj" />
@@ -23,4 +16,5 @@
 <ItemGroup>
   <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
 </ItemGroup>
+  <Import Project="..\TouchSocket.WebApi.Swagger.Shared\TouchSocket.WebApi.Swagger.Shared.projitems" Label="Shared" />
 </Project>

@@ -1,0 +1,12 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>31d01d76-7dc7-437d-99c1-aa1679f0a2a8</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\ServiceCollectionExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)HostedServices\ClientHost.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)HostedServices\ServiceHost.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SetupConfigObject\SetupConfigObjectHostedService.cs" />
+  </ItemGroup>
+</Project>

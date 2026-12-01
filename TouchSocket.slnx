@@ -1,0 +1,75 @@
+<Solution>
+  <Folder Name="/开源版/">
+    <Project Path="Src/TouchSocket/TouchSocket.csproj" />
+    <Project Path="Src/TouchSocket.AspNetCore/TouchSocket.AspNetCore.csproj" />
+    <Project Path="Src/TouchSocket.CoAP/TouchSocket.CoAP.csproj" />
+    <Project Path="Src/TouchSocket.Core/TouchSocket.Core.csproj" />
+    <Project Path="Src/TouchSocket.Dmtp/TouchSocket.Dmtp.csproj" />
+    <Project Path="Src/TouchSocket.Hosting/TouchSocket.Hosting.csproj" />
+    <Project Path="Src/TouchSocket.Http/TouchSocket.Http.csproj" />
+    <Project Path="Src/TouchSocket.JsonRpc/TouchSocket.JsonRpc.csproj" />
+    <Project Path="Src/TouchSocket.Mcp/TouchSocket.Mcp.csproj" />
+    <Project Path="Src/TouchSocket.Modbus/TouchSocket.Modbus.csproj" />
+    <Project Path="Src/TouchSocket.Mqtt/TouchSocket.Mqtt.csproj" />
+    <Project Path="Src/TouchSocket.Mqtt.Rpc/TouchSocket.Mqtt.Rpc.csproj" />
+    <Project Path="Src/TouchSocket.NamedPipe/TouchSocket.NamedPipe.csproj" />
+    <Project Path="Src/TouchSocket.Redis/TouchSocket.Redis.csproj" />
+    <Project Path="Src/TouchSocket.Rpc/TouchSocket.Rpc.csproj" />
+    <Project Path="Src/TouchSocket.Rpc.RateLimiting/TouchSocket.Rpc.RateLimiting.csproj" />
+    <Project Path="Src/TouchSocket.Semi/TouchSocket.Semi.csproj" />
+    <Project Path="Src/TouchSocket.SerialPorts/TouchSocket.SerialPorts.csproj" />
+    <Project Path="Src/TouchSocket.SocketIo/TouchSocket.SocketIo.csproj" />
+    <Project Path="Src/TouchSocket.WebApi/TouchSocket.WebApi.csproj" />
+    <Project Path="Src/TouchSocket.WebApi.Swagger/TouchSocket.WebApi.Swagger.csproj" />
+    <Project Path="Src/TouchSocket.XmlRpc/TouchSocket.XmlRpc.csproj" />
+  </Folder>
+  <Folder Name="/源生成器/">
+    <Project Path="Src/TouchSocket.Core.SourceGenerator/TouchSocket.Core.SourceGenerator.csproj" />
+    <Project Path="Src/TouchSocket.Dmtp.SourceGenerator/TouchSocket.Dmtp.SourceGenerator.csproj" />
+    <Project Path="Src/TouchSocket.JsonRpc.SourceGenerator/TouchSocket.JsonRpc.SourceGenerator.csproj" />
+    <Project Path="Src/TouchSocket.Mqtt.Rpc.SourceGenerator/TouchSocket.Mqtt.Rpc.SourceGenerator.csproj" />
+    <Project Path="Src/TouchSocket.Rpc.SourceGenerator/TouchSocket.Rpc.SourceGenerator.csproj" />
+    <Project Path="Src/TouchSocket.WebApi.SourceGenerator/TouchSocket.WebApi.SourceGenerator.csproj" />
+    <Project Path="Src/TouchSocket.XmlRpc.SourceGenerator/TouchSocket.XmlRpc.SourceGenerator.csproj" />
+  </Folder>
+  <Folder Name="/共享源码/">
+    <Project Path="Src/TouchSocket.AspNetCore.Shared/TouchSocket.AspNetCore.Shared.shproj" />
+    <Project Path="Src/TouchSocket.CoAP.Shared/TouchSocket.CoAP.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Core.Shared/TouchSocket.Core.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Core.SourceGenerator.Shared/TouchSocket.Core.SourceGenerator.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Dmtp.Shared/TouchSocket.Dmtp.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Dmtp.SourceGenerator.Shared/TouchSocket.Dmtp.SourceGenerator.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Hosting.Shared/TouchSocket.Hosting.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Http.Shared/TouchSocket.Http.Shared.shproj" />
+    <Project Path="Src/TouchSocket.JsonRpc.Shared/TouchSocket.JsonRpc.Shared.shproj" />
+    <Project Path="Src/TouchSocket.JsonRpc.SourceGenerator.Shared/TouchSocket.JsonRpc.SourceGenerator.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Mcp.Shared/TouchSocket.Mcp.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Modbus.Shared/TouchSocket.Modbus.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Mqtt.Rpc.Shared/TouchSocket.Mqtt.Rpc.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Mqtt.Rpc.SourceGenerator.Shared/TouchSocket.Mqtt.Rpc.SourceGenerator.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Mqtt.Shared/TouchSocket.Mqtt.Shared.shproj" />
+    <Project Path="Src/TouchSocket.NamedPipe.Shared/TouchSocket.NamedPipe.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Redis.Shared/TouchSocket.Redis.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Rpc.RateLimiting.Shared/TouchSocket.Rpc.RateLimiting.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Rpc.Shared/TouchSocket.Rpc.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Rpc.SourceGenerator.Shared/TouchSocket.Rpc.SourceGenerator.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Semi.Shared/TouchSocket.Semi.Shared.shproj" />
+    <Project Path="Src/TouchSocket.SerialPorts.Shared/TouchSocket.SerialPorts.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Shared/TouchSocket.Shared.shproj" />
+    <Project Path="Src/TouchSocket.SocketIo.Shared/TouchSocket.SocketIo.Shared.shproj" />
+    <Project Path="Src/TouchSocket.Sockets.Shared/TouchSocket.Sockets.Shared.shproj" />
+    <Project Path="Src/TouchSocket.SourceGenerator.SharedProject/TouchSocket.SourceGenerator.SharedProject.shproj" />
+    <Project Path="Src/TouchSocket.WebApi.Shared/TouchSocket.WebApi.Shared.shproj" />
+    <Project Path="Src/TouchSocket.WebApi.SourceGenerator.Shared/TouchSocket.WebApi.SourceGenerator.Shared.shproj" />
+    <Project Path="Src/TouchSocket.WebApi.Swagger.Shared/TouchSocket.WebApi.Swagger.Shared.shproj" />
+    <Project Path="Src/TouchSocket.XmlRpc.Shared/TouchSocket.XmlRpc.Shared.shproj" />
+    <Project Path="Src/TouchSocket.XmlRpc.SourceGenerator.Shared/TouchSocket.XmlRpc.SourceGenerator.Shared.shproj" />
+  </Folder>
+  <Folder Name="/示例/">
+  </Folder>
+  <Folder Name="/配置/">
+    <File Path="Src/Directory.Build.props" />
+    <File Path="Src/Directory.Build.targets" />
+    <File Path="TouchSocketVersion.props" />
+  </Folder>
+</Solution>

@@ -1,0 +1,50 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>86335eb4-f96e-49f5-bbd1-530863e29747</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\McpPromptAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\McpResourceAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\McpToolAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Client\IMcpClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Client\McpAIFunction.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Client\McpClientBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Client\McpClientOptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Client\McpWaitResult.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpActor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpCallContextBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpHttpCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpHttpSession.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpJsonSchemaGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpJsonSerializerContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpNamedPipeCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpOptionsBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpStdioCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpHttpClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpHttpPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpHttpPluginOptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpNamedPipeClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpNamedPipeService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpNamedPipeSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpStdioClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpStdioClientOptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpStdioServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\McpStdioServerOptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\McpConfigExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\McpPluginsManagerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IMcpCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IMcpHttpCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IMcpNamedPipeClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Protocol\McpCommon.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Protocol\McpContent.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Protocol\McpContentConverter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Protocol\McpInitialize.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Protocol\McpMessage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Protocol\McpMethods.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Protocol\McpPrompts.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Protocol\McpResources.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Protocol\McpTools.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Server\McpServerOptions.cs" />
+  </ItemGroup>
+</Project>

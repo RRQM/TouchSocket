@@ -1,22 +1,7 @@
 # TouchSocket.Modbus
 
-## 项目概述
-TouchSocket.Modbus 是一个 Modbus 功能库，为开发者提供了多种 Modbus 主站功能，可用于与 Modbus 从站设备进行通信。
+开源版提供原有 TCP、UDP、RTU 等 Modbus 主站类型。基于已有通用传输连接的 ModbusMaster、ModbusBase 和 ModbusFrameType 由专业版 Modbus 包提供。
 
-## 功能特性
-- **多种主站类型支持**：目前包括 ModbusTcpMaster、ModbusUdpMaster、ModbusRtuMaster、ModbusRtuOverTcpMaster、ModbusRtuOverUdpMaster，满足不同场景下的 Modbus 通信需求。
+命名空间继续为 TouchSocket.Modbus；使用某一版本时，请统一整个应用的 TouchSocket 包依赖。
 
-## 文档说明
-详细的说明文档请访问：[https://touchsocket.net/](https://touchsocket.net/)
-
-## 支持的目标框架
-
-- net472
-- netstandard2.0
-- netstandard2.1
-- net10.0
-- net11.0
-- net8.0
-
-## 贡献与反馈
-如果你在使用过程中遇到问题或有任何建议，欢迎提交 issue 或参与项目贡献。
+[说明文档](https://touchsocket.net/)

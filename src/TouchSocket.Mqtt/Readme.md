@@ -9,7 +9,7 @@ TouchSocket.Mqtt 是一个提供 Mqtt 服务器和客户端的组件库。借助
 - **跨平台对接**：可与 Web、Android 等多种平台进行无缝对接，方便构建跨平台应用。
 
 ## 文档说明
-详细的说明文档请访问：[https://touchsocket.net/](https://touchsocket.net/)
+通用传输 MQTT 客户端、服务端和会话由专业版 MQTT 包提供。开源包继续提供原有 TCP 和 WebSocket 入口。
 
 ## 支持的目标框架
 - net481

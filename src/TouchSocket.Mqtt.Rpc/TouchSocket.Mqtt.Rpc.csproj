@@ -28,4 +28,5 @@
 	  <ProjectReference Include="..\TouchSocket.Rpc\TouchSocket.Rpc.csproj" />
 	</ItemGroup>
 
+  <Import Project="..\TouchSocket.Mqtt.Rpc.Shared\TouchSocket.Mqtt.Rpc.Shared.projitems" Label="Shared" />
 </Project>

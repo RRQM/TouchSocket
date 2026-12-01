@@ -1,0 +1,30 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>dbf5f8bc-2258-4f27-91c9-de55bb837bb6</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\CoAPUdpAdapter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\CoAPConstant.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\CoAPThrowHelper.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\CoAPUtility.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\CoAPClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\CoAPServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\CoAPContentFormat.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\CoAPMessageType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\CoAPMethod.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\CoAPOptionNumber.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\CoAPResponseCode.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EventArgs\CoAPMessageReceivedEventArgs.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Exceptions\CoAPException.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\CoAPPluginRaiseExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\CoAPSessionExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ICoAPSession.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Messages\CoAPMessage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Messages\CoAPOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Messages\CoAPOptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Messages\CoAPRequest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Messages\CoAPResponse.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\ICoAPReceivedPlugin.cs" />
+  </ItemGroup>
+</Project>

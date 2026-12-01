@@ -10,8 +10,6 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
-using System.Runtime.InteropServices;
-
 namespace TouchSocket.SocketIo;
 
 internal class EngineIo3 : IEngineIo

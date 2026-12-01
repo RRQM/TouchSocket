@@ -1,0 +1,54 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>5cf4511f-b759-4a26-b307-e52e68fc6196</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\ModbusStreamDataHandlingAdapter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Rtu\ModbusRtuAdapter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Rtu\ModbusRtuBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Rtu\ModbusRtuRequest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Rtu\ModbusRtuResponse.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Rtu\ModbusRtuResponseParser.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Tcp\ModbusTcpAdapterForPoll.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Tcp\ModbusTcpBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Tcp\ModbusTcpRequest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Tcp\ModbusTcpResponse.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Tcp\ModbusTcpResponseParser.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Udp\ModbusUdpAdapter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Udp\ModbusUdpCustomDataHandlingAdapter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\Udp\ModbusUdpRtuAdapter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\ModbusRequest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\ModbusResponseData.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\TouchSocketModbusThrowHelper.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\TouchSocketModbusUtility.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\ModbusRtuMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\ModbusRtuOverTcpMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\ModbusRtuOverUdpMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\ModbusTcpMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\ModbusUdpMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\FunctionCode.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\ModbusErrorCode.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Exceptions\ModbusResponseException.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\ModbusIgnoreSlaveMasterExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\ModbusMasterExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\ModbusRequestExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\ModbusResponseExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Handlers\ModbusFunctionHandlerRegistry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Handlers\ReadFunctionHandler.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Handlers\ReadWriteMultipleRegistersHandler.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Handlers\WriteMultipleFunctionHandler.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Handlers\WriteSingleFunctionHandler.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IIgnoreSlaveIdModbusMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusFunctionHandler.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusReadWriteRequest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusRequest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusResponse.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusRtuMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusRtuOverTcpMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusRtuOverUdpMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusTcpMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IModbusUdpMaster.cs" />
+  </ItemGroup>
+</Project>

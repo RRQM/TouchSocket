@@ -1,0 +1,41 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>1ca695fe-b6c7-4fa4-98c7-5df083d1127b</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Common\NamedPipeListenOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\NamedPipeMonitor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\NamedPipeClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\NamedPipeClientBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\NamedPipeService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\NamedPipeServiceBaseT.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\NamedPipeServiceT.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\NamedPipeSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\NamedPipeSessionClientBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\WaitingNamedPipeClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EventArgs\NamedPipeConnectingEventArgs.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\NamedPipeClientExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\NamedPipeConfigExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\NamedPipePluginManagerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\NamedPipePluginRaiseExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\NamedPipeServiceExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\INamedPipeClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\INamedPipeListenableClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\INamedPipeService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\INamedPipeServiceBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\INamedPipeServiceBaseT.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\INamedPipeSession.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\INamedPipeSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\INamedPipeStreamClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ObsoleteClass.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\INamedPipeClosedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\INamedPipeClosingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\INamedPipeConnectedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\INamedPipeConnectingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\INamedPipeReceivedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\INamedPipeReceivingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\INamedPipeSendingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\NamedPipeTransport.cs" />
+  </ItemGroup>
+</Project>

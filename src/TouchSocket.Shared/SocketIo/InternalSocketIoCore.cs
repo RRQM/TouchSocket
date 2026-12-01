@@ -55,7 +55,7 @@ internal sealed class SocketIoCore : ISocketIoCore
     public string Sid { get; set; }
 
     public EngineIoTransportType TransportType { get; set; }
-    public Func<List<DataItem>,CancellationToken, Task> SendAsyncAction { get; set; }
+    public Func<List<DataItem>, CancellationToken, Task> SendAsyncAction { get; set; }
 
     public void ResetConnection()
     {
@@ -137,7 +137,7 @@ internal sealed class SocketIoCore : ISocketIoCore
 
     #region Emit
 
-    public async Task AckAsync(int packetId, object[] data,CancellationToken cancellationToken)
+    public async Task AckAsync(int packetId, object[] data, CancellationToken cancellationToken)
     {
         var dataItems = this.SerializeAck(packetId, this.Namespace, data);
         await this.SendAsync(dataItems, cancellationToken);
@@ -166,9 +166,9 @@ internal sealed class SocketIoCore : ISocketIoCore
 
     #region Send
 
-    private Task SendAsync(List<DataItem> dataItems,CancellationToken cancellationToken)
+    private Task SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken)
     {
-        return this.SendAsyncAction.Invoke(dataItems,cancellationToken);
+        return this.SendAsyncAction.Invoke(dataItems, cancellationToken);
     }
 
     #endregion Send

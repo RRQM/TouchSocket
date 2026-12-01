@@ -1,0 +1,21 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>0b723b72-ab5d-4629-817b-8bd4881a8546</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\MqttRpcAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\InternalMqttRpcRequest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\MqttRpcCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\MqttRpcConverter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\MqttRpcWaitResult.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\MqttRpcActor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\MqttRpcClientExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\MqttRpcPluginsManagerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IMqttRpcCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IMqttRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\MqttRpcOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\MqttRpcParserPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Proxy\MqttRpcDispatchProxy.cs" />
+  </ItemGroup>
+</Project>

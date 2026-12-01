@@ -30,4 +30,5 @@
 	  <Folder Include="Dmtp\Actor\" />
 	  <Folder Include="Exceptions\" />
 	</ItemGroup>
+  <Import Project="..\TouchSocket.AspNetCore.Shared\TouchSocket.AspNetCore.Shared.projitems" Label="Shared" />
 </Project>

@@ -1,0 +1,32 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>8904147c-82d7-4da6-8c13-9b888a62dfef</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Analyzers\CoreAnalyzer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Analyzers\DiagnosticDescriptors.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Analyzers\DiagnosticSuppressor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Analyzers\FrameworkVersionAnalyzer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DependencyProperty\Attributes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DependencyProperty\DependencyPropertyCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DependencyProperty\DependencyPropertySourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FastSerialize\Attributes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FastSerialize\FastSerializeCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FastSerialize\FastSerializeSourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FastSerialize\FastSerializeSyntaxReceiver.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)LanguageVersion\LanguageVersionSourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Method\MethodCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Method\MethodInvokeClassCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Method\MethodInvokeCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Method\MethodInvokeSourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Method\MethodInvokeTitleCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugin\PluginAddSourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugin\PluginRaiseAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugin\PluginRaiseSourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)_Package\PackageAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)_Package\PackageCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)_Package\PackageSourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)_Package\PackageSyntaxReceiver.cs" />
+  </ItemGroup>
+</Project>

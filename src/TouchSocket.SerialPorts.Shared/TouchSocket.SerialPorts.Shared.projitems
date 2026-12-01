@@ -1,0 +1,29 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>ac96fb0d-cac3-4c65-a825-0f73e6c5f512</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Common\SerialOperationResult.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\SerialPortOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\SerialPortUtility.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\SerialCore.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\SerialPortClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\SerialPortClientBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\WaitingSerialPortClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extension\SerialPortConfigExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extension\SerialPortExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extension\SerialPortPluginManagerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extension\SerialPortPluginRaiseExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\ISerialPortClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\ISerialPortSession.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISerialClosedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISerialClosingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISerialConnectedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISerialConnectingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISerialReceivedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISerialReceivingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISerialSendingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\SerialPortTransport.cs" />
+  </ItemGroup>
+</Project>

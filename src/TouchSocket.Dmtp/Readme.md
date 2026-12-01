@@ -29,4 +29,6 @@ DMTP（Duplex Message Transport Protocol 双工消息传输协议）是一个简
 
 ## 使用方法
 
-请参阅[说明文档(https://touchsocket.net/)](https://touchsocket.net/)
+开源包提供原有 TCP、UDP、HTTP 和 WebSocket 等入口，使用现有 Setup 配置。通用传输客户端、服务端及会话选项由专业版 DMTP 包提供。
+
+请参阅[说明文档](https://touchsocket.net/)。

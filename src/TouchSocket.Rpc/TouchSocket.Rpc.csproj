@@ -15,7 +15,7 @@
 	<ItemGroup>
 	  <ProjectReference Include="..\TouchSocket.Core\TouchSocket.Core.csproj" />
 	</ItemGroup>
-	
+
 	<ItemGroup Condition="'$(TargetFramework)' == 'net472'">
 	  <PackageReference Include="System.Reflection.DispatchProxy" Version="4.7.1" />
 	</ItemGroup>
@@ -26,4 +26,5 @@
 <ItemGroup>
   <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
 </ItemGroup>
+  <Import Project="..\TouchSocket.Rpc.Shared\TouchSocket.Rpc.Shared.projitems" Label="Shared" />
 </Project>

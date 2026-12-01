@@ -14,4 +14,5 @@
 <ItemGroup>
   <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
 </ItemGroup>
+  <Import Project="..\TouchSocket.Modbus.Shared\TouchSocket.Modbus.Shared.projitems" Label="Shared" />
 </Project>

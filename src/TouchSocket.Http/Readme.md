@@ -30,4 +30,8 @@ TouchSocket.Http 是一个基于 Http1.1 协议的组件库，为开发者提供
 
 ## 使用方法
 
+### 版本归属
+
+通用传输服务端和传输适配由专业版 HTTP 包提供，开源包保留原有 HTTP 与 WebSocket 入口。
+
 请参阅[说明文档(https://touchsocket.net/)](https://touchsocket.net/)

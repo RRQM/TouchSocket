@@ -1,0 +1,61 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>ad96190a-3344-4dba-ae19-4ac653413c3b</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\FromServicesAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\GeneratorRpcProxyAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\IRpcActionFilter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\ReenterableAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\RpcActionFilterAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\RpcAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\RpcProxyAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CallContextAccessor\IRpcCallContextAccessor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CallContextAccessor\RpcCallContextAccessor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Code\ClassCellCode.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Code\ClassCodeGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Code\CodeGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Code\MethodCellCode.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Code\ServerCellCode.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\ActionMap.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\CallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\FeedbackType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\InvokeOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\InvokeResult.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\RpcMethod.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\RpcParameter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\RpcStore.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dispatcher\ConcurrencyRpcDispatcher.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dispatcher\ImmediateRpcDispatcher.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dispatcher\IRpcDispatcher.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dispatcher\QueueRpcDispatcher.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enum\CodeGeneratorFlag.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enum\InvokeStatus.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Exceptions\RpcExceptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Exceptions\RpcInvokeException.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RpcClientExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RpcContainerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RpcContainerExtension_AsyncLocal.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RpcParserExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RpcPluginsManagerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RpcStoreExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\ICallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IRemoteServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IRpcServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IRpcServerFactory.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\ITargetRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ObsoleteClass.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Proxy\ProxyModel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Proxy\RpcDispatchProxy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RpcServer\Interfaces\IScopedRpcServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RpcServer\Interfaces\ISingletonRpcServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RpcServer\Interfaces\ITransientRpcServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RpcServer\ScopedRpcServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RpcServer\SingletonRpcServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RpcServer\TransientRpcServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RpcServerProvider\InternalRpcServerProvider.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RpcServerProvider\IRpcServerProvider.cs" />
+  </ItemGroup>
+</Project>

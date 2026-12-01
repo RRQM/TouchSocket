@@ -10,7 +10,7 @@
 	<ItemGroup>
 	  <Compile Include="..\TouchSocket.Shared\Core\ThrowHelperCore.cs" Link="Exceptions\ThrowHelperCore.cs" />
 	  <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
-	  
+
 	  <Compile Include="..\TouchSocket.Shared\Rpc\ThrowHelperRpc.cs" Link="Exceptions\ThrowHelperRpc.cs" />
 	  <Compile Include="..\TouchSocket.Shared\Sockets\ThrowHelperSockets.cs" Link="Exceptions\ThrowHelperSockets.cs" />
 	</ItemGroup>
@@ -27,4 +27,5 @@
 		<None Include="..\TouchSocket.SourceGenerator.SharedProject\tools\*.ps1" PackagePath="tools" Pack="true" Visible="false" />
 		<None Include="..\TouchSocket.JsonRpc.SourceGenerator\bin\$(Configuration)\netstandard2.0\TouchSocket.JsonRpc.SourceGenerator.dll" PackagePath="analyzers\dotnet\cs" Pack="true" Visible="false" />
 	</ItemGroup>
+  <Import Project="..\TouchSocket.JsonRpc.Shared\TouchSocket.JsonRpc.Shared.projitems" Label="Shared" />
 </Project>

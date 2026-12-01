@@ -1,0 +1,14 @@
+<Project>
+  <Target Name="ValidateTouchSocketEditionReferences" BeforeTargets="ResolveProjectReferences;CollectPackageReferences"
+          Condition="'$(MSBuildProjectName.StartsWith(`TouchSocket`))'">
+    <ItemGroup>
+      <_TouchSocketReference Include="@(ProjectReference->'%(Filename)');@(PackageReference)" />
+      <_CrossEditionReference Include="@(_TouchSocketReference)"
+          Condition="$([System.String]::Copy('%(_TouchSocketReference.Identity)').StartsWith('TouchSocket')) And
+            (('$(IsPro)'=='True' And !$([System.String]::Copy('%(_TouchSocketReference.Identity)').StartsWith('TouchSocketPro'))) Or
+             ('$(IsPro)'!='True' And $([System.String]::Copy('%(_TouchSocketReference.Identity)').StartsWith('TouchSocketPro'))))" />
+    </ItemGroup>
+    <Error Condition="'@(_CrossEditionReference)'!=''" Code="TSBUILD001"
+           Text="$(MSBuildProjectName) 不允许跨版本引用：@(_CrossEditionReference, ', ')。请使用同一版本体系的程序集。" />
+  </Target>
+</Project>

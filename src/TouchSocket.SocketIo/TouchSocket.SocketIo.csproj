@@ -25,7 +25,7 @@
         <Compile Include="..\TouchSocket.Shared\SocketIo\InternalSocketIoResponse.cs" Link="SocketIo\InternalSocketIoResponse.cs" />
         <Compile Include="..\TouchSocket.Shared\SocketIo\InternalSocketIoCore.cs" Link="SocketIo\InternalSocketIoCore.cs" />
     </ItemGroup>
-    
+
 	<ItemGroup Condition="'$(TargetFramework)' == 'net472'">
 	  <Reference Include="System.Net.Http" />
 	</ItemGroup>
@@ -38,4 +38,5 @@
 		<Using Include="TouchSocket.Core" />
 		<Using Include="TouchSocket.Sockets" />
 	</ItemGroup>
+  <Import Project="..\TouchSocket.SocketIo.Shared\TouchSocket.SocketIo.Shared.projitems" Label="Shared" />
 </Project>

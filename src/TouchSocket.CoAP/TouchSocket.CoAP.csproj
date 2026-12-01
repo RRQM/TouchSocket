@@ -21,4 +21,5 @@
 	  <ProjectReference Include="..\TouchSocket\TouchSocket.csproj" />
 	</ItemGroup>
 
+  <Import Project="..\TouchSocket.CoAP.Shared\TouchSocket.CoAP.Shared.projitems" Label="Shared" />
 </Project>

@@ -1,0 +1,17 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>e4bfdc5e-d046-401b-8625-da375c4ef315</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Attributes\SwaggerDescriptionAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\SwaggerPluginsManagerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\SwaggerOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\SwaggerPlugin.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)api\*.*">
+      <LogicalName>TouchSocket.WebApi.Swagger.api.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

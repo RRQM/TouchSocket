@@ -1,0 +1,18 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>97d8a6a9-c5e9-4b9a-8c74-128c1f924278</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Dmtp\Components\WebSocketDmtpService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dmtp\Components\WebSocketDmtpSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dmtp\Extensions\ApplicationBuilderExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dmtp\Extensions\WebSocketDmtpServiceExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dmtp\Interfaces\IWebSocketDmtpService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dmtp\Interfaces\IWebSocketDmtpSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Dmtp\Middlewares\WebSocketDmtpMiddleware.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\AspNetCoreExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)WebSockets\WebSocketService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)WebSockets\WebSocketSessionClient.cs" />
+  </ItemGroup>
+</Project>

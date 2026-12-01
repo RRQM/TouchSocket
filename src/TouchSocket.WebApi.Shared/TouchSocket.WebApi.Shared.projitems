@@ -1,0 +1,63 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>78abf2d3-9bcb-4c00-ae20-3bd60d882303</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\EnableCorsAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\FromBodyAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\FromFormAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\FromHeaderAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\FromQueryAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\RegexRouterAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\RouterAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\WebApiAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\WebApiProducesResponseTypeAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\ActionResult.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\HttpMethodType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\WebApiCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\WebApiRequest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\WebApiClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\WebApiClientSlim.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Config\WebApiConfigExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enum\RouteMatchStatus.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EventArgs\WebApiEventArgs.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\WebApiPluginRaiseExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\WebApiPluginsManagerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IHttpCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IWebApiCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IWebApiClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IWebApiClientBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)JsonConverters\OpenApiJsonSerializerContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Mapping\InternalWebApiMapping.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Mapping\IWebApiMapping.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Mapping\MappingMethod.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Mapping\RouteMatchResult.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiComponent.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiContent.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiDataTypes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiInfo.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiParameter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiPath.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiPathValue.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiProperty.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiRequestBody.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiResponse.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiRoot.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OpenApi\OpenApiSchema.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\OpenApiOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\WebApiOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\IWebApiRequestPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\IWebApiResponsePlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\OpenApiPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\WebApiParserPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Proxy\WebApiDispatchProxy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Resources\AssemblyInfo.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SerializerFormatter\WebApiJsonSerializerFormatter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SerializerFormatter\WebApiSerializerConverter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SerializerFormatter\WebApiSystemTextJsonSerializerContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SerializerFormatter\WebApiSystemTextJsonSerializerFormatter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SerializerFormatter\WebApiXmlSerializerFormatter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)WebApiNameAttribute.cs" />
+  </ItemGroup>
+</Project>

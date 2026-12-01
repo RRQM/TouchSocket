@@ -1,0 +1,11 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>e02d3d1e-7c06-4c6c-92b3-5ec4e8d36ac0</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)XmlRpcClientCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)XmlRpcClientSourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)XmlRpcClientSyntaxReceiver.cs" />
+  </ItemGroup>
+</Project>

@@ -19,4 +19,5 @@
 	<ItemGroup>
 	  <ProjectReference Include="..\TouchSocket\TouchSocket.csproj" />
 	</ItemGroup>
+  <Import Project="..\TouchSocket.Redis.Shared\TouchSocket.Redis.Shared.projitems" Label="Shared" />
 </Project>

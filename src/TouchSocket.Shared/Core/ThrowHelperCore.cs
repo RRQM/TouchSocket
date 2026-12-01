@@ -12,6 +12,7 @@
 
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+
 namespace TouchSocket.Core;
 
 internal static partial class ThrowHelper

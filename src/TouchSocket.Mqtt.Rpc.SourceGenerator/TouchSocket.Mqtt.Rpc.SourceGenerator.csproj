@@ -24,4 +24,5 @@
 <ItemGroup>
   <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
 </ItemGroup>
+  <Import Project="..\TouchSocket.Mqtt.Rpc.SourceGenerator.Shared\TouchSocket.Mqtt.Rpc.SourceGenerator.Shared.projitems" Label="Shared" />
 </Project>

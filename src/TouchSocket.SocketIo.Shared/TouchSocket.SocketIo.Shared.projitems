@@ -1,0 +1,49 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>4098aaa5-a7f2-465d-bc34-f7311373d0d8</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Common\SocketIoOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\SocketIoUtility.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\SocketIoClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Config\SocketIoConfigExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EngineIo\EngineIoMessage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EngineIo\EngineIoMessageType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EngineIo\EngineIoTransportType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EngineIo\EngineIoVersion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EngineIo\IConnectMessage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EngineIo\IEngineIo.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EngineIoUtility.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EventArgs\SocketIoClosedEventArgs.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EventArgs\SocketIoConnectedEventArgs.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EventArgs\SocketIoEventArgs.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EventArgs\SocketIoVerifyEventArgs.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Exceptions\SocketIoConnectException.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extenisons\EngineIoExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extenisons\SocketIoPluginRaiseExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extenisons\SocketIoResponseExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extenisons\WebSocketExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISocketIoClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISocketIoSession.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISocketIoClosedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISocketIoClosingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISocketIoConnectedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISocketIoConnectingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\ISocketIoReceivedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Serialize\DataItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Serialize\ISocketIoSerializer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SocketIo\ISocketIoCore.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SocketIo\ISocketIoMessage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SocketIo\ISocketIoResponse.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SocketIo\SocketIoMessageType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SystemTextJson\SocketIoJsonSerializerContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SystemTextJson\SystemTextJsonHandshakeMessage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SystemTextJson\SystemTextJsonSerializer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SystemTextJson\SystemTextJsonSocketIoMessage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transport\Eio3HttpSockeIoTransport.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transport\Eio4HttpSockeIoTransport.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transport\ISocketIoTransport.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transport\WebSocketTransport.cs" />
+  </ItemGroup>
+</Project>

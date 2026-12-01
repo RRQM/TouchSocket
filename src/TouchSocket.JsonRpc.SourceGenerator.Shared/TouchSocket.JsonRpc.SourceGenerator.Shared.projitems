@@ -1,0 +1,11 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>b656f0d4-377d-40ca-836d-2cf86156894a</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)JsonRpcClientCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)JsonRpcClientSourceGenerator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)JsonRpcClientSyntaxReceiver.cs" />
+  </ItemGroup>
+</Project>

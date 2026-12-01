@@ -1,0 +1,45 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>307fdad3-bc7f-4611-9ca7-853eae5e4f6b</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\JsonRpcAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\HttpJsonRpcCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\JsonRpcBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\JsonRpcCallContextBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\JsonRpcRequest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\JsonRpcUtility.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\JsonRpcWaitResult.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\TcpJsonRpcCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\WebSocketJsonRpcCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\ClientWebSocketJsonRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\HttpJsonRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\JsonRpcActor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\TcpJsonRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\WebSocketJsonRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\JsonRpcClientExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\JsonRpcConfigExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\JsonRpcPluginsManagerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IHttpJsonRpcCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IHttpJsonRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IHttpJsonRpcClientSlim.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IJsonRpcCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IJsonRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IJsonRpcRequestInfo.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\ITcpJsonRpcCallContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\ITcpJsonRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\IWebSocketJsonRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json\JsonRpcConverter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json\TouchSocketJsonRpcSourceGenerationContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\HttpJsonRpcOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\JsonRpcOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\TcpJsonRpcOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\WebSocketJsonRpcOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\HttpJsonRpcParserPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\JsonRpcParserPluginBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\TcpJsonRpcParserPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\WebSocketJsonRpcParserPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Proxy\JsonRpcDispatchProxy.cs" />
+  </ItemGroup>
+</Project>

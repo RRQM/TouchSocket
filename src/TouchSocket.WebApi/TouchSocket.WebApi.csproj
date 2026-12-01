@@ -25,4 +25,5 @@
 	<ItemGroup>
 	  <Folder Include="Exceptions\" />
 	</ItemGroup>
+  <Import Project="..\TouchSocket.WebApi.Shared\TouchSocket.WebApi.Shared.projitems" Label="Shared" />
 </Project>

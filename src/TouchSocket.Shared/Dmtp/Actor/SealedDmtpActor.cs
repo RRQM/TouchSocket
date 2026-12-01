@@ -32,6 +32,7 @@ internal sealed class SealedDmtpActor : DmtpActor
     public SealedDmtpActor(bool allowRoute) : this(allowRoute, true)
     {
     }
+
     internal Func<string, bool, CancellationToken, Task<TouchSocket.Core.Result>> TransportClosing { get; init; }
 
     protected override Task<TouchSocket.Core.Result> OnTransportClosing(string message, bool manual, CancellationToken cancellationToken)

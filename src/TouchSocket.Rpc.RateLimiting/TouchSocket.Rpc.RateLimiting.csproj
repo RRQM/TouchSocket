@@ -7,7 +7,7 @@
 说明文档：https://touchsocket.net/</Description>
 		<Title>TouchSocket.Rpc.RateLimiting</Title>
 	</PropertyGroup>
-	
+
 	<ItemGroup>
 		<PackageReference Include="System.Threading.RateLimiting" Version="8.0.0" />
 	</ItemGroup>
@@ -18,4 +18,5 @@
 <ItemGroup>
   <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
 </ItemGroup>
+  <Import Project="..\TouchSocket.Rpc.RateLimiting.Shared\TouchSocket.Rpc.RateLimiting.Shared.projitems" Label="Shared" />
 </Project>

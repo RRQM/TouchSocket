@@ -7,18 +7,18 @@
 说明文档：https://touchsocket.net/	</Description>
 		<Title>TouchSocket.Http</Title>
 	</PropertyGroup>
-	
+
 	<ItemGroup Condition="'$(TargetFramework)'=='net472'">
 		<Reference Include="System.Web" />
 		<PackageReference Include="System.Net.Http" Version="4.3.4" />
 	</ItemGroup>
-    
+
 	<ItemGroup>
 	  <Compile Remove="Enum\**" />
 	  <EmbeddedResource Remove="Enum\**" />
 	  <None Remove="Enum\**" />
 	</ItemGroup>
-	
+
 	<ItemGroup>
 	  <Compile Include="..\TouchSocket.Shared\Core\ThrowHelperCore.cs" Link="RefShared\ThrowHelperCore.cs" />
 	  <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
@@ -33,4 +33,5 @@
 	  <Folder Include="RefShared\" />
 	</ItemGroup>
 
+  <Import Project="..\TouchSocket.Http.Shared\TouchSocket.Http.Shared.projitems" Label="Shared" />
 </Project>

@@ -1,0 +1,10 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>40d6acb3-5ae4-4150-928b-bcd9664474b4</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)WebApiClientCodeBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)WebApiClientSourceGenerator.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,20 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>20fd9195-4337-40be-bebb-507b106aaf74</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Attribute\EnableRateLimitingAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\RateLimiterOptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RateLimiterOptionsExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RateLimitingContainerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IRateLimiterPolicy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RateLimiters\ConcurrencyLimiterPolicy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RateLimiters\FixedWindowRateLimiterPolicy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RateLimiters\RateLimiterPolicy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RateLimiters\SlidingWindowLimiterPolicy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RateLimiters\TokenBucketLimiter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Services\IRateLimitService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Services\RateLimitService.cs" />
+  </ItemGroup>
+</Project>

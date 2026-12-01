@@ -22,4 +22,5 @@
 	<ItemGroup>
 		<Folder Include="Exceptions\" />
 	</ItemGroup>
+  <Import Project="..\TouchSocket.Mcp.Shared\TouchSocket.Mcp.Shared.projitems" Label="Shared" />
 </Project>

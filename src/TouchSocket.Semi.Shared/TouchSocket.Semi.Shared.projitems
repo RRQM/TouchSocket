@@ -1,0 +1,50 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>fa68e84e-66cc-4ca7-8e90-6afad21d6086</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\HsmsAdapter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\HsmsHeader.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\TouchSocketSemiThrowHelper.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\HsmsClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\HsmsService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\HsmsSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\HsmsMessageType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\SecsFormat.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Enums\SelectStatus.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EventArgs\HsmsReceivedEventArgs.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Exceptions\HsmsException.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\HsmsClientExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\HsmsMessageExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\HsmsPluginRaiseExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IHsmsClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IHsmsService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IHsmsSession.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IHsmsSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Messages\HsmsMessage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\IHsmsClosedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\IHsmsClosingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\IHsmsConnectedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\IHsmsConnectingPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\IHsmsReceivedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\ASCIISecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\BinarySecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\BooleanSecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\F4SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\F8SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\I1SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\I2SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\I4SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\I8SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\JIS8SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\ListSecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\SecsItemT.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\StringSecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\U1SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\U2SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\U4SecsItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SecsItems\U8SecsItem.cs" />
+  </ItemGroup>
+</Project>

@@ -20,7 +20,7 @@
 		<None Include="..\TouchSocket.SourceGenerator.SharedProject\tools\*.ps1" PackagePath="tools" Pack="true" Visible="false" />
 		<None Include="..\TouchSocket.Dmtp.SourceGenerator\bin\$(Configuration)\netstandard2.0\TouchSocket.Dmtp.SourceGenerator.dll" PackagePath="analyzers\dotnet\cs" Pack="true" Visible="false" />
 	</ItemGroup>
-	
+
 	<ItemGroup>
 	  <ProjectReference Include="..\TouchSocket.Http\TouchSocket.Http.csproj" />
 	  <ProjectReference Include="..\TouchSocket.Rpc\TouchSocket.Rpc.csproj" />
@@ -30,4 +30,5 @@
 		<PackageReference Include="System.Reflection.DispatchProxy" Version="4.7.1" />
 	</ItemGroup>
 
+  <Import Project="..\TouchSocket.Dmtp.Shared\TouchSocket.Dmtp.Shared.projitems" Label="Shared" />
 </Project>

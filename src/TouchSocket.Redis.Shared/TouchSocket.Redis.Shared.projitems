@@ -1,0 +1,28 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>7ef34c73-5e8b-4963-a262-7e658a16ace7</SharedGUID>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\RedisAdapter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Adapter\RedisRespParser.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Commands\RedisCommandProcessor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Commands\RedisDatabase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Commands\RedisGlob.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\RedisClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\RedisService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\RedisSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)EventArgs\RedisReceivedEventArgs.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RedisClientExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RedisConfigExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RedisPluginRaiseExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\RedisReconnectionOptionsExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IRedisClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IRedisSession.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\RedisClientOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Options\RedisServerOption.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\IRedisReceivedPlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RedisValue.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RedisValueKind.cs" />
+  </ItemGroup>
+</Project>

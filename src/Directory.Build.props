@@ -1,6 +1,6 @@
 <Project>
 
-	<Import Project="$../../../TouchSocketVersion.props" />
+	<Import Project="$(MSBuildThisFileDirectory)..\TouchSocketVersion.props" />
 	<Import Project="Props\*.props" />
 
 	<PropertyGroup>
@@ -29,6 +29,11 @@
 	<PropertyGroup Condition="'$(MSBuildProjectName.StartsWith(`TouchSocketPro`))'">
 		<IsPro>True</IsPro>
 	</PropertyGroup>
+	<PropertyGroup>
+		<TouchSocketSourceRoot>$(MSBuildThisFileDirectory)</TouchSocketSourceRoot>
+		<TouchSocketCoreGenerator Condition="'$(IsPro)'=='True'">TouchSocketPro.Core.SourceGenerator</TouchSocketCoreGenerator>
+		<TouchSocketCoreGenerator Condition="'$(IsPro)'!='True'">TouchSocket.Core.SourceGenerator</TouchSocketCoreGenerator>
+	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(MSBuildProjectName.EndsWith(`SourceGenerator`))'">
 		<IsSourceGenerator>True</IsSourceGenerator>
@@ -44,7 +49,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<None Include="$(SolutionDir)Src\Resources\$(LogoFile)" Pack="true" PackagePath="\" />
+		<None Include="$(TouchSocketSourceRoot)Resources\$(LogoFile)" Pack="true" PackagePath="\" />
 	</ItemGroup>
 
 	<!-- TargetFramework相关常量定义，保持分组简洁 -->
@@ -82,11 +87,11 @@
 	</PropertyGroup>
 
 	<ItemGroup Condition="'!$(MSBuildProjectName.EndsWith(`SourceGenerator`))'">
-		<ProjectReference Include="..\TouchSocket.Core.SourceGenerator\TouchSocket.Core.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+		<ProjectReference Include="$(TouchSocketSourceRoot)$(TouchSocketCoreGenerator)\$(TouchSocketCoreGenerator).csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Include="$(SolutionDir)Src\Resources\$(LicenseFile)" Pack="true" PackagePath="\" />
+		<None Include="$(TouchSocketSourceRoot)Resources\$(LicenseFile)" Pack="true" PackagePath="\" />
 	</ItemGroup>
 
 	<!--全部配置相关-->

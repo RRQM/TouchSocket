@@ -11,7 +11,7 @@
 	<ItemGroup>
 	  <Compile Include="..\TouchSocket.Shared\Core\ThrowHelperCore.cs" Link="Exceptions\ThrowHelperCore.cs" />
 	  <Compile Include="..\TouchSocket.Shared\Core\Strings.cs" Link="Strings.cs" />
-	  
+
 	  <Compile Include="..\TouchSocket.Shared\Sockets\ThrowHelperSockets.cs" Link="Exceptions\ThrowHelperSockets.cs" />
 	</ItemGroup>
 
@@ -23,4 +23,5 @@
 	  <ProjectReference Include="..\TouchSocket.Http\TouchSocket.Http.csproj" />
 	</ItemGroup>
 
+  <Import Project="..\TouchSocket.Mqtt.Shared\TouchSocket.Mqtt.Shared.projitems" Label="Shared" />
 </Project>
