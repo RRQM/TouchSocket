@@ -103,6 +103,13 @@ internal static class XmlDataTool
 
     public static HttpRequest CreateRequest(HttpClientBase httpClientBase, string method, object[] parameters)
     {
+        var request = CreateRequest(httpClientBase.RemoteIPHost.PathAndQuery, method, parameters);
+        request.SetHost(httpClientBase.RemoteIPHost.Host);
+        return request;
+    }
+
+    internal static HttpRequest CreateRequest(string path, string method, object[] parameters)
+    {
         var xml = new XmlDocument();
 
         var xmlDecl = xml.CreateXmlDeclaration("1.0", string.Empty, string.Empty);
@@ -133,10 +140,9 @@ internal static class XmlDataTool
         }
 
         var request = new HttpRequest();
-        request.FromXml(xml.OuterXml);
+        request.Content = new Utf8StringHttpContent(xml.OuterXml, "application/xml;charset=UTF-8");
         request.InitHeaders();
-        request.URL = httpClientBase.RemoteIPHost.PathAndQuery;
-        request.SetHost(httpClientBase.RemoteIPHost.Host);
+        request.URL = path;
         request.AsPost();
         return request;
     }
@@ -251,13 +257,6 @@ internal static class XmlDataTool
 
         CreateParam(xml, valueElement, value);
 
-        using (var xmlBlock = new ByteBlock(1024 * 64))
-        {
-            xml.Save(xmlBlock.AsStream());
-
-            var xmlString = xmlBlock.Span.ToString(Encoding.UTF8);
-
-            httpResponse.FromXml(xmlString);
-        }
+        httpResponse.Content = new Utf8StringHttpContent(xml.OuterXml, "application/xml;charset=UTF-8");
     }
 }

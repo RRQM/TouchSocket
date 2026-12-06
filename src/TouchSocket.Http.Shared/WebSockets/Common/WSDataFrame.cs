@@ -21,6 +21,15 @@ public sealed class WSDataFrame : IRequestInfo, IBytesBuilder, IBigUnfixedHeader
     private int m_headerLength;
     private ByteBlock m_payloadDataBlock;
     private int m_payloadLength;
+    private ushort? m_closeStatus;
+    private string m_closeReason;
+
+    internal static WSDataFrame CreateClose(ushort status, string reason)
+    {
+        reason ??= string.Empty;
+        if (Encoding.UTF8.GetByteCount(reason) > 123) throw new ArgumentOutOfRangeException(nameof(reason));
+        return new WSDataFrame { m_closeStatus = status, m_closeReason = reason, Opcode = WSDataType.Close, FIN = true };
+    }
 
     /// <summary>
     /// 初始化 <see cref="WSDataFrame"/> 类的新实例。
@@ -76,7 +85,7 @@ public sealed class WSDataFrame : IRequestInfo, IBytesBuilder, IBigUnfixedHeader
     public ReadOnlyMemory<byte> MaskingKey { get; set; }
 
     /// <inheritdoc/>
-    public int MaxLength => this.PayloadData.Length + 14;
+    public int MaxLength => checked((this.m_closeStatus.HasValue ? 2 + Encoding.UTF8.GetMaxByteCount(this.m_closeReason.Length) : this.PayloadData.Length) + 14);
 
     /// <summary>
     /// 数据类型
@@ -108,15 +117,23 @@ public sealed class WSDataFrame : IRequestInfo, IBytesBuilder, IBigUnfixedHeader
     {
         var memory = this.PayloadData;
 
-        var rawMemory = writer.GetMemory(memory.Length + 14);
+        var rawMemory = writer.GetMemory(this.MaxLength);
+        var length = memory.Length;
+        var closePayloadStart = this.Mask ? 6 : 2;
+        if (this.m_closeStatus.HasValue)
+        {
+            // 关闭帧固定为短头；先编码一次，再将实际载荷长度写入帧头。
+            var payloadWriter = new BytesWriter(rawMemory.Slice(closePayloadStart));
+            WriterExtension.WriteValue(ref payloadWriter, this.m_closeStatus.Value, EndianType.Big);
+            WriterExtension.WriteNormalString(ref payloadWriter, this.m_closeReason, Encoding.UTF8);
+            length = checked((int)payloadWriter.WrittenCount);
+        }
 
         var rawWriter = new BytesWriter(rawMemory);
 
         int payloadLength;
 
         Span<byte> extLen = stackalloc byte[8];
-
-        var length = memory.Length;
 
         if (length < 126)
         {
@@ -171,7 +188,16 @@ public sealed class WSDataFrame : IRequestInfo, IBytesBuilder, IBigUnfixedHeader
 
         if (payloadLength > 0)
         {
-            if (this.Mask)
+            if (this.m_closeStatus.HasValue)
+            {
+                if (this.Mask)
+                {
+                    var payload = rawMemory.Span.Slice(closePayloadStart, length);
+                    WSTools.DoMask(payload, payload, maskingKey);
+                }
+                rawWriter.Advance(length);
+            }
+            else if (this.Mask)
             {
                 WSTools.DoMask(rawMemory.Span.Slice((int)rawWriter.WrittenCount), memory.Span, maskingKey);
                 rawWriter.Advance(length);

@@ -55,7 +55,7 @@ internal sealed class SocketIoCore : ISocketIoCore
     public string Sid { get; set; }
 
     public EngineIoTransportType TransportType { get; set; }
-    public Func<List<DataItem>, CancellationToken, Task> SendAsyncAction { get; set; }
+    public Func<List<DataItem>, CancellationToken, ValueTask> SendAsyncAction { get; set; }
 
     public void ResetConnection()
     {
@@ -166,7 +166,7 @@ internal sealed class SocketIoCore : ISocketIoCore
 
     #region Send
 
-    private Task SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken)
+    private ValueTask SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken)
     {
         return this.SendAsyncAction.Invoke(dataItems, cancellationToken);
     }

@@ -66,7 +66,10 @@ public static class WebSocketClientExtension
     /// <param name="endOfMessage">是否为消息的结束帧。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>表示异步操作的任务。</returns>
-    public static async Task SendAsync(this IWebSocket webSocket, ReadOnlyMemory<byte> memory, WSDataType dataType, bool endOfMessage = true, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendAsync(this IWebSocket webSocket, ReadOnlyMemory<byte> memory, WSDataType dataType, bool endOfMessage = true, CancellationToken cancellationToken = default)
     {
         var frame = new WSDataFrame(memory) { FIN = endOfMessage, Opcode = dataType };
         await webSocket.SendAsync(frame, endOfMessage, cancellationToken).ConfigureDefaultAwait();
@@ -80,7 +83,10 @@ public static class WebSocketClientExtension
     /// <param name="endOfMessage">是否为消息的结束帧</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>表示异步操作的任务</returns>
-    public static async Task SendAsync(this IWebSocket webSocket, string text, bool endOfMessage = true, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendAsync(this IWebSocket webSocket, string text, bool endOfMessage = true, CancellationToken cancellationToken = default)
     {
         ThrowHelper.ThrowArgumentNullExceptionIfStringIsNullOrEmpty(text, nameof(text));
         var byteBlock = new ByteBlock(Encoding.UTF8.GetMaxByteCount(text.Length));
@@ -104,7 +110,10 @@ public static class WebSocketClientExtension
     /// <param name="endOfMessage">是否为消息的结束帧</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>表示异步操作的任务</returns>
-    public static async Task SendAsync(this IWebSocket webSocket, ReadOnlyMemory<byte> memory, bool endOfMessage = true, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendAsync(this IWebSocket webSocket, ReadOnlyMemory<byte> memory, bool endOfMessage = true, CancellationToken cancellationToken = default)
     {
         var frame = new WSDataFrame(memory) { FIN = endOfMessage, Opcode = WSDataType.Binary };
         await webSocket.SendAsync(frame, endOfMessage, cancellationToken).ConfigureDefaultAwait();
@@ -118,7 +127,10 @@ public static class WebSocketClientExtension
     /// <param name="dataType">数据类型</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>表示异步操作的任务</returns>
-    public static async Task SendAsync(this IWebSocket webSocket, ReadOnlySequence<byte> sequence, WSDataType dataType, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendAsync(this IWebSocket webSocket, ReadOnlySequence<byte> sequence, WSDataType dataType, CancellationToken cancellationToken = default)
     {
         if (sequence.IsEmpty)
         {

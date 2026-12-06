@@ -61,7 +61,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     /// <summary>
     /// 异步发送数据接口
     /// </summary>
-    public Func<DmtpActor, ReadOnlyMemory<byte>, CancellationToken, Task> OutputSendAsync { get; init; }
+    public Func<DmtpActor, ReadOnlyMemory<byte>, CancellationToken, ValueTask> OutputSendAsync { get; init; }
 
     /// <summary>
     /// 当需要路由的时候
@@ -129,6 +129,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     private readonly ConcurrentDictionary<int, InternalChannel> m_userChannels = new ConcurrentDictionary<int, InternalChannel>();
     private CancellationTokenSource m_cancellationTokenSource;
     private string m_closedMessage;
+    private string m_localCloseMessage;
     private volatile bool m_online;
     private bool m_connecting;
     private bool m_finalized;
@@ -240,6 +241,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
             this.m_connecting = true;
             this.m_finalized = false;
             this.m_closedMessage = null;
+            this.m_localCloseMessage = null;
             this.HandshakeResponseMetadata = null;
             this.m_closeCompletion = null;
             this.m_closeState = 0;
@@ -285,6 +287,9 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                 return;
             }
             this.m_finalized = true;
+            // A received protocol reason is authoritative; a local initiating
+            // reason only replaces the transport's generic EOF description.
+            msg = this.m_closedMessage ?? this.m_localCloseMessage ?? msg;
             notify = this.m_online || this.m_connecting;
             this.m_online = false;
             this.m_connecting = false;
@@ -489,7 +494,10 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     /// </list>
     /// </para>
     /// </summary>
-    public virtual async Task<bool> InputReceivedData(DmtpMessage message)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public virtual async ValueTask<bool> InputReceivedData(DmtpMessage message)
     {
         this.ThrowIfDisposed();
         if (this.IsReliable && (!this.Online || Volatile.Read(ref this.m_closeState) != 0)
@@ -505,8 +513,11 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
             case P0_Close:
                 {
                     var waitClose = ResolveJsonObject<WaitClose>(message.GetBodyString());
-                    this.m_closedMessage = waitClose.Message;
-                    Interlocked.Exchange(ref this.m_closeState, 1);
+                    lock (this.m_syncRoot)
+                    {
+                        this.m_closedMessage = waitClose.Message;
+                        Interlocked.Exchange(ref this.m_closeState, 1);
+                    }
                     this.CancelPendingOperations();
                     try
                     {
@@ -1056,7 +1067,19 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
         Exception exception = null;
         try
         {
-            if (Interlocked.CompareExchange(ref this.m_closeState, 1, 0) == 0 && this.Online && (this.Client is not IOnlineClient client || client.Online))
+            bool notifyClosing;
+            lock (this.m_syncRoot)
+            {
+                notifyClosing = !this.m_finalized && Interlocked.CompareExchange(ref this.m_closeState, 1, 0) == 0
+                    && this.Online && (this.Client is not IOnlineClient client || client.Online);
+                if (notifyClosing)
+                {
+                    // Publish only after winning the close transition, under
+                    // the same lock as finalization and remote Close handling.
+                    this.m_localCloseMessage = msg;
+                }
+            }
+            if (notifyClosing)
             {
                 try
                 {
@@ -1181,146 +1204,155 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     }
 
     /// <inheritdoc/>
-    public virtual async Task SendAsync(ushort protocol, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(ushort protocol, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         this.EnsureCanSend(protocol);
         this.CheckMaxPackageSize(memory.Length);
+        return this.SendMessageAsync(new MemoryMessage(protocol, memory), cancellationToken);
+    }
 
-        var transportWriter = this.TransportWriter;
-        if (transportWriter != null && this.OutputSendAsync == null)
+    /// <inheritdoc/>
+    public ValueTask SendAsync<TPackage>(ushort protocol, TPackage package, CancellationToken cancellationToken = default) where TPackage : IPackage
+    {
+        this.EnsureCanSend(protocol);
+        return this.SendMessageAsync(new PackageMessage<TPackage>(this, protocol, package), cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask SendAsync(ushort protocol, string value, CancellationToken cancellationToken = default)
+    {
+        this.EnsureCanSend(protocol);
+        ThrowHelper.ThrowIfNull(value, nameof(value));
+        return this.SendMessageAsync(new TextMessage(this, protocol, value), cancellationToken);
+    }
+
+    private ValueTask SendJsonObjectAsync<T>(ushort protocol, T obj, CancellationToken cancellationToken = default)
+    {
+        this.EnsureCanSend(protocol);
+        return this.SendMessageAsync(new JsonMessage<T>(this, protocol, obj), cancellationToken);
+    }
+
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    internal virtual async ValueTask SendMessageAsync<TMessage>(TMessage message, CancellationToken token) where TMessage : IBytesBuilder
+    {
+        var transport = this.TransportWriter;
+        // 旧 ITransportWriter 没有 Abort 契约；未知 Package 构建失败时不能留下半包。
+        // 通用传输会话重写此入口，使用支持失败终止的直接消息发送器。
+        if (transport != null && this.OutputSendAsync == null && typeof(TMessage) == typeof(MemoryMessage))
         {
-            await transportWriter.WriteLocker.WaitAsync(cancellationToken).ConfigureDefaultAwait();
+            await transport.WriteLocker.WaitAsync(token).ConfigureDefaultAwait();
             try
             {
-                var pipeWriter = new PipeBytesWriter(transportWriter.Writer);
-                BuildPackage(ref pipeWriter, protocol, memory);
-                await pipeWriter.FlushAsync(cancellationToken).ConfigureDefaultAwait();
+                var writer = new PipeBytesWriter(transport.Writer);
+                message.Build(ref writer);
+                var result = await writer.FlushAsync(token).ConfigureDefaultAwait();
+                if (result.IsCanceled) throw new OperationCanceledException(token);
+                if (result.IsCompleted) throw new IOException(TouchSocket.Core.Strings.TransportPeerStoppedReceiving);
             }
-            finally
-            {
-                transportWriter.WriteLocker.Release();
-            }
-
+            finally { transport.WriteLocker.Release(); }
             return;
         }
-
-        await this.m_semaphoreSlim.WaitAsync(cancellationToken).ConfigureDefaultAwait();
+        await this.m_semaphoreSlim.WaitAsync(token).ConfigureDefaultAwait();
         try
         {
-            var segmentedWriter = new SegmentedBytesWriter(memory.Length + 8);
+            using var owner = new ByteBlock(1024);
+            var writer = owner;
+            message.Build(ref writer);
+            if (this.OutputSendAsync is { } send)
+            {
+                await send(this, owner.Memory, token).ConfigureDefaultAwait();
+            }
+            else
+            {
+                ThrowHelper.ThrowIfNull(transport, nameof(this.TransportWriter));
+                await transport.WriteLocker.WaitAsync(token).ConfigureDefaultAwait();
+                try
+                {
+                    var output = new PipeBytesWriter(transport.Writer);
+                    output.Write(owner.Memory.Span);
+                    var result = await output.FlushAsync(token).ConfigureDefaultAwait();
+                    if (result.IsCanceled) throw new OperationCanceledException(token);
+                    if (result.IsCompleted) throw new IOException(TouchSocket.Core.Strings.TransportPeerStoppedReceiving);
+                }
+                finally { transport.WriteLocker.Release(); }
+            }
+        }
+        finally { this.m_semaphoreSlim.Release(); }
+    }
+
+    private readonly struct MemoryMessage(ushort protocol, ReadOnlyMemory<byte> memory) : IBytesBuilder
+    {
+        public int MaxLength => checked(memory.Length + 8);
+        public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter => BuildPackage(ref writer, protocol, memory);
+    }
+
+    private readonly struct PackageMessage<TPackage>(DmtpActor actor, ushort protocol, TPackage package) : IBytesBuilder where TPackage : IPackage
+    {
+        public int MaxLength => 1024;
+        public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter
+        {
+            var start = writer.WrittenCount;
+            BuildPackage(ref writer, protocol, package);
+            actor.CheckMaxPackageSize(checked((int)(writer.WrittenCount - start - 8)));
+        }
+    }
+
+    private readonly struct TextMessage(DmtpActor actor, ushort protocol, string value) : IBytesBuilder
+    {
+        public int MaxLength => checked(Encoding.UTF8.GetMaxByteCount(value.Length) + 8);
+        public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter
+        {
+            writer.Write(DmtpMessage.Head);
+            WriterExtension.WriteValue(ref writer, protocol, EndianType.Big);
+            var anchor = new WriterAnchor<TWriter>(ref writer, 4);
+            WriterExtension.WriteNormalString(ref writer, value, Encoding.UTF8);
+            var header = anchor.Rewind(ref writer, out var length);
+            actor.CheckMaxPackageSize(length);
+            header.WriteValue(length, EndianType.Big);
+        }
+    }
+
+    private readonly struct JsonMessage<T>(DmtpActor actor, ushort protocol, T value) : IBytesBuilder
+    {
+        public int MaxLength => 1024;
+        public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter
+        {
+            writer.Write(DmtpMessage.Head);
+            WriterExtension.WriteValue(ref writer, protocol, EndianType.Big);
+            var anchor = new WriterAnchor<TWriter>(ref writer, 4);
+            // JSON 写入适配器是线程缓存对象；构建为同步操作，不跨 await 持有 writer。
+            var adapter = JsonWriterAdapter<TWriter>.Rent(writer);
             try
             {
-                BuildPackage(ref segmentedWriter, protocol, memory);
-                // 委托可能对应 WebSocket 或 UDP，每次调用必须包含完整的 DMTP 报文。
-                using var buffer = new ContiguousMemoryBuffer(segmentedWriter.Sequence);
-                this.CheckMaxPackageSize(buffer.Memory.Length - 8);
-                if (this.OutputSendAsync != null)
-                {
-                    await this.OutputSendAsync.Invoke(this, buffer.Memory, cancellationToken).ConfigureDefaultAwait();
-                }
-                else
-                {
-                    var transport = this.TransportWriter;
-                    ThrowHelper.ThrowIfNull(transport, nameof(this.TransportWriter));
-                    await transport.WriteLocker.WaitAsync(cancellationToken).ConfigureDefaultAwait();
-                    try
-                    {
-                        var writer = new PipeBytesWriter(transport.Writer);
-                        writer.Write(buffer.Memory.Span);
-                        await writer.FlushAsync(cancellationToken).ConfigureDefaultAwait();
-                    }
-                    finally
-                    {
-                        transport.WriteLocker.Release();
-                    }
-                }
+                using var json = new System.Text.Json.Utf8JsonWriter(adapter);
+                System.Text.Json.JsonSerializer.Serialize(json, value, typeof(T), TouchSocketDmtpSourceGenerationContext.Default);
+                json.Flush();
             }
-            finally
-            {
-                segmentedWriter.Dispose();
-            }
-        }
-        finally
-        {
-            this.m_semaphoreSlim.Release();
+            finally { writer = adapter.Writer; adapter.Return(); }
+            var header = anchor.Rewind(ref writer, out var length);
+            actor.CheckMaxPackageSize(length);
+            header.WriteValue(length, EndianType.Big);
         }
     }
 
-    /// <inheritdoc/>
-    public async Task SendAsync<TPackage>(ushort protocol, TPackage package, CancellationToken cancellationToken = default)
-        where TPackage : IPackage
+    private sealed class JsonWriterAdapter<TWriter> : System.Buffers.IBufferWriter<byte> where TWriter : IBytesWriter
     {
-        this.EnsureCanSend(protocol);
-        await this.m_semaphoreSlim.WaitAsync(cancellationToken).ConfigureDefaultAwait();
-        try
+        [ThreadStatic] private static JsonWriterAdapter<TWriter> s_cached;
+        internal TWriter Writer;
+        internal static JsonWriterAdapter<TWriter> Rent(TWriter writer)
         {
-            var segmentedWriter = new SegmentedBytesWriter(1024);
-            try
-            {
-                BuildPackage(ref segmentedWriter, protocol, package);
-                // 委托可能对应 WebSocket 或 UDP，每次调用必须包含完整的 DMTP 报文。
-                using var buffer = new ContiguousMemoryBuffer(segmentedWriter.Sequence);
-                this.CheckMaxPackageSize(buffer.Memory.Length - 8);
-                if (this.OutputSendAsync != null)
-                {
-                    await this.OutputSendAsync.Invoke(this, buffer.Memory, cancellationToken).ConfigureDefaultAwait();
-                }
-                else
-                {
-                    var transport = this.TransportWriter;
-                    ThrowHelper.ThrowIfNull(transport, nameof(this.TransportWriter));
-                    await transport.WriteLocker.WaitAsync(cancellationToken).ConfigureDefaultAwait();
-                    try
-                    {
-                        var writer = new PipeBytesWriter(transport.Writer);
-                        writer.Write(buffer.Memory.Span);
-                        await writer.FlushAsync(cancellationToken).ConfigureDefaultAwait();
-                    }
-                    finally
-                    {
-                        transport.WriteLocker.Release();
-                    }
-                }
-            }
-            finally
-            {
-                segmentedWriter.Dispose();
-            }
+            var adapter = s_cached ?? new();
+            s_cached = null;
+            adapter.Writer = writer;
+            return adapter;
         }
-        finally
-        {
-            this.m_semaphoreSlim.Release();
-        }
+        internal void Return() { this.Writer = default; s_cached = this; }
+        public void Advance(int count) => this.Writer.Advance(count);
+        public Memory<byte> GetMemory(int sizeHint = 0) => this.Writer.GetMemory(sizeHint);
+        public Span<byte> GetSpan(int sizeHint = 0) => this.Writer.GetSpan(sizeHint);
     }
-
-    /// <inheritdoc/>
-    public async Task SendAsync(ushort protocol, string value, CancellationToken cancellationToken = default)
-    {
-        this.EnsureCanSend(protocol);
-        var byteBlock = new ByteBlock(1024 * 64);
-        try
-        {
-            WriterExtension.WriteNormalString(ref byteBlock, value, Encoding.UTF8);
-            await this.SendAsync(protocol, byteBlock.Memory, cancellationToken).ConfigureDefaultAwait();
-        }
-        finally
-        {
-            byteBlock.Dispose();
-        }
-    }
-
-    private async Task SendJsonObjectAsync<T>(ushort protocol, T obj, CancellationToken cancellationToken = default)
-    {
-        using var writer = new SegmentedBytesWriter(256);
-        using (var jsonWriter = new System.Text.Json.Utf8JsonWriter(writer))
-        {
-            System.Text.Json.JsonSerializer.Serialize(jsonWriter, obj, typeof(T), TouchSocketDmtpSourceGenerationContext.Default);
-            jsonWriter.Flush();
-        }
-        using var buffer = new ContiguousMemoryBuffer(writer.Sequence);
-        await this.SendAsync(protocol, buffer.Memory, cancellationToken).ConfigureDefaultAwait();
-    }
-
     #endregion 协议异步发送
 
     #region IDmtpChannel
@@ -1402,7 +1434,10 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
             .Remove(new KeyValuePair<int, InternalChannel>(id, channel));
     }
 
-    internal async Task SendChannelPackageAsync(ChannelPackage channelPackage, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    internal async ValueTask SendChannelPackageAsync(ChannelPackage channelPackage, CancellationToken cancellationToken)
     {
         // channel package uses protocol P9_ChannelPackage
         this.EnsureCanSend(P9_ChannelPackage);

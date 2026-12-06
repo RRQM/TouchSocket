@@ -214,7 +214,10 @@ public abstract class NatSessionClient : TcpSessionClientBase, INatSessionClient
     }
 
     /// <inheritdoc/>
-    protected sealed override async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected sealed override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         await base.OnTcpReceived(e).ConfigureDefaultAwait();
         await this.OnNatReceived(e).ConfigureDefaultAwait();

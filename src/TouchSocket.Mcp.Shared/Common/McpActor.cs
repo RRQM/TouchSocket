@@ -85,7 +85,7 @@ public sealed class McpActor : DisposableObject
     /// <summary>
     /// 获取或设置数据发送委托，由传输层实现负责注入。
     /// </summary>
-    public Func<ReadOnlyMemory<byte>, CancellationToken, Task> SendAction { get; set; }
+    public Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> SendAction { get; set; }
 
     /// <summary>
     /// 获取或设置依赖注入解析器。
@@ -334,7 +334,10 @@ public sealed class McpActor : DisposableObject
     /// </summary>
     /// <param name="data">原始 JSON 消息数据。</param>
     /// <param name="callContext">MCP 调用上下文。</param>
-    public async Task InputReceiveAsync(ReadOnlyMemory<byte> data, McpCallContextBase callContext)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask InputReceiveAsync(ReadOnlyMemory<byte> data, McpCallContextBase callContext)
     {
         callContext.SendAction ??= this.SendAction;
         if (!McpMessageSerializer.TryParseMessage(data.Span, out var request, out _, out var notification, this.m_options.JsonSerializerOptions))
@@ -567,7 +570,7 @@ public sealed class McpActor : DisposableObject
             || initializeParams.Capabilities is null || initializeParams.ClientInfo is null
             || string.IsNullOrWhiteSpace(initializeParams.ClientInfo.Name) || string.IsNullOrWhiteSpace(initializeParams.ClientInfo.Version))
         {
-            throw new ArgumentException("initialize requires protocolVersion, capabilities and clientInfo.name/version.");
+            throw new ArgumentException(TouchSocket.Core.Strings.InitializeRequiresProtocolVersionCapabilitiesAndClientInfo);
         }
         this.ProtocolVersion = this.m_options.NegotiateProtocolVersion(initializeParams.ProtocolVersion);
         this.m_initializeReceived = true;
@@ -774,7 +777,7 @@ public sealed class McpActor : DisposableObject
     {
         if (arguments.HasValue && arguments.Value.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("Tool arguments must be an object.");
+            throw new ArgumentException(TouchSocket.Core.Strings.ToolArgumentsMustBeAnObject);
         }
         var ps = new object[rpcMethod.Parameters.Length];
         for (var i = 0; i < rpcMethod.Parameters.Length; i++)
@@ -797,7 +800,7 @@ public sealed class McpActor : DisposableObject
             {
                 if (pv.ValueKind == JsonValueKind.Null && !param.ParameterInfo.HasDefaultValue)
                 {
-                    throw new ArgumentException($"Required argument '{param.Name}' cannot be null.");
+                    throw new ArgumentException(string.Format(TouchSocket.Core.Strings.RequiredArgumentCannotBeNull, param.Name));
                 }
                 ps[i] = pv.Deserialize(this.m_options.JsonSerializerOptions.GetTypeInfo(param.Type));
             }
@@ -807,7 +810,7 @@ public sealed class McpActor : DisposableObject
             }
             else
             {
-                throw new ArgumentException($"Missing required argument '{param.Name}'.");
+                throw new ArgumentException(string.Format(TouchSocket.Core.Strings.MissingRequiredArgument, param.Name));
             }
         }
         callContext.SetParameters(ps);
@@ -847,7 +850,7 @@ public sealed class McpActor : DisposableObject
             }
             else
             {
-                throw new ArgumentException($"Missing required argument '{param.Name}'.");
+                throw new ArgumentException(string.Format(TouchSocket.Core.Strings.MissingRequiredArgument, param.Name));
             }
         }
         callContext.SetParameters(ps);
@@ -883,7 +886,7 @@ public sealed class McpActor : DisposableObject
             }
             else
             {
-                throw new ArgumentException($"Missing required argument '{param.Name}'.");
+                throw new ArgumentException(string.Format(TouchSocket.Core.Strings.MissingRequiredArgument, param.Name));
             }
         }
         callContext.SetParameters(ps);
@@ -1261,12 +1264,15 @@ public sealed class McpActor : DisposableObject
         await this.SendResponseAsync(callContext, bytes, cancellationToken).ConfigureDefaultAwait();
     }
 
-    private async Task SendErrorResponseAsync(JsonElement? id, int code, string message, CancellationToken cancellationToken, McpCallContextBase callContext = null)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask SendErrorResponseAsync(JsonElement? id, int code, string message, CancellationToken cancellationToken, McpCallContextBase callContext = null)
     {
         var bytes = McpMessageSerializer.BuildErrorResponse(id, code, message, this.m_options.JsonSerializerOptions);
         await this.SendResponseAsync(callContext, bytes, cancellationToken).ConfigureDefaultAwait();
     }
-    private Task SendResponseAsync(McpCallContextBase callContext, ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+    private ValueTask SendResponseAsync(McpCallContextBase callContext, ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
     {
         var sender = callContext?.SendAction ?? this.SendAction;
         return sender(data, cancellationToken);

@@ -116,7 +116,10 @@ public abstract class TcpService<TClient> : TcpServiceBase<TClient>, ITcpService
     /// 如果存在，它将异步调用这些事件处理程序。这种设计允许外部代码根据需要自定义数据处理逻辑，
     /// 同时保持了代码的灵活性和可扩展性。
     /// </remarks>
-    protected virtual async Task OnTcpReceived(TClient sessionClient, ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected virtual async ValueTask OnTcpReceived(TClient sessionClient, ReceivedDataEventArgs e)
     {
         // 检查是否有已注册的事件处理程序
         if (this.Received != null)
@@ -148,7 +151,7 @@ public abstract class TcpService<TClient> : TcpServiceBase<TClient>, ITcpService
 
     private Task OnClientReceivedData(TcpSessionClient sessionClient, ReceivedDataEventArgs e)
     {
-        return this.OnTcpReceived((TClient)sessionClient, e);
+        return this.OnTcpReceived((TClient)sessionClient, e).AsTask();
     }
 
     #endregion 事件
@@ -156,19 +159,19 @@ public abstract class TcpService<TClient> : TcpServiceBase<TClient>, ITcpService
     #region 发送
 
     /// <inheritdoc/>
-    public Task SendAsync(string id, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(string id, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return this.GetClientOrThrow(id).SendAsync(memory);
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(string id, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(string id, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         return this.GetClientOrThrow(id).SendAsync(sequence, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(string id, IRequestInfo requestInfo, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(string id, IRequestInfo requestInfo, CancellationToken cancellationToken = default)
     {
         return this.GetClientOrThrow(id).SendAsync(requestInfo);
     }

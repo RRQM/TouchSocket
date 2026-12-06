@@ -45,7 +45,7 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(WSDataFrame dataFrame, bool endOfMessage = true, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(WSDataFrame dataFrame, bool endOfMessage = true, CancellationToken cancellationToken = default)
     {
         return this.m_webSocket.SendAsync(dataFrame, endOfMessage, cancellationToken);
     }
@@ -176,7 +176,10 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
     /// </summary>
     /// <param name="e">包含接收数据的事件参数</param>
     /// <returns>一个Task对象，表示异步操作</returns>
-    protected virtual async Task OnWebSocketReceived(WSDataFrameEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected virtual async ValueTask OnWebSocketReceived(WSDataFrameEventArgs e)
     {
         await this.PluginManager.RaiseIWebSocketReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }

@@ -27,7 +27,7 @@ public abstract class SseReader
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>SSE消息,如果流结束返回<see langword="null"/></returns>
-    public abstract Task<SseMessage> ReadAsync(CancellationToken cancellationToken = default);
+    public abstract ValueTask<SseMessage> ReadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 异步读取所有SSE消息

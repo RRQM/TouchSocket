@@ -22,6 +22,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <ProjectReference Include="..\TouchSocket.Dmtp.SourceGenerator\TouchSocket.Dmtp.SourceGenerator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	  <ProjectReference Include="..\TouchSocket.Http\TouchSocket.Http.csproj" />
 	  <ProjectReference Include="..\TouchSocket.Rpc\TouchSocket.Rpc.csproj" />
 	</ItemGroup>

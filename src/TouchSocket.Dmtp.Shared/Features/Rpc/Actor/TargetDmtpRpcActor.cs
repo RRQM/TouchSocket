@@ -45,7 +45,7 @@ internal class TargetDmtpRpcActor : IDmtpRpcActor
         this.m_rpcActor.Dispose();
     }
 
-    public Task<bool> InputReceivedData(DmtpMessage message)
+    public ValueTask<bool> InputReceivedData(DmtpMessage message)
     {
         return this.m_rpcActor.InputReceivedData(message);
     }

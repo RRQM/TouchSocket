@@ -31,7 +31,7 @@ public class DmtpOption
     public string Id { get; set; }
 
     /// <summary>
-    /// 设置DmtpClient连接时的元数据
+    /// 设置DmtpTransportClient连接时的元数据
     /// </summary>
     public Metadata Metadata { get; set; }
 

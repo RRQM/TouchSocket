@@ -59,9 +59,14 @@ internal class MethodInvokeClassCodeBuilder : MethodCodeBuilder
     {
         var isTypeAwaitable = this.IsTypeAwaitable(method.ReturnType, out var returnType);
 
-        codeBuilder.AppendLine($"class {this.GetMethodName(method)}Class : IDynamicMethodInfo");
+        var isPluginMethod = this.IsPluginMethod(method);
+        codeBuilder.AppendLine($"class {this.GetMethodName(method)}Class : IDynamicMethodInfo{(isPluginMethod ? ", IPluginMethodInvoker" : string.Empty)}");
         using (this.CreateCodeSpace(codeBuilder))
         {
+            if (isPluginMethod)
+            {
+                this.BuildPluginMethod(codeBuilder, method);
+            }
             if (method.ReturnType.IsVoid())
             {
                 codeBuilder.AppendLine("public Type RealReturnType => default;");
@@ -160,6 +165,41 @@ internal class MethodInvokeClassCodeBuilder : MethodCodeBuilder
             .OfType<IMethodSymbol>()
             .FirstOrDefault(m => m.Parameters.Length == 1 && m.Parameters[0].Type.SpecialType == SpecialType.System_Boolean);
         return configureAwaitMethod != null;
+    }
+
+    private bool IsPluginMethod(IMethodSymbol method)
+    {
+        if (method.Parameters.Length != 2 || method.Parameters.Any(p => p.RefKind != RefKind.None)
+            || !SymbolEqualityComparer.Default.Equals(method.ReturnType, this.m_compilation.GetTypeByMetadataName("System.Threading.Tasks.Task")))
+        {
+            return false;
+        }
+        var eventType = this.m_compilation.GetTypeByMetadataName("TouchSocket.Core.PluginEventArgs");
+        for (var type = method.Parameters[1].Type as INamedTypeSymbol; type != null; type = type.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(type, eventType))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void BuildPluginMethod(StringBuilder codeBuilder, IMethodSymbol method)
+    {
+        codeBuilder.AppendLine("public Task InvokePluginAsync(object instance, object sender, PluginEventArgs e)");
+        using (this.CreateCodeSpace(codeBuilder))
+        {
+            var senderType = method.Parameters[0].Type;
+            var sender = senderType.IsValueType && !this.IsNullableValueType(senderType)
+                ? $"System.Runtime.CompilerServices.Unsafe.Unbox<{senderType.ToDisplayString()}>(sender)"
+                : $"({senderType.ToDisplayString()})sender";
+            var target = method.IsStatic ? method.ContainingType.ToDisplayString()
+                : method.ContainingType.IsValueType
+                    ? $"System.Runtime.CompilerServices.Unsafe.Unbox<{method.ContainingType.ToDisplayString()}>(instance)"
+                    : $"System.Runtime.CompilerServices.Unsafe.As<{method.ContainingType.ToDisplayString()}>(instance)";
+            codeBuilder.AppendLine($"return {target}.{method.Name}({sender}, ({method.Parameters[1].Type.ToDisplayString()})e);");
+        }
     }
 
     private void BuildMethod(StringBuilder codeBuilder, IMethodSymbol method)

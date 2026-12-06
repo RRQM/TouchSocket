@@ -63,7 +63,10 @@ internal sealed class Http2HttpResponse : HttpResponse
     }
 
     /// <inheritdoc/>
-    public override async Task WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public override async ValueTask WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         if (this.Responsed)
         {

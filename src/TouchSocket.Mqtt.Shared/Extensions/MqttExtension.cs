@@ -198,7 +198,7 @@ public static class MqttExtension
     {
         if (value > VariableByteIntegerMaxValue)
         {
-            throw new ArgumentOutOfRangeException(nameof(value), value, $"The value must be less than or equal to {VariableByteIntegerMaxValue}.");
+            throw new ArgumentOutOfRangeException(nameof(value), value, string.Format(TouchSocket.Core.Strings.TheValueMustBeLessThan, VariableByteIntegerMaxValue));
         }
         do
         {
@@ -266,7 +266,7 @@ public static class MqttExtension
     {
         if (value > VariableByteIntegerMaxValue)
         {
-            throw new ArgumentOutOfRangeException(nameof(value), value, $"The value must be less than or equal to {VariableByteIntegerMaxValue}.");
+            throw new ArgumentOutOfRangeException(nameof(value), value, string.Format(TouchSocket.Core.Strings.TheValueMustBeLessThan, VariableByteIntegerMaxValue));
         }
 
         var count = 0;
@@ -352,7 +352,7 @@ public static class MqttExtension
         var r = reader.Read(data);
         if (r != length)
         {
-            throw new Exception($"Expected {length} bytes, but received {r} bytes.");
+            throw new Exception(string.Format(TouchSocket.Core.Strings.ExpectedBytesButReceivedBytes, length, r));
         }
         return new ReadOnlyMemory<byte>(data);
     }

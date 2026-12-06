@@ -15,8 +15,11 @@ namespace TouchSocket.Mqtt;
 /// <summary>
 /// 表示一个分发消息的类。
 /// </summary>
-sealed class DistributeMessage : MqttArrivedMessage
+sealed class DistributeMessage : MqttArrivedMessage, IDisposable
 {
+    internal static DistributeMessage CopyFrom(string topic, QosLevel qos, bool retain, System.Buffers.ReadOnlySequence<byte> payload)
+        => new(topic, retain, qos, new SharedPayload(payload, 1));
+
     /// <summary>
     /// 初始化 <see cref="DistributeMessage"/> 类的新实例。
     /// </summary>

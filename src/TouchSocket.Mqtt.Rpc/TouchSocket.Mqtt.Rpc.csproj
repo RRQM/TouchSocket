@@ -24,6 +24,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <ProjectReference Include="..\TouchSocket.Mqtt.Rpc.SourceGenerator\TouchSocket.Mqtt.Rpc.SourceGenerator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	  <ProjectReference Include="..\TouchSocket.Mqtt\TouchSocket.Mqtt.csproj" />
 	  <ProjectReference Include="..\TouchSocket.Rpc\TouchSocket.Rpc.csproj" />
 	</ItemGroup>

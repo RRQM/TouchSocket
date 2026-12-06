@@ -30,7 +30,7 @@ public static class SenderExtension
     /// <param name="memory">待发送的数据。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个Task对象，表示异步操作。</returns>
-    public static Task SendAsync<TClient>(this TClient client, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default) where TClient : ISender
+    public static ValueTask SendAsync<TClient>(this TClient client, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default) where TClient : ISender
     {
         var sequence = new ReadOnlySequence<byte>(memory);
         return client.SendAsync(sequence, cancellationToken);
@@ -43,7 +43,10 @@ public static class SenderExtension
     /// <param name="client">发送器实例。</param>
     /// <param name="value">待发送的字符串。</param>
     /// <returns>返回一个Task对象，表示异步操作。</returns>
-    public static async Task SendAsync<TClient>(this TClient client, string value) where TClient : ISender
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendAsync<TClient>(this TClient client, string value) where TClient : ISender
     {
         var writer = new SegmentedBytesWriter(1024);
 
@@ -71,7 +74,7 @@ public static class SenderExtension
     /// <param name="memory">待发送的数据。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个Task对象，表示异步操作。</returns>
-    public static Task SendAsync<TClient>(this TClient client, string id, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default) where TClient : IIdSender
+    public static ValueTask SendAsync<TClient>(this TClient client, string id, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default) where TClient : IIdSender
     {
         var sequence = new ReadOnlySequence<byte>(memory);
         return client.SendAsync(id, sequence, cancellationToken);
@@ -85,7 +88,10 @@ public static class SenderExtension
     /// <param name="id">发送的目标标识符。</param>
     /// <param name="value">要发送的字符串内容。</param>
     /// <returns>返回一个Task对象，表示异步操作。</returns>
-    public static async Task SendAsync<TClient>(this TClient client, string id, string value) where TClient : IIdSender
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendAsync<TClient>(this TClient client, string id, string value) where TClient : IIdSender
     {
         var writer = new SegmentedBytesWriter(1024);
 
@@ -113,7 +119,7 @@ public static class SenderExtension
     /// <param name="memory">待发送的数据。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个Task对象，代表异步操作的完成状态。</returns>
-    public static Task SendAsync<TClient>(this TClient client, EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default) where TClient : IUdpClientSender
+    public static ValueTask SendAsync<TClient>(this TClient client, EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default) where TClient : IUdpClientSender
     {
         var sequence = new ReadOnlySequence<byte>(memory);
         return client.SendAsync(endPoint, sequence, cancellationToken);
@@ -127,7 +133,10 @@ public static class SenderExtension
     /// <param name="endPoint">发送数据的目的地，可以是IP地址和端口号的组合。</param>
     /// <param name="value">需要发送的字符串内容。</param>
     /// <returns>返回一个Task对象，代表异步操作的完成状态。</returns>
-    public static async Task SendAsync<TClient>(this TClient client, EndPoint endPoint, string value) where TClient : IUdpClientSender
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendAsync<TClient>(this TClient client, EndPoint endPoint, string value) where TClient : IUdpClientSender
     {
         var writer = new SegmentedBytesWriter(1024);
 

@@ -135,7 +135,7 @@ public class MultithreadingDataAdapterTester : SafetyDisposableObject
         }
     }
 
-    private async Task OnReceived(EndPoint endPoint, ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
+    private async ValueTask OnReceived(EndPoint endPoint, ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
     {
         if (this.m_receivedCallBack != null)
         {
@@ -144,13 +144,13 @@ public class MultithreadingDataAdapterTester : SafetyDisposableObject
         Interlocked.Increment(ref this.m_count);
     }
 
-    private Task SendCallback(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    private ValueTask SendCallback(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         var array = memory.ToArray();
         var asyncByte = new QueueDataBytes(array, 0, array.Length);
         //Array.Copy(buffer, offset, asyncByte.Buffer, 0, length);
         this.m_asyncBytes.Enqueue(asyncByte);
-        return EasyTask.CompletedTask;
+        return default;
     }
 
     private bool TryGet(out List<ByteBlock> byteBlocks)

@@ -438,7 +438,13 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
 
     private HttpClient CreateHttpClient()
     {
+        // 轮询 GET 与握手/事件 POST 必须能并行；Framework 默认每主机两个连接会阻塞回调内发送。
+#if NET462
+        System.Net.ServicePointManager.FindServicePoint(new Uri(this.RemoteIpHost.ToString())).ConnectionLimit = int.MaxValue;
         this.m_httpClient ??= new HttpClient();
+#else
+        this.m_httpClient ??= new HttpClient(new HttpClientHandler { MaxConnectionsPerServer = int.MaxValue });
+#endif
         return this.m_httpClient;
     }
 
@@ -476,7 +482,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
             }
             catch (Exception ex)
             {
-                this.Logger?.LogError(ex, "Socket.IO receive loop failed.");
+                this.Logger?.LogError(ex, TouchSocket.Core.Strings.SocketIOReceiveLoopFailed);
                 this.m_connectCompletion?.TrySetException(ex);
                 if (!this.DisposedValue && !cancellationToken.IsCancellationRequested)
                 {
@@ -531,7 +537,7 @@ public class SocketIoClient : SetupConfigObject, ISocketIoClient
 
     #region Send
 
-    private Task SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken)
+    private ValueTask SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken)
     {
         this.LastSentTime = DateTimeOffset.Now;
         return this.m_transport.SendAsync(dataItems, cancellationToken);

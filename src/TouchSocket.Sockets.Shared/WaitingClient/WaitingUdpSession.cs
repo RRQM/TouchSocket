@@ -27,7 +27,7 @@ public class WaitingUdpSession : UdpSession, IWaitingResponseClient
     private readonly WaitingResponseCore m_waitingCore = new WaitingResponseCore();
 
     /// <inheritdoc/>
-    public Task<ResponsedData> SendThenResponseAsync(ReadOnlyMemory<byte> memory, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default)
+    public ValueTask<ResponsedData> SendThenResponseAsync(ReadOnlyMemory<byte> memory, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default)
     {
         var endPoint = waitingOptions?.RemoteIPHost?.EndPoint;
         return this.m_waitingCore.SendThenResponseAsync(
@@ -36,7 +36,7 @@ public class WaitingUdpSession : UdpSession, IWaitingResponseClient
     }
 
     /// <inheritdoc/>
-    public Task<ResponsedData> SendThenResponseAsync(IRequestInfo requestInfo, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default)
+    public ValueTask<ResponsedData> SendThenResponseAsync(IRequestInfo requestInfo, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default)
     {
         var endPoint = waitingOptions?.RemoteIPHost?.EndPoint;
         return this.m_waitingCore.SendThenResponseAsync(
@@ -52,7 +52,10 @@ public class WaitingUdpSession : UdpSession, IWaitingResponseClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnUdpReceived(UdpReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnUdpReceived(UdpReceivedDataEventArgs e)
     {
         if (await this.m_waitingCore.TryHandleAsync(e.EndPoint, e.Memory, e.RequestInfo).ConfigureDefaultAwait())
         {

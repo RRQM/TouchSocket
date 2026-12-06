@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -11,6 +11,7 @@
 //------------------------------------------------------------------------------
 
 using Microsoft.CodeAnalysis;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -120,6 +121,36 @@ internal static class RpcUtils
     public static INamedTypeSymbol GetGeneratorRpcProxyAttribute(Compilation compilation)
     {
         return compilation.GetTypeByMetadataName(GeneratorRpcProxyAttributeTypeName);
+    }
+
+    /// <summary>
+    /// 是否需要为当前协议生成代理，包括启用继承的父代理。
+    /// </summary>
+    public static bool IsRpcApiInterface(INamedTypeSymbol @interface, string rpcAttributeName)
+    {
+        return IsRpcApiInterface(@interface, rpcAttributeName, new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default));
+    }
+
+    private static bool IsRpcApiInterface(INamedTypeSymbol @interface, string rpcAttributeName, HashSet<INamedTypeSymbol> visited)
+    {
+        if (!visited.Add(@interface) || !@interface.HasAttribute(GeneratorRpcProxyAttributeTypeName, out var attribute))
+        {
+            return false;
+        }
+
+        if (@interface.GetMembers().OfType<IMethodSymbol>().Any(method => GetRpcAttribute(method, rpcAttributeName) != null))
+        {
+            return true;
+        }
+
+        if (attribute.NamedArguments.Any(argument => argument.Key == "InheritedInterface" && argument.Value.Value is false))
+        {
+            return false;
+        }
+
+        // Use the same protocol filter for inheritance and source emission, so a
+        // mixed-protocol contract never references an omitted parent proxy.
+        return @interface.Interfaces.Any(parent => IsRpcApiInterface(parent, rpcAttributeName, visited));
     }
 
     public static AttributeData GetRpcAttribute(IMethodSymbol method, string rpcAttName)

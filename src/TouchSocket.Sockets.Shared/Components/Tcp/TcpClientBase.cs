@@ -343,7 +343,10 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     /// 当收到适配器处理的数据时。
     /// </summary>
     /// <param name="e">包含接收到的数据事件的相关信息。</param>
-    protected virtual async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected virtual async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         await this.PluginManager.RaiseITcpReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
@@ -513,7 +516,10 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
         this.m_dataHandlingAdapter = adapter;
     }
 
-    private async Task PrivateHandleReceivedData(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask PrivateHandleReceivedData(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
     {
         await this.OnTcpReceived(this.m_receivedDataEventArgs.Reset(memory, requestInfo)).ConfigureDefaultAwait();
     }
@@ -586,7 +592,10 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     /// <param name="memory">待发送的只读字节内存块。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>一个异步任务，表示发送操作。</returns>
-    protected async Task ProtectedSendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected async ValueTask ProtectedSendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         this.ThrowIfDisposed();
         this.ThrowIfClientNotConnected();
@@ -625,7 +634,10 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     /// <param name="sequence">待发送的只读分段字节序列。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>一个异步任务，表示发送操作。</returns>
-    protected async Task ProtectedSendAsync(System.Buffers.ReadOnlySequence<byte> sequence, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected async ValueTask ProtectedSendAsync(System.Buffers.ReadOnlySequence<byte> sequence, CancellationToken cancellationToken)
     {
         this.ThrowIfDisposed();
         this.ThrowIfClientNotConnected();
@@ -675,7 +687,10 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     /// <param name="requestInfo">要发送的请求信息。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个任务，该任务代表异步操作的结果。</returns>
-    protected async Task ProtectedSendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected async ValueTask ProtectedSendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken)
     {
         // 检查是否具备发送请求的条件，如果不具备则抛出异常
         this.ThrowIfCannotSendRequestInfo();
@@ -707,7 +722,10 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession
     /// <param name="requestInfoBuilder">请求信息构建器实例。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个任务，该任务代表异步操作的结果。</returns>
-    protected async Task ProtectedSendAsync<TRequestInfoBuilder>(TRequestInfoBuilder requestInfoBuilder, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected async ValueTask ProtectedSendAsync<TRequestInfoBuilder>(TRequestInfoBuilder requestInfoBuilder, CancellationToken cancellationToken)
         where TRequestInfoBuilder : IBytesBuilder
     {
         this.ThrowIfDisposed();

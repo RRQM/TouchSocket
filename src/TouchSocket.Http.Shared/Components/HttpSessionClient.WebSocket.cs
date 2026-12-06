@@ -58,7 +58,10 @@ public abstract partial class HttpSessionClient
     /// 此方法通过调用插件管理器来通知所有实现了<see cref="IWebSocketReceivedPlugin"/>接口的插件，
     /// 使它们能够处理接收到的WebSocket数据。这样做可以扩展数据处理逻辑，而无需直接修改此方法。
     /// </remarks>
-    protected virtual async Task OnWebSocketReceived(IWebSocket webSocket, WSDataFrameEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected virtual async ValueTask OnWebSocketReceived(IWebSocket webSocket, WSDataFrameEventArgs e)
     {
         await this.PluginManager.RaiseIWebSocketReceivedPluginAsync(this.ServiceProvider, webSocket, e).ConfigureDefaultAwait();
     }

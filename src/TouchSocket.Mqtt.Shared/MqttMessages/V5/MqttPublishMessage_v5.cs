@@ -14,7 +14,7 @@ namespace TouchSocket.Mqtt;
 
 public partial class MqttPublishMessage
 {
-    private readonly List<uint> m_subscriptionIdentifiers = new List<uint>();
+    private List<uint> m_subscriptionIdentifiers;
 
     /// <summary>
     /// 获取或设置内容类型。
@@ -44,7 +44,7 @@ public partial class MqttPublishMessage
     /// <summary>
     /// 获取订阅标识符列表。
     /// </summary>
-    public IReadOnlyList<uint> SubscriptionIdentifiers => this.m_subscriptionIdentifiers;
+    public IReadOnlyList<uint> SubscriptionIdentifiers => this.m_subscriptionIdentifiers ?? (IReadOnlyList<uint>)Array.Empty<uint>();
 
     /// <summary>
     /// 获取或设置主题别名。
@@ -71,9 +71,12 @@ public partial class MqttPublishMessage
         MqttExtension.WriteResponseTopic(ref byteBlockWriter, this.ResponseTopic);
         MqttExtension.WriteCorrelationData(ref byteBlockWriter, this.CorrelationData.Span);
 
-        foreach (var item in this.m_subscriptionIdentifiers)
+        if (this.m_subscriptionIdentifiers != null)
         {
-            MqttExtension.WriteSubscriptionIdentifier(ref byteBlockWriter, item);
+            foreach (var item in this.m_subscriptionIdentifiers)
+            {
+                MqttExtension.WriteSubscriptionIdentifier(ref byteBlockWriter, item);
+            }
         }
 
         MqttExtension.WriteContentType(ref byteBlockWriter, this.ContentType);
@@ -123,7 +126,7 @@ public partial class MqttPublishMessage
                     this.CorrelationData = propertiesReader.ReadCorrelationData(ref reader);
                     break;
                 case MqttPropertyId.SubscriptionIdentifier:
-                    this.m_subscriptionIdentifiers.Add(propertiesReader.ReadSubscriptionIdentifier(ref reader));
+                    (this.m_subscriptionIdentifiers ??= new List<uint>()).Add(propertiesReader.ReadSubscriptionIdentifier(ref reader));
                     break;
                 case MqttPropertyId.ContentType:
                     this.ContentType = propertiesReader.ReadContentType(ref reader);

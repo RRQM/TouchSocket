@@ -26,38 +26,38 @@ public class RpcAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor s_rule_Rpc0001 = new DiagnosticDescriptor(
         "Rpc0001",
-        "用于判断源生成接口函数是否使用了构造入参",
-        "{0}使用了构造函数设置，这在源生成时将无法生效，所以可能会导致调用失败，所以请考虑使用NamedArguments设置。例如：“MethodInvoke =true”",
+        "Attribute constructor values are ignored",
+        "{0} sets values through its constructor. The source generator ignores these values, which may cause calls to fail. Use named arguments instead, for example: MethodInvoke = true.",
         "Rpc", DiagnosticSeverity.Warning, isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor s_rule_Rpc0002 = new DiagnosticDescriptor(
         "Rpc0002",
-        "用于判断Rpc函数是否为静态函数",
-        "{0}是静态函数，这在Rpc中是不允许的。",
+        "RPC method cannot be static",
+        "RPC method {0} is static. Remove static from the method.",
         "Rpc", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor s_rule_Rpc0003 = new DiagnosticDescriptor(
        "Rpc0003",
-       "用于判断Rpc函数是否为异步void",
-       "{0}是异步Rpc，但是返回值为void，这在Rpc中是不允许的，请将返回值改为Task。",
+       "Async RPC method cannot return void",
+       "Async RPC method {0} returns void. Change its return type to Task.",
        "Rpc", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor s_rule_Rpc0004 = new DiagnosticDescriptor(
        "Rpc0004",
-       "用于判断Rpc函数是否有重载函数",
-       "Rpc中{0}函数出现重载，这是不允许的。",
+       "RPC method overloads are not allowed",
+       "RPC method {0} has overloads. Use a different name for each RPC method.",
        "Rpc", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor s_rule_Rpc0005 = new DiagnosticDescriptor(
        "Rpc0005",
-       "用于判断Rpc函数是否有ref、out、in参数",
-       "Rpc中{0}函数出现ref、out、in参数，这是不允许的。",
+       "RPC parameters cannot use ref, out, or in",
+       "RPC method {0} has a ref, out, or in parameter. Remove these modifiers from its parameters.",
        "Rpc", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor s_rule_Rpc0006 = new DiagnosticDescriptor(
       "Rpc0006",
-      "用于判断Rpc函数参数是否为接口或抽象类且没有标识[FromServices]",
-      "Rpc中{0}函数{1}参数为接口或抽象类，且没有标识[FromServices]，这是不允许的。",
+      "RPC parameter needs FromServices",
+      "Parameter {1} of RPC method {0} is an interface or abstract class. Add [FromServices] to the parameter.",
       "Rpc", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     #endregion DiagnosticDescriptors

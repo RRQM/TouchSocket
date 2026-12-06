@@ -47,7 +47,7 @@ public class WebSocketJsonRpcClient : WebSocketClientBase, IWebSocketJsonRpcClie
 
     #region JsonRpcActor
 
-    private Task SendAction(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    private ValueTask SendAction(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         var dataFrame = new WSDataFrame(memory)
         {
@@ -100,7 +100,10 @@ public class WebSocketJsonRpcClient : WebSocketClientBase, IWebSocketJsonRpcClie
     }
 
     /// <inheritdoc/>
-    protected override async Task OnWebSocketReceived(WSDataFrameEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnWebSocketReceived(WSDataFrameEventArgs e)
     {
         var frame = e.DataFrame;
         if (frame.IsText)

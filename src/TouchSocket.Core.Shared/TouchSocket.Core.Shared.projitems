@@ -185,6 +185,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\IPluginObject.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\PluginBase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\PluginEntity.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Plugins\IPluginMethodInvoker.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\PluginEventArgs.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\PluginInvokeLine.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\PluginManager.cs" />
@@ -252,6 +253,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Threading\AsyncAutoResetEvent.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Threading\AsyncExchange.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Threading\AsyncManualResetEvent.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Threading\CancellationTokenPool.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Threading\EasyTask\EasyTask.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Threading\EasyTask\EasyTask_Run.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Threading\EasyTask\EasyTask_SafeNewRun.cs" />

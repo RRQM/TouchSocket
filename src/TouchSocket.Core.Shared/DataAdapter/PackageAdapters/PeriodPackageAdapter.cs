@@ -28,7 +28,7 @@ public class PeriodPackageAdapter : SingleStreamDataHandlingAdapter
     private long m_fireCount;
 
     /// <inheritdoc/>
-    protected override Task PreviewReceivedAsync<TReader>(TReader reader)
+    protected override ValueTask PreviewReceivedAsync<TReader>(TReader reader)
     {
         this.m_exceptionDispatchInfo?.Throw();
 
@@ -48,7 +48,7 @@ public class PeriodPackageAdapter : SingleStreamDataHandlingAdapter
         this.ThrowIfMoreThanMaxPackageSize(this.m_dataCount);
 
         _ = EasyTask.SafeRun(this.DelayGo);
-        return EasyTask.CompletedTask;
+        return default;
     }
 
     /// <inheritdoc/>

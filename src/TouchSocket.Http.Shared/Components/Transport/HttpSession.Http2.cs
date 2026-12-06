@@ -160,7 +160,10 @@ internal sealed partial class HttpSession
 
             try
             {
-                await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this.m_owner, eventArgs).ConfigureDefaultAwait();
+                if (this.ReceivedHttpRequest is { } handler)
+                    await handler(httpContext).ConfigureDefaultAwait();
+                else
+                    await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this.m_owner, eventArgs).ConfigureDefaultAwait();
 
                 if (!response.Responsed)
                 {
@@ -199,7 +202,10 @@ internal sealed partial class HttpSession
     /// <summary>
     /// 发送完整响应（HEADERS + DATA）。
     /// </summary>
-    internal async Task Http2SendResponseAsync(int streamId, IList<Http2Header> headers, ReadOnlyMemory<byte> body, CancellationToken ct)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    internal async ValueTask Http2SendResponseAsync(int streamId, IList<Http2Header> headers, ReadOnlyMemory<byte> body, CancellationToken ct)
     {
         var endStream = body.IsEmpty;
         await this.Http2SendResponseHeadersOnlyAsync(streamId, headers, endStream, ct).ConfigureDefaultAwait();
@@ -212,7 +218,10 @@ internal sealed partial class HttpSession
     /// <summary>
     /// 仅发送 HEADERS 帧（流式响应第一帧）。
     /// </summary>
-    internal async Task Http2SendResponseHeadersOnlyAsync(int streamId, IList<Http2Header> headers, bool endStream, CancellationToken ct)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    internal async ValueTask Http2SendResponseHeadersOnlyAsync(int streamId, IList<Http2Header> headers, bool endStream, CancellationToken ct)
     {
         await this.m_http2ResponseLock.WaitAsync(ct).ConfigureDefaultAwait();
         try
@@ -251,7 +260,10 @@ internal sealed partial class HttpSession
 
     #region HTTP/2 帧处理
 
-    private async Task Http2ProcessFrameAsync(Http2FrameHeader header, ReadOnlyMemory<byte> payload)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask Http2ProcessFrameAsync(Http2FrameHeader header, ReadOnlyMemory<byte> payload)
     {
         if (header.PayloadLength > this.m_http2LocalSettings.MaxFrameSize)
         {
@@ -288,7 +300,10 @@ internal sealed partial class HttpSession
         }
     }
 
-    private async Task Http2ProcessDataFrameAsync(Http2FrameHeader header, ReadOnlyMemory<byte> payload)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask Http2ProcessDataFrameAsync(Http2FrameHeader header, ReadOnlyMemory<byte> payload)
     {
         if (header.StreamId == 0)
         {
@@ -382,7 +397,10 @@ internal sealed partial class HttpSession
         }
     }
 
-    private async Task Http2ProcessSettingsFrameAsync(Http2FrameHeader header, ReadOnlyMemory<byte> payload)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask Http2ProcessSettingsFrameAsync(Http2FrameHeader header, ReadOnlyMemory<byte> payload)
     {
         if (header.StreamId != 0)
         {
@@ -413,7 +431,10 @@ internal sealed partial class HttpSession
         await this.m_http2ServerWriter.WriteSettingsAsync(this.m_http2LocalSettings, isAck: true, this.m_http2ClosedToken).ConfigureDefaultAwait();
     }
 
-    private async Task Http2ProcessPingFrameAsync(Http2FrameHeader header, ReadOnlyMemory<byte> payload)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask Http2ProcessPingFrameAsync(Http2FrameHeader header, ReadOnlyMemory<byte> payload)
     {
         if (header.StreamId != 0)
         {
@@ -470,7 +491,10 @@ internal sealed partial class HttpSession
         return payload.Slice(offset, payload.Length - offset - padLength);
     }
 
-    private async Task<Http2Frame> Http2ServerReadNextFrameAsync(CancellationToken ct)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    private async ValueTask<Http2Frame> Http2ServerReadNextFrameAsync(CancellationToken ct)
     {
         var reader = this.m_http2ServerReader;
         while (true)
@@ -507,7 +531,7 @@ internal sealed partial class HttpSession
             if (result.IsCompleted)
             {
                 reader.AdvanceTo(buffer.End);
-                throw new IOException("HTTP/2 帧未完整接收。");
+                throw new IOException(TouchSocket.Core.Strings.Http2FrameNotFullyReceived);
             }
             reader.AdvanceTo(buffer.Start, buffer.End);
         }

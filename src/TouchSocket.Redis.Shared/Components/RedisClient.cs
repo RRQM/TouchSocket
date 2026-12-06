@@ -36,7 +36,7 @@ public class RedisClient : TcpClientBase, IRedisClient
         {
             try
             {
-                await this.CloseAsync("Redis AUTH failed").ConfigureDefaultAwait();
+                await this.CloseAsync(TouchSocket.Core.Strings.RedisAuthenticationFailed).ConfigureDefaultAwait();
             }
             catch
             {
@@ -50,7 +50,7 @@ public class RedisClient : TcpClientBase, IRedisClient
     /// <summary>
     /// 发送 Redis 值，并且不等待响应。
     /// </summary>
-    public Task SendRedisValueAsync(RedisValue value, CancellationToken cancellationToken = default)
+    public ValueTask SendRedisValueAsync(RedisValue value, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync<RedisValue>(value, cancellationToken);
     }
@@ -58,7 +58,10 @@ public class RedisClient : TcpClientBase, IRedisClient
     /// <summary>
     /// 执行 Redis 命令。
     /// </summary>
-    public async Task<RedisValue> ExecuteAsync(RedisValue command, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<RedisValue> ExecuteAsync(RedisValue command, CancellationToken cancellationToken = default)
     {
         var pending = new PendingRequest(cancellationToken);
         lock (this.m_syncRoot)
@@ -95,7 +98,10 @@ public class RedisClient : TcpClientBase, IRedisClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         if (e.RequestInfo is RedisValue value)
         {

@@ -11,6 +11,7 @@
 //------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
 using System.Reflection;
 
 namespace TouchSocket.Core;
@@ -104,6 +105,35 @@ public class Method
     /// 返回值的Task类型。
     /// </summary>
     public MethodReturnKind ReturnKind => this.m_dynamicMethodInfo.ReturnKind;
+
+    // 注册时创建一次；优先使用源生成调用器，在 AOT 下也无需动态代码或参数数组。
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "AOT 插件优先使用源生成调用器；动态调用不可用时保留反射兼容路径。")]
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "插件注册时的方法元数据已由调用方保留。")]
+    internal Func<object, object, PluginEventArgs, Task> CreatePluginInvoker()
+    {
+        if (this.m_dynamicMethodInfo is IPluginMethodInvoker invoker)
+        {
+            return invoker.InvokePluginAsync;
+        }
+
+        try
+        {
+            var instance = Expression.Parameter(typeof(object), "instance");
+            var sender = Expression.Parameter(typeof(object), "sender");
+            var e = Expression.Parameter(typeof(PluginEventArgs), "e");
+            var parameters = this.Info.GetParameters();
+            var call = Expression.Call(this.Info.IsStatic ? null : Expression.Convert(instance, this.Info.DeclaringType),
+                this.Info, Expression.Convert(sender, parameters[0].ParameterType), Expression.Convert(e, parameters[1].ParameterType));
+            var handler = Expression.Lambda<Func<object, object, PluginEventArgs, Task>>(call, instance, sender, e).Compile();
+            // 旧生成器或非生成调用器对 null Task 的异常类型可能不同，保留其结果处理语义。
+            return (target, source, args) => handler(target, source, args) ?? this.m_dynamicMethodInfo.GetResultAsync(null);
+        }
+        catch
+        {
+            // 兼容旧的生成器及禁止动态代码的运行时；不改变反射调用的异常语义。
+            return (instance, sender, e) => this.InvokeAsync(instance, sender, e);
+        }
+    }
 
     #region Invoke
 

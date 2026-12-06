@@ -23,13 +23,13 @@ public class WaitingTcpClient : TcpClient, IWaitingResponseClient
     private readonly WaitingResponseCore m_waitingCore = new WaitingResponseCore();
 
     /// <inheritdoc/>
-    public Task<ResponsedData> SendThenResponseAsync(ReadOnlyMemory<byte> memory, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default)
+    public ValueTask<ResponsedData> SendThenResponseAsync(ReadOnlyMemory<byte> memory, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default)
     {
         return this.m_waitingCore.SendThenResponseAsync(token => this.SendAsync(memory, token), waitingOptions?.FilterFuncAsync, default, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<ResponsedData> SendThenResponseAsync(IRequestInfo requestInfo, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default)
+    public ValueTask<ResponsedData> SendThenResponseAsync(IRequestInfo requestInfo, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default)
     {
         return this.m_waitingCore.SendThenResponseAsync(token => this.SendAsync(requestInfo, token), waitingOptions?.FilterFuncAsync, default, cancellationToken);
     }
@@ -42,7 +42,10 @@ public class WaitingTcpClient : TcpClient, IWaitingResponseClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         if (await this.m_waitingCore.TryHandleAsync(default, e.Memory, e.RequestInfo).ConfigureDefaultAwait())
         {

@@ -54,7 +54,9 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
     /// <summary>
     /// 获取或设置发送动作。
     /// </summary>
-    public Func<ReadOnlyMemory<byte>, CancellationToken, Task> SendAction { get; set; }
+    public Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> SendAction { get; set; }
+
+    internal Func<OutgoingMessage, CancellationToken, ValueTask> SendMessageAction { get; set; }
 
     /// <summary>
     /// 获取或设置序列化转换器。
@@ -86,7 +88,10 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
     /// <param name="memory">输入内存。</param>
     /// <param name="callContext">调用上下文。</param>
     /// <returns>任务。</returns>
-    public async Task InputReceiveAsync(ReadOnlyMemory<byte> memory, JsonRpcCallContextBase callContext)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask InputReceiveAsync(ReadOnlyMemory<byte> memory, JsonRpcCallContextBase callContext)
     {
         try
         {
@@ -156,16 +161,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
 
         try
         {
-            var byteBlock = new ByteBlock(1024 * 64);
-            try
-            {
-                this.m_jsonRpcConverter.WriteRequest(byteBlock, invokeKey, id, parameters, this.SerializerOptions);
-                await this.SendAction(byteBlock.Memory, cancellationToken).ConfigureDefaultAwait();
-            }
-            finally
-            {
-                byteBlock.Dispose();
-            }
+            await this.SendMessageAsync(new OutgoingMessage(this, invokeKey, id, parameters, null, 0, null), cancellationToken).ConfigureDefaultAwait();
 
             switch (invokeOption.FeedbackType)
             {
@@ -411,16 +407,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
     {
         try
         {
-            var byteBlock = new ByteBlock(1024 * 64);
-            try
-            {
-                this.m_jsonRpcConverter.WriteResponse(byteBlock, callContext.JsonRpcId, result, error.Code, error.Message, this.SerializerOptions);
-                await this.SendAction(byteBlock.Memory, CancellationToken.None).ConfigureDefaultAwait();
-            }
-            finally
-            {
-                byteBlock.Dispose();
-            }
+            await this.SendMessageAsync(new OutgoingMessage(this, null, callContext.JsonRpcId, null, result, error.Code, error.Message), CancellationToken.None).ConfigureDefaultAwait();
         }
         catch (Exception ex)
         {
@@ -481,6 +468,53 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
     }
 
     #region Class
+
+    private ValueTask SendMessageAsync(OutgoingMessage message, CancellationToken token)
+    {
+        return this.SendMessageAction is { } send ? send(message, token) : this.SendBufferedMessageAsync(message, token);
+    }
+
+    private async ValueTask SendBufferedMessageAsync(OutgoingMessage message, CancellationToken token)
+    {
+        using var block = new ByteBlock(1024);
+        var writer = block;
+        message.Build(ref writer);
+        await this.SendAction(block.Memory, token).ConfigureDefaultAwait();
+    }
+
+    internal readonly struct OutgoingMessage(JsonRpcActor actor, string method, int? id, object[] parameters,
+        object result, int errorCode, string errorMessage) : IBytesBuilder
+    {
+        public int MaxLength => 1024;
+        public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter
+        {
+            // Utf8JsonWriter 接收引用型 IBufferWriter；适配器按具体 writer 类型池化，避免值类型装箱。
+            var adapter = JsonBufferWriter<TWriter>.Rent(writer);
+            try
+            {
+                if (method != null) actor.m_jsonRpcConverter.WriteRequest(adapter, method, id, parameters, actor.SerializerOptions);
+                else actor.m_jsonRpcConverter.WriteResponse(adapter, id, result, errorCode, errorMessage, actor.SerializerOptions);
+            }
+            finally { writer = adapter.Writer; adapter.Return(); }
+        }
+    }
+
+    private sealed class JsonBufferWriter<TWriter> : System.Buffers.IBufferWriter<byte> where TWriter : IBytesWriter
+    {
+        [ThreadStatic] private static JsonBufferWriter<TWriter> s_cached;
+        internal TWriter Writer;
+        internal static JsonBufferWriter<TWriter> Rent(TWriter writer)
+        {
+            var adapter = s_cached ?? new();
+            s_cached = null;
+            adapter.Writer = writer;
+            return adapter;
+        }
+        internal void Return() { this.Writer = default; s_cached = this; }
+        public void Advance(int count) => this.Writer.Advance(count);
+        public Memory<byte> GetMemory(int sizeHint = 0) => this.Writer.GetMemory(sizeHint);
+        public Span<byte> GetSpan(int sizeHint = 0) => this.Writer.GetSpan(sizeHint);
+    }
 
     /// <summary>
     /// JsonRpc错误。

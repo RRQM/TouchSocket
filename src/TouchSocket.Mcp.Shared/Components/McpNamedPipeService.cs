@@ -34,11 +34,11 @@ public class McpNamedPipeService : NamedPipeService<McpNamedPipeSessionClient>
         var options = config.GetValue(McpConfigExtension.McpServerOptionsProperty);
         if (options?.JsonSerializerOptions.WriteIndented == true)
         {
-            throw new InvalidOperationException("MCP named pipe messages require compact JSON. WriteIndented must be false.");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.McpConnectionRunFailedNamedPipeMessagesRequireCompact);
         }
         if (this.ServiceProvider.GetService<IRpcServerProvider>() == null)
         {
-            throw new InvalidOperationException("IRpcServerProvider is required for McpNamedPipeService.");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.IRpcServerProviderIsRequiredForMcpNamedPipeService);
         }
     }
 }

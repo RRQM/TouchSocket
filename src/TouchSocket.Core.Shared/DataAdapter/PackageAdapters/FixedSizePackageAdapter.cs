@@ -38,7 +38,10 @@ public class FixedSizePackageAdapter : SingleStreamDataHandlingAdapter
     /// 预处理接收到的数据。
     /// </summary>
     /// <param name="reader">数据读取器。</param>
-    protected override async Task PreviewReceivedAsync<TReader>(TReader reader)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask PreviewReceivedAsync<TReader>(TReader reader)
     {
         while (reader.BytesRemaining > 0)
         {

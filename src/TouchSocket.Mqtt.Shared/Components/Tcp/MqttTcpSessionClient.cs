@@ -64,7 +64,15 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
         await this.PluginManager.RaiseIMqttMessageDiscardedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
-    private async Task PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)
+    private ValueTask PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)
+    {
+        return this.PrivateMqttOnSendValueAsync(message, cancellationToken);
+    }
+
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask PrivateMqttOnSendValueAsync(MqttMessage message, CancellationToken cancellationToken)
     {
         var locker = base.Transport.WriteLocker;
         await locker.WaitAsync(cancellationToken);
@@ -106,6 +114,7 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
         {
             mqttActor.CancelPendingOperations();
             mqttActor.OutputSendAsync = null;
+            mqttActor.OutputSendValueTaskAsync = null;
             mqttActor.Connecting = null;
             mqttActor.Connected = null;
             mqttActor.MessageArrived = null;
@@ -129,7 +138,10 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         if (e.RequestInfo is MqttMessage mqttMessage)
         {
@@ -143,8 +155,10 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
 
                 this.m_cleanSession = mqttConnectMessage.CleanSession;
                 var actor = this.m_mqttBroker.GetOrCreateMqttSessionActor(mqttConnectMessage.ClientId);
+                actor.ReleaseConnection();
 
                 actor.OutputSendAsync = this.PrivateMqttOnSend;
+                actor.OutputSendValueTaskAsync = this.PrivateMqttOnSendValueAsync;
                 actor.Connecting = this.PrivateMqttOnConnecting;
                 actor.Connected = this.PrivateMqttOnConnected;
                 actor.MessageArrived = this.PrivateMqttOnMessageArrived;

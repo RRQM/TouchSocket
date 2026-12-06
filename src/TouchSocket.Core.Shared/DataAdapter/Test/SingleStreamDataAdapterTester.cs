@@ -137,7 +137,7 @@ public class SingleStreamDataAdapterTester : DisposableObject
         }
     }
 
-    private async Task OnReceived(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
+    private async ValueTask OnReceived(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
     {
         this.m_count++;
         if (this.m_receivedCallBack != null)
@@ -172,7 +172,7 @@ public class SingleStreamDataAdapterTester : DisposableObject
         }
     }
 
-    private async Task SendCallback(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    private async ValueTask SendCallback(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         var offset = 0;
         while (true)

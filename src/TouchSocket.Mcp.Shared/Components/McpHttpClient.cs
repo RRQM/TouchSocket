@@ -40,7 +40,7 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
     {
         if (this.m_endpoint == null)
         {
-            throw new InvalidOperationException("McpHttpClient has not been setup.");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.McpHttpClientHasNotBeenSetup);
         }
 
         this.m_clientBase.SetConnected(true);
@@ -184,7 +184,7 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
         this.m_endpoint = this.HttpClient.BaseAddress;
         if (this.m_endpoint == null)
         {
-            throw new InvalidOperationException("McpHttpClient endpoint is required.");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.McpHttpClientEndpointIsRequired);
         }
 
         this.m_sessionId = null;
@@ -204,7 +204,10 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
         base.SafetyDispose(disposing);
     }
 
-    private async Task SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
     {
         using var content = new ReadOnlyMemoryContent(data);
         content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
@@ -242,7 +245,7 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
 
         if (!httpResponse.IsSuccessStatusCode)
         {
-            throw new InvalidOperationException($"MCP HTTP request failed with status {statusCode}.");
+            throw new InvalidOperationException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedHTTPRequestFailedWithStatus, statusCode));
         }
 
         var responseBytes = await httpResponse.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
@@ -254,11 +257,11 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
 
     private sealed class McpClientBaseImpl : McpClientBase
     {
-        private Func<ReadOnlyMemory<byte>, CancellationToken, Task> m_sendAction;
+        private Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> m_sendAction;
         private bool m_connected;
         private bool m_setup;
 
-        public void Bind(Func<ReadOnlyMemory<byte>, CancellationToken, Task> sendAction, McpClientOptions options)
+        public void Bind(Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> sendAction, McpClientOptions options)
         {
             this.m_sendAction = sendAction;
             this.SetOptions(options);
@@ -276,7 +279,7 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
             this.OnReceiveData(data, cancellationToken);
         }
 
-        protected override Task SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+        protected override ValueTask SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
         {
             return this.m_sendAction(data, cancellationToken);
         }
@@ -286,7 +289,7 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
             this.ThrowIfNotSetup();
             if (!this.m_connected)
             {
-                throw new InvalidOperationException("McpHttpClient has not connected.");
+                throw new InvalidOperationException(TouchSocket.Core.Strings.McpHttpClientHasNotConnected);
             }
         }
 
@@ -294,7 +297,7 @@ public sealed class McpHttpClient : HttpClientSlim, IMcpClient
         {
             if (!this.m_setup)
             {
-                throw new InvalidOperationException("McpHttpClient has not been setup.");
+                throw new InvalidOperationException(TouchSocket.Core.Strings.McpHttpClientHasNotBeenSetup);
             }
         }
     }

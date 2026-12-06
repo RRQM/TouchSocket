@@ -32,6 +32,7 @@ public class MqttTcpClient : TcpClientBase, IMqttTcpClient
         var actor = new MqttClientActor
         {
             OutputSendAsync = this.PrivateMqttOnSend,
+            OutputSendValueTaskAsync = this.PrivateMqttOnSendValueAsync,
             Connecting = this.PrivateMqttOnConnecting,
             Connected = this.PrivateMqttOnConnected,
             Closing = this.PrivateMqttOnClosing,
@@ -62,12 +63,20 @@ public class MqttTcpClient : TcpClientBase, IMqttTcpClient
         await this.PluginManager.RaiseIMqttReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
-    private async Task PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)
+    private ValueTask PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)
     {
         if (message.MessageType == MqttMessageType.Connect)
         {
             this.m_mqttAdapter.Version = message.Version;
         }
+        return this.PrivateMqttOnSendValueAsync(message, cancellationToken);
+    }
+
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask PrivateMqttOnSendValueAsync(MqttMessage message, CancellationToken cancellationToken)
+    {
         var locker = base.Transport.WriteLocker;
         await locker.WaitAsync(cancellationToken).ConfigureDefaultAwait();
         try
@@ -132,9 +141,9 @@ public class MqttTcpClient : TcpClientBase, IMqttTcpClient
                 _ = Task.Run(async () =>
                 {
                     await Task.Yield();
-                    await this.CloseAsync($"Connection failed with reason: {connAckMessage.ReturnCode}，reasonString: {connAckMessage.ReasonString}").ConfigureDefaultAwait();
+                    await this.CloseAsync(string.Format(TouchSocket.Core.Strings.MqttConnectionFailedWithReason, connAckMessage.ReturnCode, connAckMessage.ReasonString)).ConfigureDefaultAwait();
                 });
-                ThrowHelper.ThrowException($"Connection failed with reason: {connAckMessage.ReturnCode}，reasonString: {connAckMessage.ReasonString}");
+                ThrowHelper.ThrowException(string.Format(TouchSocket.Core.Strings.MqttConnectionFailedWithReason, connAckMessage.ReturnCode, connAckMessage.ReasonString));
             }
             await this.PluginManager.RaiseIMqttConnectedPluginAsync(this.ServiceProvider, this, new MqttConnectedEventArgs(connectMessage, connAckMessage)).ConfigureDefaultAwait();
         }
@@ -151,20 +160,20 @@ public class MqttTcpClient : TcpClientBase, IMqttTcpClient
     }
 
     /// <inheritdoc/>
-    public Task PublishAsync(MqttPublishMessage mqttMessage, CancellationToken cancellationToken = default)
+    public ValueTask PublishAsync(MqttPublishMessage mqttMessage, CancellationToken cancellationToken = default)
     {
         return this.m_mqttActor.PublishAsync(mqttMessage, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<MqttSubAckMessage> SubscribeAsync(MqttSubscribeMessage message, CancellationToken cancellationToken = default)
+    public ValueTask<MqttSubAckMessage> SubscribeAsync(MqttSubscribeMessage message, CancellationToken cancellationToken = default)
     {
         //订阅
         return this.m_mqttActor.SubscribeAsync(message, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<MqttUnsubAckMessage> UnsubscribeAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken = default)
+    public ValueTask<MqttUnsubAckMessage> UnsubscribeAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken = default)
     {
         return this.m_mqttActor.UnsubscribeAsync(message, cancellationToken);
     }
@@ -187,7 +196,10 @@ public class MqttTcpClient : TcpClientBase, IMqttTcpClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         if (e.RequestInfo is MqttMessage mqttMessage)
         {

@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Consul" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TouchSocket.Dmtp" />
+    <PackageReference Include="TouchSocket.JsonRpc" />
+    <PackageReference Include="TouchSocket.WebApi" />
+    <PackageReference Include="TouchSocket.XmlRpc" />
+  </ItemGroup>
+</Project>

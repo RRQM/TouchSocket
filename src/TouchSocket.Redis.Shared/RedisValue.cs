@@ -460,13 +460,13 @@ public sealed class RedisValue : IRequestInfo, IBytesBuilder
         {
             case RedisValueKind.SimpleString:
             case RedisValueKind.Error:
-                return Encoding.UTF8.GetByteCount(this.m_text ?? string.Empty);
+                return Encoding.UTF8.GetMaxByteCount(this.m_text?.Length ?? 0);
             case RedisValueKind.BulkString:
                 if (this.m_bytes is not null)
                 {
                     return this.m_bytes.Length;
                 }
-                return this.m_hasMemory ? this.m_memory.Length : Encoding.UTF8.GetByteCount(this.m_text ?? string.Empty);
+                return this.m_hasMemory ? this.m_memory.Length : Encoding.UTF8.GetMaxByteCount(this.m_text?.Length ?? 0);
             case RedisValueKind.Array:
                 var length = 0;
                 for (var i = 0; i < this.m_items.Length; i++)

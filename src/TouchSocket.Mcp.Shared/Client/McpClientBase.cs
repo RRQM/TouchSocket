@@ -68,8 +68,8 @@ public abstract class McpClientBase : IMcpClient
             Capabilities = this.ClientOptions.Capabilities
         }, cancellationToken).ConfigureAwait(false);
 
-        var notificationBytes = McpMessageSerializer.BuildNotification(McpMethods.NotificationsInitialized, null, this.ClientOptions.JsonSerializerOptions);
-        await this.SendDataAsync(notificationBytes, cancellationToken).ConfigureAwait(false);
+        var notification = new McpNotification { Method = McpMethods.NotificationsInitialized, SerializerOptions = this.ClientOptions.JsonSerializerOptions };
+        await this.SendMessageAsync(notification, cancellationToken).ConfigureAwait(false);
 
         return result;
     }
@@ -109,7 +109,7 @@ public abstract class McpClientBase : IMcpClient
 
             if (!visitedCursors.Add(cursor))
             {
-                throw new InvalidOperationException("MCP tools/list returned a repeated cursor.");
+                throw new InvalidOperationException(TouchSocket.Core.Strings.McpConnectionRunFailedToolsListReturnedARepeated);
             }
         }
     }
@@ -296,7 +296,7 @@ public abstract class McpClientBase : IMcpClient
     {
         if (!visitedCursors.Add(cursor))
         {
-            throw new InvalidOperationException($"MCP {method} returned a repeated cursor.");
+            throw new InvalidOperationException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedReturnedARepeatedCursor, method));
         }
     }
 
@@ -305,7 +305,15 @@ public abstract class McpClientBase : IMcpClient
     /// </summary>
     /// <param name="data">要发送的字节数据。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    protected abstract Task SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken);
+    protected abstract ValueTask SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken);
+
+    internal virtual async ValueTask SendMessageAsync(IBytesBuilder message, CancellationToken cancellationToken)
+    {
+        using var owner = new ByteBlock(1024);
+        var writer = owner;
+        message.Build(ref writer);
+        await this.SendDataAsync(owner.Memory, cancellationToken).ConfigureDefaultAwait();
+    }
 
     /// <summary>
     /// 当传输层接收到数据时调用，处理响应消息并完成对应的等待。
@@ -374,11 +382,11 @@ public abstract class McpClientBase : IMcpClient
         {
             Id = idElement,
             Method = method,
-            Params = paramsElement
+            Params = paramsElement,
+            SerializerOptions = this.ClientOptions.JsonSerializerOptions
         };
 
-        var requestBytes = McpMessageSerializer.SerializeToBytes(request, this.ClientOptions.JsonSerializerOptions);
-        await this.SendDataAsync(requestBytes, cancellationToken).ConfigureAwait(false);
+        await this.SendMessageAsync(request, cancellationToken).ConfigureAwait(false);
 
         this.ThrowIfNotConnected();
 
@@ -394,19 +402,19 @@ public abstract class McpClientBase : IMcpClient
 
         if (status != WaitDataStatus.Success)
         {
-            throw new TimeoutException($"MCP request '{method}' timed out.");
+            throw new TimeoutException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedRequestTimedOut, method));
         }
 
         var completedResult = waitData.CompletedData;
         if (completedResult?.Response == null)
         {
-            throw new InvalidOperationException($"MCP request '{method}' received null response.");
+            throw new InvalidOperationException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedRequestReceivedNullResponse, method));
         }
 
         var response = completedResult.Response;
         if (!response.IsSuccess)
         {
-            throw new InvalidOperationException($"MCP error [{response.Error.Code}]: {response.Error.Message}");
+            throw new InvalidOperationException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedError, response.Error.Code, response.Error.Message));
         }
 
         if (!response.Result.HasValue || response.Result.Value.ValueKind == JsonValueKind.Null)

@@ -47,7 +47,7 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
     public DateTimeOffset LastSentTime => this.m_client.LastSentTime;
     public ILogger Logger => this.m_client.Logger;
     public bool Online => this.m_webSocket.Online;
-    public IPluginManager PluginManager => this.m_client.PluginManager;
+    public IPluginManager PluginManager => ((IPluginObject)this.m_client).PluginManager;
     public Protocol Protocol => new Protocol("mqtt");
     public IServiceProvider ServiceProvider => this.m_client.ServiceProvider;
 
@@ -112,6 +112,7 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
             {
                 mqttActor.CancelPendingOperations();
                 mqttActor.OutputSendAsync = null;
+                mqttActor.OutputSendValueTaskAsync = null;
                 mqttActor.Connecting = null;
                 mqttActor.Connected = null;
                 mqttActor.MessageArrived = null;
@@ -139,8 +140,10 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
 
             this.m_cleanSession = mqttConnectMessage.CleanSession;
             var actor = this.m_mqttBroker.GetOrCreateMqttSessionActor(mqttConnectMessage.ClientId);
+            actor.ReleaseConnection();
 
             actor.OutputSendAsync = this.PrivateMqttOnSend;
+            actor.OutputSendValueTaskAsync = this.PrivateMqttOnSendValueAsync;
             actor.Connecting = this.PrivateMqttOnConnecting;
             actor.Connected = this.PrivateMqttOnConnected;
             actor.MessageArrived = this.PrivateMqttOnMessageArrived;
@@ -209,7 +212,15 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
         await this.PluginManager.RaiseIMqttMessageDiscardedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
-    private async Task PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)
+    private ValueTask PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)
+    {
+        return this.PrivateMqttOnSendValueAsync(message, cancellationToken);
+    }
+
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask PrivateMqttOnSendValueAsync(MqttMessage message, CancellationToken cancellationToken)
     {
         var locker = this.m_semaphoreSlimSend;
         await locker.WaitAsync(cancellationToken);

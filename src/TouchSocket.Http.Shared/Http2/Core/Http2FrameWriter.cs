@@ -35,6 +35,9 @@ internal sealed class Http2FrameWriter
     /// <summary>
     /// 写入 SETTINGS 帧
     /// </summary>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     public async ValueTask WriteSettingsAsync(Http2PeerSettings settings, bool isAck, CancellationToken cancellationToken)
     {
         await this.m_writeLock.WaitAsync(cancellationToken).ConfigureDefaultAwait();
@@ -67,6 +70,9 @@ internal sealed class Http2FrameWriter
     /// <summary>
     /// 写入 PING 帧
     /// </summary>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     public async ValueTask WritePingAsync(ReadOnlyMemory<byte> opaqueData, bool isAck, CancellationToken cancellationToken)
     {
         await this.m_writeLock.WaitAsync(cancellationToken).ConfigureDefaultAwait();
@@ -88,6 +94,9 @@ internal sealed class Http2FrameWriter
     /// <summary>
     /// 写入 GOAWAY 帧
     /// </summary>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     public async ValueTask WriteGoAwayAsync(int lastStreamId, Http2ErrorCode errorCode, ReadOnlyMemory<byte> debugData, CancellationToken cancellationToken)
     {
         await this.m_writeLock.WaitAsync(cancellationToken).ConfigureDefaultAwait();
@@ -116,6 +125,9 @@ internal sealed class Http2FrameWriter
     /// <summary>
     /// 写入 RST_STREAM 帧
     /// </summary>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     public async ValueTask WriteRstStreamAsync(int streamId, Http2ErrorCode errorCode, CancellationToken cancellationToken)
     {
         await this.m_writeLock.WaitAsync(cancellationToken).ConfigureDefaultAwait();
@@ -136,6 +148,9 @@ internal sealed class Http2FrameWriter
     /// <summary>
     /// 写入 WINDOW_UPDATE 帧
     /// </summary>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     public async ValueTask WriteWindowUpdateAsync(int streamId, uint increment, CancellationToken cancellationToken)
     {
         await this.m_writeLock.WaitAsync(cancellationToken).ConfigureDefaultAwait();
@@ -156,24 +171,35 @@ internal sealed class Http2FrameWriter
     /// <summary>
     /// 写入 HEADERS 帧（携带头部块）
     /// </summary>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     public async ValueTask WriteHeadersAsync(int streamId, ReadOnlySequence<byte> headerBlock, bool endStream, CancellationToken cancellationToken)
+        => await this.WriteHeadersAsync(streamId, headerBlock, endStream, (int)Http2PeerSettings.DefaultMaxFrameSize, cancellationToken).ConfigureDefaultAwait();
+
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    internal async ValueTask WriteHeadersAsync(int streamId, ReadOnlySequence<byte> headerBlock, bool endStream, int maxFrameSize, CancellationToken cancellationToken)
     {
         await this.m_writeLock.WaitAsync(cancellationToken).ConfigureDefaultAwait();
         try
         {
-            var flags = Http2Flags.EndHeaders;
-            if (endStream)
+            var first = true;
+            do
             {
-                flags |= Http2Flags.EndStreamOrAck;
-            }
-            var payloadLength = (int)headerBlock.Length;
-            this.WriteFrameHeader(payloadLength, Http2FrameType.Headers, flags, streamId);
-            foreach (var segment in headerBlock)
-            {
-                var span = this.m_writer.GetSpan(segment.Length);
-                segment.Span.CopyTo(span);
-                this.m_writer.Advance(segment.Length);
-            }
+                var length = (int)Math.Min(headerBlock.Length, maxFrameSize);
+                var flags = headerBlock.Length == length ? Http2Flags.EndHeaders : Http2Flags.None;
+                if (first && endStream) flags |= Http2Flags.EndStreamOrAck;
+                this.WriteFrameHeader(length, first ? Http2FrameType.Headers : Http2FrameType.Continuation, flags, streamId);
+                foreach (var segment in headerBlock.Slice(0, length))
+                {
+                    segment.Span.CopyTo(this.m_writer.GetSpan(segment.Length));
+                    this.m_writer.Advance(segment.Length);
+                }
+                headerBlock = headerBlock.Slice(length);
+                first = false;
+            } while (!headerBlock.IsEmpty);
             await this.m_writer.FlushAsync(cancellationToken).ConfigureDefaultAwait();
         }
         finally
@@ -185,19 +211,23 @@ internal sealed class Http2FrameWriter
     /// <summary>
     /// 写入 DATA 帧
     /// </summary>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     public async ValueTask WriteDataAsync(int streamId, ReadOnlyMemory<byte> data, bool endStream, CancellationToken cancellationToken)
     {
         await this.m_writeLock.WaitAsync(cancellationToken).ConfigureDefaultAwait();
         try
         {
-            var flags = endStream ? Http2Flags.EndStreamOrAck : Http2Flags.None;
-            this.WriteFrameHeader(data.Length, Http2FrameType.Data, flags, streamId);
-            if (data.Length > 0)
+            do
             {
-                var span = this.m_writer.GetSpan(data.Length);
-                data.Span.CopyTo(span);
-                this.m_writer.Advance(data.Length);
-            }
+                var length = Math.Min(data.Length, (int)Http2PeerSettings.DefaultMaxFrameSize);
+                var flags = endStream && data.Length == length ? Http2Flags.EndStreamOrAck : Http2Flags.None;
+                this.WriteFrameHeader(length, Http2FrameType.Data, flags, streamId);
+                data.Span.Slice(0, length).CopyTo(this.m_writer.GetSpan(length));
+                this.m_writer.Advance(length);
+                data = data.Slice(length);
+            } while (!data.IsEmpty);
             await this.m_writer.FlushAsync(cancellationToken).ConfigureDefaultAwait();
         }
         finally
@@ -209,6 +239,9 @@ internal sealed class Http2FrameWriter
     /// <summary>
     /// 写入 PUSH_PROMISE 帧
     /// </summary>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     public async ValueTask WritePushPromiseAsync(int streamId, int promisedStreamId, ReadOnlyMemory<byte> headerBlock, CancellationToken cancellationToken)
     {
         await this.m_writeLock.WaitAsync(cancellationToken).ConfigureDefaultAwait();

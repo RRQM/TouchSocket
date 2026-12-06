@@ -52,8 +52,9 @@ public enum TimeoutTokenState : byte
 /// </remarks>
 public sealed class TimeoutTokenSource : DisposableObject
 {
+    private static readonly CancellationTokenPool s_cancellationPool = new();
     private readonly CancellationTokenSource m_timeoutCts;
-    private readonly CancellationTokenSource m_combinedCts;
+    private readonly CancellationTokenPool.Lease m_combinedLease;
     private readonly CancellationToken m_originalToken;
     private readonly int m_timeoutMs;
     private TimeoutTokenState m_state;
@@ -72,7 +73,7 @@ public sealed class TimeoutTokenSource : DisposableObject
         this.m_timeoutMs = timeoutMs;
         this.m_originalToken = cancellationToken;
         this.m_timeoutCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(timeoutMs));
-        this.m_combinedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, this.m_timeoutCts.Token);
+        this.m_combinedLease = s_cancellationPool.Rent(cancellationToken, this.m_timeoutCts.Token);
         this.m_state = TimeoutTokenState.Initialized;
     }
 
@@ -92,7 +93,7 @@ public sealed class TimeoutTokenSource : DisposableObject
     /// <remarks>
     /// 此令牌结合了超时机制和用户取消请求，可用于需要同时响应这两种取消条件的异步操作。
     /// </remarks>
-    public CancellationToken Token => this.m_combinedCts.Token;
+    public CancellationToken Token => this.m_combinedLease.Token;
 
     /// <summary>
     /// 标记操作成功完成。
@@ -156,8 +157,8 @@ public sealed class TimeoutTokenSource : DisposableObject
     {
         if (disposing)
         {
+            this.m_combinedLease.Dispose();
             this.m_timeoutCts?.Dispose();
-            this.m_combinedCts?.Dispose();
         }
         base.Dispose(disposing);
     }

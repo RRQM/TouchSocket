@@ -42,7 +42,7 @@ public abstract class McpCallContextBase : CallContext, IMcpCallContext
     /// <inheritdoc/>
     public override CancellationToken Token => this.m_token;
 
-    internal Func<ReadOnlyMemory<byte>, CancellationToken, Task> SendAction { get; set; }
+    internal Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> SendAction { get; set; }
 
     internal void EnableCancellation()
     {

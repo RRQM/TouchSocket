@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -95,13 +95,13 @@ public abstract class NamedPipeService<TClient> : NamedPipeServiceBase<TClient>,
     /// <summary>
     /// 当收到适配器数据。
     /// </summary>
-    protected virtual Task OnNamedPipeReceived(TClient sessionClient, ReceivedDataEventArgs e)
+    protected virtual ValueTask OnNamedPipeReceived(TClient sessionClient, ReceivedDataEventArgs e)
     {
         if (this.Received != null)
         {
-            return this.Received.Invoke(sessionClient, e);
+            return new ValueTask(this.Received.Invoke(sessionClient, e));
         }
-        return EasyTask.CompletedTask;
+        return default;
     }
 
     private Task OnClientConnected(NamedPipeSessionClient sessionClient, ConnectedEventArgs e)
@@ -126,7 +126,7 @@ public abstract class NamedPipeService<TClient> : NamedPipeServiceBase<TClient>,
 
     private Task OnClientReceivedData(NamedPipeSessionClient sessionClient, ReceivedDataEventArgs e)
     {
-        return this.OnNamedPipeReceived((TClient)sessionClient, e);
+        return this.OnNamedPipeReceived((TClient)sessionClient, e).AsTask();
     }
 
     #endregion 事件
@@ -146,19 +146,19 @@ public abstract class NamedPipeService<TClient> : NamedPipeServiceBase<TClient>,
     //}
 
     /// <inheritdoc/>
-    public Task SendAsync(string id, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(string id, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return this.GetClientOrThrow(id).SendAsync(memory, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(string id, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(string id, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         return this.GetClientOrThrow(id).SendAsync(sequence, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(string id, IRequestInfo requestInfo, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(string id, IRequestInfo requestInfo, CancellationToken cancellationToken = default)
     {
         return this.GetClientOrThrow(id).SendAsync(requestInfo, cancellationToken);
     }

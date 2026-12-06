@@ -21,7 +21,10 @@ internal sealed class WebSocketDataHandlingAdapter : CustomBigUnfixedHeaderDataH
         return new WSDataFrame();
     }
 
-    protected override async Task GoReceivedAsync(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask GoReceivedAsync(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
     {
         await base.GoReceivedAsync(memory, requestInfo);
         if (requestInfo is WSDataFrame wsDataFrame)

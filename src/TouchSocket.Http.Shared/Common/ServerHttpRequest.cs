@@ -42,6 +42,9 @@ internal sealed class ServerHttpRequest : HttpRequest
     }
 
     /// <inheritdoc/>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public override async ValueTask<ReadOnlyMemory<byte>> GetContentAsync(CancellationToken cancellationToken = default)
     {
         if (this.ContentStatus == ContentCompletionStatus.Unknown)
@@ -174,6 +177,9 @@ internal sealed class ServerHttpRequest : HttpRequest
         }
     }
 
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     private async ValueTask<int> ReadFixedLengthBlockAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
         if (this.m_bodyBytesRemaining <= 0)
@@ -213,6 +219,9 @@ internal sealed class ServerHttpRequest : HttpRequest
         }
     }
 
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     private async ValueTask<int> ReadChunkedBlockAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
         while (true)

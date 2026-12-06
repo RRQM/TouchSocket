@@ -25,5 +25,5 @@ public interface IHsmsSession : ITcpSession
     /// <param name="message">要发送的消息。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>响应消息，若无需回复则返回 <see langword="null"/>。</returns>
-    Task<HsmsMessage> SendHsmsMessageAsync(HsmsMessage message, CancellationToken cancellationToken = default);
+    ValueTask<HsmsMessage> SendHsmsMessageAsync(HsmsMessage message, CancellationToken cancellationToken = default);
 }

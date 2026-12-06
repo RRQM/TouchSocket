@@ -17,6 +17,7 @@ internal sealed class PluginEntity
     private readonly Func<object, PluginEventArgs, Task> m_invokeFunc;
     private readonly bool m_isDelegate;
     private readonly Method m_method;
+    private readonly Func<object, object, PluginEventArgs, Task> m_pluginInvoker;
     private readonly Type m_pluginType;
     private readonly PluginManager m_pluginManager;
     private readonly IPlugin m_plugin;
@@ -37,6 +38,8 @@ internal sealed class PluginEntity
         this.m_fromIoc = false;
         this.m_method = method;
         this.m_plugin = plugin;
+        var invoker = method.CreatePluginInvoker();
+        this.m_invokeFunc = (sender, e) => invoker(plugin, sender, e);
     }
 
     public PluginEntity(Method method, Type pluginType, PluginManager pluginManager)
@@ -44,6 +47,7 @@ internal sealed class PluginEntity
         this.m_isDelegate = false;
         this.m_fromIoc = true;
         this.m_method = method;
+        this.m_pluginInvoker = method.CreatePluginInvoker();
         this.m_pluginType = pluginType;
         this.m_pluginManager = pluginManager;
     }
@@ -56,9 +60,9 @@ internal sealed class PluginEntity
 
     public Task Run(IServiceProvider resolver, object sender, PluginEventArgs e)
     {
-        return this.m_isDelegate
-            ? RunDelegateAsync(this.m_invokeFunc, sender, e)
-            : this.RunPluginAsync(resolver, sender, e);
+        return this.m_fromIoc
+            ? this.RunPluginAsync(resolver, sender, e)
+            : RunDelegateAsync(this.m_invokeFunc, sender, e);
     }
 
     private static async Task RunDelegateAsync(Func<object, PluginEventArgs, Task> handler, object sender, PluginEventArgs e)
@@ -79,16 +83,23 @@ internal sealed class PluginEntity
 
     private async Task RunPluginAsync(IServiceProvider resolver, object sender, PluginEventArgs e)
     {
-        if (this.m_fromIoc)
+        var plugin = (IPlugin)resolver.GetService(this.m_pluginType) ?? throw new Exception(Strings.FormatPluginIsNull(this.m_pluginType));
+        plugin.Loaded(this.m_pluginManager);
+        await this.InvokePluginAsync(plugin, sender, e).ConfigureDefaultAwait();
+        plugin.Unloaded(this.m_pluginManager);
+    }
+
+    private async Task InvokePluginAsync(IPlugin plugin, object sender, PluginEventArgs e)
+    {
+        // 与 Loaded/Unloaded 隔离 ExecutionContext，并把同步异常转换为任务。
+        var task = this.m_pluginInvoker(plugin, sender, e);
+#if NET6_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+        if (!task.IsCompletedSuccessfully)
+#else
+        if (task.Status != TaskStatus.RanToCompletion)
+#endif
         {
-            var plugin = (IPlugin)resolver.GetService(this.m_pluginType) ?? throw new Exception(Strings.FormatPluginIsNull(this.m_pluginType));
-            plugin.Loaded(this.m_pluginManager);
-            await this.m_method.InvokeAsync(plugin, sender, e).ConfigureDefaultAwait();
-            plugin.Unloaded(this.m_pluginManager);
-        }
-        else
-        {
-            await this.m_method.InvokeAsync(this.m_plugin, sender, e).ConfigureDefaultAwait();
+            await task.ConfigureDefaultAwait();
         }
     }
 }

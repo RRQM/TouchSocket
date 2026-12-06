@@ -58,5 +58,5 @@ public interface IWebSocket : IOnlineClient, IClosableClient, IServiceProviderOb
     /// <param name="endOfMessage">是否是消息的结束标志，默认为<see langword="true"/></param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个异步任务，用于指示发送操作的完成状态</returns>
-    Task SendAsync(WSDataFrame dataFrame, bool endOfMessage = true, CancellationToken cancellationToken = default);
+    ValueTask SendAsync(WSDataFrame dataFrame, bool endOfMessage = true, CancellationToken cancellationToken = default);
 }

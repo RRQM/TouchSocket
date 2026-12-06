@@ -40,10 +40,4 @@ public static class McpConfigExtension
     /// </summary>
     [GeneratorProperty(TargetType = typeof(TouchSocketConfig), ActionMode = true)]
     public static readonly DependencyProperty<McpStdioServerOptions> McpStdioServerOptionsProperty = new("McpStdioServerOptions", null);
-
-    /// <summary>
-    /// MCP HTTP 插件配置属性。
-    /// </summary>
-    [GeneratorProperty(TargetType = typeof(TouchSocketConfig), ActionMode = true)]
-    public static readonly DependencyProperty<McpHttpPluginOptions> McpHttpPluginOptionsProperty = new("McpHttpPluginOptions", null);
 }

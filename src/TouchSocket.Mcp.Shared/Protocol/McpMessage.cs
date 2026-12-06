@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -50,8 +50,17 @@ public static class McpProtocolVersion
 /// <summary>
 /// 表示 JSON-RPC 请求消息。
 /// </summary>
-public sealed class McpRequest
+public sealed class McpRequest : IBytesBuilder
 {
+    [JsonIgnore]
+    internal JsonSerializerOptions SerializerOptions { get; set; }
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public int MaxLength => 1024;
+    /// <inheritdoc/>
+    public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter
+        => McpMessageSerializer.Build(ref writer, this, this.SerializerOptions);
+
     /// <summary>
     /// 获取或设置 JSON-RPC 版本，固定为 "2.0"。
     /// </summary>
@@ -118,8 +127,17 @@ public sealed class McpResponse
 /// <summary>
 /// 表示 JSON-RPC 通知消息（无需响应）。
 /// </summary>
-public sealed class McpNotification
+public sealed class McpNotification : IBytesBuilder
 {
+    [JsonIgnore]
+    internal JsonSerializerOptions SerializerOptions { get; set; }
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public int MaxLength => 1024;
+    /// <inheritdoc/>
+    public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter
+        => McpMessageSerializer.Build(ref writer, this, this.SerializerOptions);
+
     /// <summary>
     /// 获取或设置 JSON-RPC 版本，固定为 "2.0"。
     /// </summary>
@@ -213,6 +231,35 @@ public static class McpErrorCodes
 /// </summary>
 public static class McpMessageSerializer
 {
+    internal static void Build<TWriter>(ref TWriter writer, object message, JsonSerializerOptions options) where TWriter : IBytesWriter
+    {
+        var adapter = JsonWriterAdapter<TWriter>.Rent(writer);
+        try
+        {
+            using var json = new Utf8JsonWriter(adapter);
+            JsonSerializer.Serialize(json, message, GetJsonTypeInfo(message, options));
+            json.Flush();
+        }
+        finally { writer = adapter.Writer; adapter.Return(); }
+    }
+
+    private sealed class JsonWriterAdapter<TWriter> : System.Buffers.IBufferWriter<byte> where TWriter : IBytesWriter
+    {
+        [ThreadStatic] private static JsonWriterAdapter<TWriter> s_cached;
+        internal TWriter Writer;
+        internal static JsonWriterAdapter<TWriter> Rent(TWriter writer)
+        {
+            var adapter = s_cached ?? new();
+            s_cached = null;
+            adapter.Writer = writer;
+            return adapter;
+        }
+        internal void Return() { this.Writer = default; s_cached = this; }
+        public void Advance(int count) => this.Writer.Advance(count);
+        public Memory<byte> GetMemory(int sizeHint = 0) => this.Writer.GetMemory(sizeHint);
+        public Span<byte> GetSpan(int sizeHint = 0) => this.Writer.GetSpan(sizeHint);
+    }
+
     private static readonly JsonSerializerOptions s_options = McpOptionsBase.CreateDefaultJsonSerializerOptions();
 
     private static JsonTypeInfo GetJsonTypeInfo(Type type, JsonSerializerOptions options)

@@ -27,5 +27,5 @@ public interface IActor : IDisposableObject
     /// </summary>
     /// <param name="message">接收到的消息。</param>
     /// <returns>当满足本协议时，应当返回<see langword="true"/>，其他时候应该返回<see langword="false"/>.</returns>
-    Task<bool> InputReceivedData(DmtpMessage message);
+    ValueTask<bool> InputReceivedData(DmtpMessage message);
 }

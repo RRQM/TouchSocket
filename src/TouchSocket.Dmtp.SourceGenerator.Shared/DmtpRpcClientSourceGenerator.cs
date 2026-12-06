@@ -45,7 +45,7 @@ public class DmtpRpcClientSourceGenerator : IIncrementalGenerator
 
                     if (interfaceSymbol != null &&
                         attributeSymbol != null &&
-                        RpcUtils.IsRpcApiInterface(interfaceSymbol))
+                        RpcUtils.IsRpcApiInterface(interfaceSymbol, DmtpRpcClientCodeBuilder.DmtpRpcAttribute))
                     {
                         results.Add(interfaceSymbol);
                     }

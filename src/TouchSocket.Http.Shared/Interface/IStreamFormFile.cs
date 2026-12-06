@@ -67,5 +67,5 @@ public interface IStreamFormSection
     /// 异步将当前段的数据以 UTF-8 字符串形式读取并返回，通常用于文本字段。
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    Task<string> ReadAsStringAsync(CancellationToken cancellationToken = default);
+    ValueTask<string> ReadAsStringAsync(CancellationToken cancellationToken = default);
 }

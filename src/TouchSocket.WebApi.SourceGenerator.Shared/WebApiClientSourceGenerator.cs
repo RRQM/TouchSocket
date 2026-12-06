@@ -45,7 +45,7 @@ public class WebApiClientSourceGenerator : IIncrementalGenerator
 
                     if (interfaceSymbol != null &&
                         attributeSymbol != null &&
-                        RpcUtils.IsRpcApiInterface(interfaceSymbol))
+                        RpcUtils.IsRpcApiInterface(interfaceSymbol, WebApiClientCodeBuilder.WebApiAttribute))
                     {
                         results.Add(interfaceSymbol);
                     }

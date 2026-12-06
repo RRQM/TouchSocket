@@ -25,19 +25,19 @@ public abstract class UdpDataHandlingAdapter : DataHandlingAdapter
     /// <summary>
     /// 当接收数据处理完成后，回调该函数执行接收。
     /// </summary>
-    public Func<EndPoint, ReadOnlyMemory<byte>, IRequestInfo, Task> ReceivedCallBack { get; set; }
+    public Func<EndPoint, ReadOnlyMemory<byte>, IRequestInfo, ValueTask> ReceivedCallBack { get; set; }
 
     /// <summary>
     /// 当接收数据处理完成后，异步回调该函数执行发送。
     /// </summary>
-    public Func<EndPoint, ReadOnlyMemory<byte>, CancellationToken, Task> SendCallBackAsync { get; set; }
+    public Func<EndPoint, ReadOnlyMemory<byte>, CancellationToken, ValueTask> SendCallBackAsync { get; set; }
 
     /// <summary>
     /// 收到数据的切入点，该方法由框架自动调用。
     /// </summary>
     /// <param name="remoteEndPoint">远程端点。</param>
     /// <param name="memory">接收到的数据。</param>
-    public Task ReceivedInputAsync(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory)
+    public ValueTask ReceivedInputAsync(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory)
     {
         return this.PreviewReceivedAsync(remoteEndPoint, memory);
     }
@@ -49,7 +49,7 @@ public abstract class UdpDataHandlingAdapter : DataHandlingAdapter
     /// <param name="memory">包含要发送的数据的只读内存。</param>
     /// <param name="cancellationToken">可取消令箭。</param>
     /// <returns>返回一个任务，表示发送操作。</returns>
-    public Task SendInputAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    public ValueTask SendInputAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         return this.PreviewSendAsync(endPoint, memory, cancellationToken);
     }
@@ -60,7 +60,7 @@ public abstract class UdpDataHandlingAdapter : DataHandlingAdapter
     /// <param name="endPoint">目标端点。</param>
     /// <param name="requestInfo">请求信息。</param>
     /// <param name="cancellationToken">可取消令箭。</param>
-    public Task SendInputAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken)
+    public ValueTask SendInputAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken)
     {
         return this.PreviewSendAsync(endPoint, requestInfo, cancellationToken);
     }
@@ -72,7 +72,7 @@ public abstract class UdpDataHandlingAdapter : DataHandlingAdapter
     /// <param name="memory">接收到的二进制数据块。</param>
     /// <param name="requestInfo">解析后的请求信息。</param>
     /// <returns>一个异步任务，代表处理过程。</returns>
-    protected Task GoReceived(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
+    protected ValueTask GoReceived(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
     {
         // 调用接收回调，继续处理接收到的数据
         return this.ReceivedCallBack.Invoke(remoteEndPoint, memory, requestInfo);
@@ -85,7 +85,7 @@ public abstract class UdpDataHandlingAdapter : DataHandlingAdapter
     /// <param name="memory">已经经过预先处理的字节数据。</param>
     /// <param name="cancellationToken">可取消令箭。</param>
     /// <returns>返回一个任务，表示异步操作的完成。</returns>
-    protected Task GoSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    protected ValueTask GoSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         return this.SendCallBackAsync.Invoke(endPoint, memory, cancellationToken);
     }
@@ -95,7 +95,10 @@ public abstract class UdpDataHandlingAdapter : DataHandlingAdapter
     /// </summary>
     /// <param name="remoteEndPoint">远程端点。</param>
     /// <param name="memory">接收到的数据。</param>
-    protected virtual async Task PreviewReceivedAsync(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected virtual async ValueTask PreviewReceivedAsync(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory)
     {
         await this.GoReceived(remoteEndPoint, memory, default).ConfigureDefaultAwait();
     }
@@ -106,7 +109,10 @@ public abstract class UdpDataHandlingAdapter : DataHandlingAdapter
     /// <param name="endPoint">目标端点。</param>
     /// <param name="requestInfo">请求信息。</param>
     /// <param name="cancellationToken">可取消令箭。</param>
-    protected virtual async Task PreviewSendAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected virtual async ValueTask PreviewSendAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken)
     {
         throw new NotImplementedException();
     }
@@ -118,7 +124,7 @@ public abstract class UdpDataHandlingAdapter : DataHandlingAdapter
     /// <param name="memory">待发送的字节数据内存。</param>
     /// <param name="cancellationToken">可取消令箭。</param>
     /// <returns>一个表示异步操作完成的任务。</returns>
-    protected virtual Task PreviewSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    protected virtual ValueTask PreviewSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         return this.GoSendAsync(endPoint, memory, cancellationToken);
     }

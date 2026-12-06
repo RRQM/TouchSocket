@@ -32,7 +32,7 @@ public interface IMqttClient : IMqttSession, IConnectableClient
     /// <param name="mqttMessage">要发布的消息。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>异步任务。</returns>
-    Task PublishAsync(MqttPublishMessage mqttMessage, CancellationToken cancellationToken = default);
+    ValueTask PublishAsync(MqttPublishMessage mqttMessage, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 订阅主题。
@@ -40,7 +40,7 @@ public interface IMqttClient : IMqttSession, IConnectableClient
     /// <param name="message">订阅消息。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>订阅确认消息。</returns>
-    Task<MqttSubAckMessage> SubscribeAsync(MqttSubscribeMessage message, CancellationToken cancellationToken = default);
+    ValueTask<MqttSubAckMessage> SubscribeAsync(MqttSubscribeMessage message, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 取消订阅主题。
@@ -48,5 +48,5 @@ public interface IMqttClient : IMqttSession, IConnectableClient
     /// <param name="message">取消订阅消息。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>取消订阅确认消息。</returns>
-    Task<MqttUnsubAckMessage> UnsubscribeAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken = default);
+    ValueTask<MqttUnsubAckMessage> UnsubscribeAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken = default);
 }

@@ -73,6 +73,9 @@ public sealed class McpAIFunction : AIFunction
     public override JsonSerializerOptions JsonSerializerOptions => JsonOptions;
 
     /// <inheritdoc/>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         var mcpArguments = CreateMcpArguments(arguments);

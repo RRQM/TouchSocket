@@ -124,13 +124,13 @@ public class KcpClient : UdpSessionBase
     /// </summary>
     /// <param name="memory">要发送的数据。</param>
     /// <param name="cancellationToken">取消令牌（当前未使用，为接口兼容保留）。</param>
-    public Task SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         var kcp = this.m_kcp;
         ThrowHelper.ThrowIfNull(kcp, TouchSocket.Core.Strings.KcpNotConnected);
 
         kcp!.Send(memory.Span);
-        return EasyTask.CompletedTask;
+        return default;
     }
 
     /// <summary>
@@ -138,7 +138,7 @@ public class KcpClient : UdpSessionBase
     /// </summary>
     /// <param name="sequence">要发送的只读分段字节序列。</param>
     /// <param name="cancellationToken">取消令牌（当前未使用，为接口兼容保留）。</param>
-    public Task SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         var memory = sequence.IsSingleSegment
             ? sequence.First
@@ -151,7 +151,10 @@ public class KcpClient : UdpSessionBase
     #region 内部 - UDP回调与KCP逻辑
 
     /// <inheritdoc/>
-    protected override async Task OnUdpReceived(UdpReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnUdpReceived(UdpReceivedDataEventArgs e)
     {
         var kcp = this.m_kcp;
         if (kcp == null)

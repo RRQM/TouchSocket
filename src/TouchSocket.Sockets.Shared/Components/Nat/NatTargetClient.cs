@@ -55,19 +55,19 @@ public sealed class NatTargetClient : TcpClientBase, ITcpConnectableClient, ICli
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return base.ProtectedSendAsync(memory, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         return base.ProtectedSendAsync(sequence, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(requestInfo, cancellationToken);
     }
@@ -83,7 +83,10 @@ public sealed class NatTargetClient : TcpClientBase, ITcpConnectableClient, ICli
     }
 
     /// <inheritdoc/>
-    protected override async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         if (this.m_internalReceived != null)
         {

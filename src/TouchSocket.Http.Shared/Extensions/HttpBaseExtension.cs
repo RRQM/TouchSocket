@@ -25,6 +25,9 @@ public static class HttpBaseExtension
     /// <param name="httpBase"><see cref="HttpBase"/> 实例。</param>
     /// <param name="cancellationToken">用于取消异步操作的令牌。</param>
     /// <returns>包含本次读取内容及是否完成标志的 <see cref="HttpReadOnlyMemoryBlockResult"/>。</returns>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public static async ValueTask<HttpReadOnlyMemoryBlockResult> ReadAsync(this HttpBase httpBase, CancellationToken cancellationToken = default)
     {
         var memoryOwner = MemoryPool<byte>.Shared.Rent(81920);

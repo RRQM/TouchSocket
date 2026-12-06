@@ -33,7 +33,10 @@ public class ModbusRtuOverTcpMaster : TcpClientBase, IModbusRtuOverTcpMaster
     public ModbusFunctionHandlerRegistry FunctionHandlerRegistry { get; } = ModbusFunctionHandlerRegistry.Default;
 
     /// <inheritdoc/>
-    public async Task<IModbusResponse> SendModbusRequestAsync(IModbusRequest request, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<IModbusResponse> SendModbusRequestAsync(IModbusRequest request, CancellationToken cancellationToken)
     {
         await this.m_semaphoreSlimForRequest.WaitAsync(cancellationToken).ConfigureDefaultAwait();
 
@@ -70,14 +73,14 @@ public class ModbusRtuOverTcpMaster : TcpClientBase, IModbusRtuOverTcpMaster
     #endregion 字段
 
     /// <inheritdoc/>
-    protected override Task OnTcpReceived(ReceivedDataEventArgs e)
+    protected override ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         if (e.RequestInfo is ModbusRtuResponse response)
         {
             this.m_waitDataAsync?.TrySetResult(response);
         }
 
-        return EasyTask.CompletedTask;
+        return default;
     }
 
     /// <inheritdoc/>

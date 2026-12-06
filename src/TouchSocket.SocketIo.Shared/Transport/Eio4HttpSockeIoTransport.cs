@@ -80,7 +80,10 @@ internal class Eio4HttpSockeIoTransport : ISocketIoTransport
     }
 
 
-    public async Task SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken = default)
     {
         if (dataItems[0].IsText)
         {

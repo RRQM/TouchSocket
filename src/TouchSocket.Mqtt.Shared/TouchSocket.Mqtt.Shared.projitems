@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Actors\MqttActor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Actors\MqttActor.Protocol.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actors\MqttClientActor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actors\MqttSessionActor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Adapter\MqttAdapter.cs" />

@@ -45,7 +45,7 @@ public class MqttRpcClientSourceGenerator : IIncrementalGenerator
 
                     if (interfaceSymbol != null &&
                         attributeSymbol != null &&
-                        RpcUtils.IsRpcApiInterface(interfaceSymbol))
+                        RpcUtils.IsRpcApiInterface(interfaceSymbol, MqttRpcClientCodeBuilder.MqttRpcAttribute))
                     {
                         results.Add(interfaceSymbol);
                     }

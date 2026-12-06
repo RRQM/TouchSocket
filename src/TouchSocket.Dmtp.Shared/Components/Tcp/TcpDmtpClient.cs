@@ -159,7 +159,7 @@ public partial class TcpDmtpClient : TcpClientBase, ITcpDmtpClient
 
     #region 内部委托绑定
 
-    private Task DmtpActorSendAsync(DmtpActor actor, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    private ValueTask DmtpActorSendAsync(DmtpActor actor, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         this.ThrowIfClientNotConnected();
         if (memory.Length > this.m_dmtpAdapter.MaxPackageSize)
@@ -353,6 +353,9 @@ public partial class TcpDmtpClient : TcpClientBase, ITcpDmtpClient
     }
 
     /// <inheritdoc/>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     protected override async ValueTask<bool> OnTcpReceiving(IBytesReader reader)
     {
         if (await base.OnTcpReceiving(reader).ConfigureDefaultAwait())

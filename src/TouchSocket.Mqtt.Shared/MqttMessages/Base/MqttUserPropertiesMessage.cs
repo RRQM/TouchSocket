@@ -20,6 +20,7 @@ namespace TouchSocket.Mqtt;
 public abstract class MqttUserPropertiesMessage : MqttMessage
 {
     private List<MqttUserProperty> m_userProperties;
+    internal void ClearUserProperties() => this.m_userProperties?.Clear();
 
     /// <summary>
     /// 获取用户属性的只读列表。

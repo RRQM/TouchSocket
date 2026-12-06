@@ -74,13 +74,16 @@ public class KcpService : UdpSessionBase
     /// <summary>
     /// 供<see cref="KcpSessionClient"/>调用的内部UDP发送方法。
     /// </summary>
-    internal Task InternalSendAsync(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory)
+    internal ValueTask InternalSendAsync(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory)
     {
         return this.ProtectedDefaultSendAsync(remoteEndPoint, memory, CancellationToken.None);
     }
 
     /// <inheritdoc/>
-    protected override async Task OnUdpReceived(UdpReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnUdpReceived(UdpReceivedDataEventArgs e)
     {
         // KCP 包头至少需要 4 字节的 conv 字段
         if (e.Memory.Length < 4)

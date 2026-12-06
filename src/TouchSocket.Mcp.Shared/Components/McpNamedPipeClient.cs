@@ -152,7 +152,7 @@ public class McpNamedPipeClient : NamedPipeClientBase, IMcpNamedPipeClient
         var options = config.GetValue(McpConfigExtension.McpClientOptionsProperty);
         if (options?.JsonSerializerOptions.WriteIndented == true)
         {
-            throw new InvalidOperationException("MCP named pipe messages require compact JSON. WriteIndented must be false.");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.McpConnectionRunFailedNamedPipeMessagesRequireCompact);
         }
         this.m_clientBase.Configure(options);
     }
@@ -165,7 +165,10 @@ public class McpNamedPipeClient : NamedPipeClientBase, IMcpNamedPipeClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnNamedPipeReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnNamedPipeReceived(ReceivedDataEventArgs e)
     {
         this.m_clientBase.Receive(e.Memory);
         await base.OnNamedPipeReceived(e).ConfigureDefaultAwait();
@@ -199,7 +202,7 @@ public class McpNamedPipeClient : NamedPipeClientBase, IMcpNamedPipeClient
             this.OnReceiveData(data);
         }
 
-        protected override Task SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+        protected override ValueTask SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
         {
             return this.m_owner.ProtectedSendAsync(data, cancellationToken);
         }

@@ -34,6 +34,7 @@ public abstract class SetupClientWebSocket : SetupConfigObject, IClosableClient,
 
     private static readonly AsyncLocal<SetupClientWebSocket> s_sessionOwner = new();
     private readonly SemaphoreSlim m_semaphoreForConnect = new SemaphoreSlim(1, 1);
+    private readonly SemaphoreSlim m_semaphoreForSend = new SemaphoreSlim(1, 1);
     private ClientWebSocket m_client;
     private Task m_runTask;
     private bool m_online;
@@ -253,23 +254,34 @@ public abstract class SetupClientWebSocket : SetupConfigObject, IClosableClient,
     /// </summary>
     /// <param name="messageType">WebSocket 消息类型。</param>
     /// <param name="sequence">消息数据序列。</param>
-    protected abstract Task OnWebSocketReceived(WebSocketMessageType messageType, ReadOnlySequence<byte> sequence);
+    protected abstract ValueTask OnWebSocketReceived(WebSocketMessageType messageType, ReadOnlySequence<byte> sequence);
 
     /// <summary>
     /// 发送数据
     /// </summary>
     /// <param name="memory">数据</param>    /// <param name="messageType">消息类型。</param>
     /// <param name="endOfMessage">是否是消息的最后一帧。</param>    /// <param name="cancellationToken">可取消令箭</param>
-    protected async Task ProtectedSendAsync(ReadOnlyMemory<byte> memory, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected async ValueTask ProtectedSendAsync(ReadOnlyMemory<byte> memory, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken)
     {
+        await this.m_semaphoreForSend.WaitAsync(cancellationToken).ConfigureDefaultAwait();
+        try
+        {
 #if NET6_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
-        await this.m_client.SendAsync(memory, messageType, endOfMessage, cancellationToken).ConfigureDefaultAwait();
+            await this.m_client.SendAsync(memory, messageType, endOfMessage, cancellationToken).ConfigureDefaultAwait();
 #else
-        var array = memory.GetArray();
-        await this.m_client.SendAsync(array, messageType, endOfMessage, cancellationToken).ConfigureDefaultAwait();
+            var array = memory.GetArray();
+            await this.m_client.SendAsync(array, messageType, endOfMessage, cancellationToken).ConfigureDefaultAwait();
 #endif
 
-        this.m_sendCounter.Increment(memory.Length);
+            this.m_sendCounter.Increment(memory.Length);
+        }
+        finally
+        {
+            this.m_semaphoreForSend.Release();
+        }
     }
 
     private async Task ReceiveLoopAsync(CancellationToken cancellationToken)

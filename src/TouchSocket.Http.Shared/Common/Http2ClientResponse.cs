@@ -56,7 +56,7 @@ internal sealed class Http2ClientResponse : HttpResponse
         => throw new NotSupportedException(TouchSocket.Core.Strings.Http2ClientResponseCannotSend);
 
     /// <inheritdoc/>
-    public override Task WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public override ValueTask WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
         => throw new NotSupportedException(TouchSocket.Core.Strings.Http2ClientResponseCannotWrite);
 
     /// <inheritdoc/>

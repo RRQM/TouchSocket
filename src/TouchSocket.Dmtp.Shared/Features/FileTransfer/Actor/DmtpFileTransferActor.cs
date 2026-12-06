@@ -63,7 +63,10 @@ internal sealed class DmtpFileTransferActor : DisposableObject, IDmtpFileTransfe
     #endregion 字段
 
     /// <inheritdoc/>
-    public async Task<bool> InputReceivedData(DmtpMessage message)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<bool> InputReceivedData(DmtpMessage message)
     {
         var reader = new BytesReader(message.Memory);
         if (message.ProtocolFlags == this.m_pullFileResourceInfo_Request)

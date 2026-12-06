@@ -124,6 +124,9 @@ public class AsyncManualResetEvent
     /// 此方法在指定的超时时间内等待事件被设置。
     /// 如果在超时前事件被设置，则返回<see langword="true"/>；否则返回<see langword="false"/>。
     /// </remarks>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public async ValueTask<bool> WaitOneAsync(TimeSpan millisecondsTimeout)
     {
         try

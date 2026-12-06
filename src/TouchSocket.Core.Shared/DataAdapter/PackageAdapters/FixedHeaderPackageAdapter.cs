@@ -74,7 +74,10 @@ public class FixedHeaderPackageAdapter : SingleStreamDataHandlingAdapter
     /// 收到数据的预处理入口。自动处理缓存合并、半包等情况。
     /// </summary>
     /// <param name="reader">数据读取器</param>
-    protected override async Task PreviewReceivedAsync<TReader>(TReader reader)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask PreviewReceivedAsync<TReader>(TReader reader)
     {
         while (reader.BytesRemaining > 0)
         {

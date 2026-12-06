@@ -16,6 +16,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <ProjectReference Include="..\TouchSocket.JsonRpc.SourceGenerator\TouchSocket.JsonRpc.SourceGenerator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	  <ProjectReference Include="..\TouchSocket.WebApi\TouchSocket.WebApi.csproj" />
 	</ItemGroup>
 

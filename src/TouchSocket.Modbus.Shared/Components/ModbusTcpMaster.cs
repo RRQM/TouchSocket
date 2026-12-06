@@ -43,7 +43,10 @@ public class ModbusTcpMaster : TcpClientBase, IModbusTcpMaster
     }
 
     /// <inheritdoc/>
-    public async Task<IModbusResponse> SendModbusRequestAsync(IModbusRequest request, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<IModbusResponse> SendModbusRequestAsync(IModbusRequest request, CancellationToken cancellationToken)
     {
         await this.m_semaphoreSlim.WaitAsync(cancellationToken).ConfigureDefaultAwait();
         var waitData = this.m_waitHandlePool.GetWaitDataAsync(out var sign);
@@ -76,12 +79,12 @@ public class ModbusTcpMaster : TcpClientBase, IModbusTcpMaster
     }
 
     /// <inheritdoc/>
-    protected override Task OnTcpReceived(ReceivedDataEventArgs e)
+    protected override ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         if (e.RequestInfo is ModbusTcpResponse response)
         {
             this.m_waitHandlePool.Set(response);
         }
-        return EasyTask.CompletedTask;
+        return default;
     }
 }

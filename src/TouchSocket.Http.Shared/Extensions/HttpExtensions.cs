@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -717,6 +717,9 @@ public static partial class HttpExtensions
     /// <param name="message">要写入响应的字符串消息</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <typeparam name="TResponse">响应类型，必须继承自HttpResponse</typeparam>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     public static async ValueTask WriteAsync<TResponse>(this TResponse response, string message, CancellationToken cancellationToken = default) where TResponse : HttpResponse
     {
         //PR:https://github.com/RRQM/TouchSocket/pull/121

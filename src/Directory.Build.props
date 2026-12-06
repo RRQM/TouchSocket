@@ -35,7 +35,7 @@
 		<TouchSocketCoreGenerator Condition="'$(IsPro)'!='True'">TouchSocket.Core.SourceGenerator</TouchSocketCoreGenerator>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(MSBuildProjectName.EndsWith(`SourceGenerator`))'">
+	<PropertyGroup Condition="'$(MSBuildProjectName.EndsWith(`SourceGenerator`))' Or '$(MSBuildProjectName)'=='TouchSocketPro'">
 		<IsSourceGenerator>True</IsSourceGenerator>
 	</PropertyGroup>
 
@@ -86,7 +86,7 @@
 		<LicenseFile Condition="'$(IsPro)'!='True'">LICENSE.txt</LicenseFile>
 	</PropertyGroup>
 
-	<ItemGroup Condition="'!$(MSBuildProjectName.EndsWith(`SourceGenerator`))'">
+	<ItemGroup Condition="'$(IsSourceGenerator)'!='True'">
 		<ProjectReference Include="$(TouchSocketSourceRoot)$(TouchSocketCoreGenerator)\$(TouchSocketCoreGenerator).csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
 	</ItemGroup>
 
@@ -138,25 +138,15 @@
               Condition="Exists('D:\Nuget\local')" />
 	</Target>
 
-	<ItemGroup Condition="'$(IsSourceGenerator)'!='True'">
-		<PackageReference Include="CodeInject" Version="1.0.7">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
-	</ItemGroup>
-
-	<!--日志相关的全局 using，确保 CodeInject 生成的代码也能解析 ILogger 扩展方法-->
+	<!--日志相关的全局 using-->
 	<ItemGroup Condition="'$(IsSourceGenerator)'!='True'">
 		<Using Include="Microsoft.Extensions.Logging" />
 	</ItemGroup>
 
+	<!--旧框架编译兼容类型-->
 	<ItemGroup>
-		<PackageReference Include="PolySharp" Version="1.17.1">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
+		<Compile Include="$(TouchSocketSourceRoot)TouchSocket.Shared\Compatibility\*.cs" Link="Compatibility\%(Filename)%(Extension)" />
 	</ItemGroup>
-
 	<!--全局命名空间-->
 	<ItemGroup Condition="'$(IsSourceGenerator)'!='True'">
 		<Using Include="System" />

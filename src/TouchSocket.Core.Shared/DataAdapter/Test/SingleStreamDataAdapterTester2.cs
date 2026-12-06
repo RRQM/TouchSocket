@@ -154,7 +154,7 @@ public class SingleStreamDataAdapterTester<TAdapter, TRequest>
         }
     }
 
-    private async Task SendCallback(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    private async ValueTask SendCallback(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         var offset = 0;
         while (true)

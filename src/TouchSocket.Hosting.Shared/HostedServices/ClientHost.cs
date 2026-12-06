@@ -36,7 +36,7 @@ internal class ClientHost<TService> : SetupConfigObjectHostedService<TService> w
         }
         catch (Exception ex)
         {
-            this.m_logger.LogError(ex, "{Message}", ex.Message);
+            this.m_logger.LogError(ex, TouchSocket.Core.Strings.RuntimeMessage, ex.Message);
         }
     }
 

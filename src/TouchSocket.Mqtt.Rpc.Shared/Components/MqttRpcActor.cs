@@ -52,12 +52,12 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
     /// <summary>
     /// 获取或设置发布请求的动作，参数为 (payload, cancellationToken)。
     /// </summary>
-    public Func<ReadOnlyMemory<byte>, CancellationToken, Task> SendRequestAction { get; set; }
+    public Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> SendRequestAction { get; set; }
 
     /// <summary>
     /// 获取或设置发布响应的动作，参数为 (responseTopic, payload, cancellationToken)。
     /// </summary>
-    public Func<string, ReadOnlyMemory<byte>, CancellationToken, Task> SendResponseAction { get; set; }
+    public Func<string, ReadOnlyMemory<byte>, CancellationToken, ValueTask> SendResponseAction { get; set; }
 
     /// <summary>
     /// 获取或设置此 Actor 的响应主题。
@@ -88,7 +88,10 @@ public sealed class MqttRpcActor : DisposableObject, IMqttRpcClient
     /// </summary>
     /// <param name="memory">输入内存。</param>
     /// <param name="callContext">调用上下文（非空时表示服务端接收到请求）。</param>
-    public async Task InputReceiveAsync(ReadOnlyMemory<byte> memory, MqttRpcCallContext callContext)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask InputReceiveAsync(ReadOnlyMemory<byte> memory, MqttRpcCallContext callContext)
     {
         try
         {

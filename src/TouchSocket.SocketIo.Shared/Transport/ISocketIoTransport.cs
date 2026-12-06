@@ -30,5 +30,5 @@ public interface ISocketIoTransport
     /// <summary>
     /// 按顺序发送文本数据项和二进制附件。
     /// </summary>
-    Task SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken = default);
+    ValueTask SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken = default);
 }

@@ -196,7 +196,7 @@ public class HttpRequest : HttpBase
         var methodEnd = TouchSocketHttpUtility.FindNextWhitespace(requestLineSpan, start);
         if (methodEnd == -1)
         {
-            throw new Exception("Invalid HTTP request line: " + requestLineSpan.ToString(Encoding.UTF8));
+            throw new Exception(TouchSocket.Core.Strings.InvalidHTTPRequestLine + requestLineSpan.ToString(Encoding.UTF8));
         }
 
         var methodSpan = requestLineSpan.Slice(start, methodEnd - start);

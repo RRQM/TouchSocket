@@ -93,7 +93,10 @@ internal class WebSocketTransport : ISocketIoTransport
         await this.m_webSocket.SendAsync("3", cancellationToken);
     }
 
-    public async Task SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask SendAsync(List<DataItem> dataItems, CancellationToken cancellationToken = default)
     {
         if (dataItems.Count > 0 && dataItems[0].IsText)
         {

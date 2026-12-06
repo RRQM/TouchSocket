@@ -47,7 +47,7 @@ public class ClientWebSocketJsonRpcClient : SetupClientWebSocket, IWebSocketJson
 
     #region JsonRpcActor
 
-    private Task SendAction(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    private ValueTask SendAction(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         return base.ProtectedSendAsync(memory, WebSocketMessageType.Text, true, cancellationToken);
     }
@@ -79,7 +79,10 @@ public class ClientWebSocketJsonRpcClient : SetupClientWebSocket, IWebSocketJson
     }
 
     /// <inheritdoc/>
-    protected override async Task OnWebSocketReceived(WebSocketMessageType messageType, ReadOnlySequence<byte> sequence)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnWebSocketReceived(WebSocketMessageType messageType, ReadOnlySequence<byte> sequence)
     {
         if (messageType == WebSocketMessageType.Text)
         {

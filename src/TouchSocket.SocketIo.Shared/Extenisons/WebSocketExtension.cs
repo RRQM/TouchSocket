@@ -17,7 +17,10 @@ namespace TouchSocket.SocketIo;
 
 internal static class WebSocketExtension
 {
-    public static async Task<byte[]> ReadAsBytesAsync(this WebSocket webSocket, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<byte[]> ReadAsBytesAsync(this WebSocket webSocket, CancellationToken cancellationToken = default)
     {
         var buffer = new byte[4096];
         var ms = new MemoryStream();
@@ -43,7 +46,10 @@ internal static class WebSocketExtension
         return ms.ToArray();
     }
 
-    public static async Task<string> ReadAsStringAsync(this WebSocket webSocket, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<string> ReadAsStringAsync(this WebSocket webSocket, CancellationToken cancellationToken = default)
     {
         var buffer = new byte[4096];
         var sb = new StringBuilder();
@@ -69,7 +75,10 @@ internal static class WebSocketExtension
         return sb.ToString();
     }
 
-    public static async Task SendAsync(this WebSocket webSocket, string message, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendAsync(this WebSocket webSocket, string message, CancellationToken cancellationToken = default)
     {
         if (webSocket == null)
         {
@@ -85,7 +94,10 @@ internal static class WebSocketExtension
         await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, cancellationToken);
     }
 
-    public static async Task SendBinaryAsync(this WebSocket webSocket, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendBinaryAsync(this WebSocket webSocket, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
     {
         if (webSocket == null)
         {

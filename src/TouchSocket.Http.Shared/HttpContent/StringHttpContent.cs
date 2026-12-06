@@ -12,6 +12,47 @@
 
 namespace TouchSocket.Http;
 
+/// <summary>保留 UTF-8 文本并直接构建到 HTTP 输出，避免提前分配编码后的字节数组。</summary>
+public sealed class Utf8StringHttpContent : HttpContent, IBytesBuilder
+{
+    private readonly string m_text;
+    private readonly string m_contentType;
+    private readonly string m_length;
+
+    /// <summary>创建直接编码到输出的 UTF-8 文本内容。</summary>
+    public Utf8StringHttpContent(string text, string contentType = "text/plain;charset=UTF-8")
+    {
+        this.m_text = text ?? throw new ArgumentNullException(nameof(text));
+        this.m_contentType = contentType;
+        this.MaxLength = Encoding.UTF8.GetMaxByteCount(text.Length);
+        // Content-Length 是线路上的精确长度，不能使用容量估计值。
+        this.m_length = Encoding.UTF8.GetByteCount(text).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+    /// <inheritdoc/>
+    public int MaxLength { get; }
+    /// <inheritdoc/>
+    public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter
+        => WriterExtension.WriteNormalString(ref writer, this.m_text, Encoding.UTF8);
+    /// <inheritdoc/>
+    protected override bool OnBuildingContent<TWriter>(ref TWriter writer) { this.Build(ref writer); return true; }
+    /// <inheritdoc/>
+    protected override void OnBuildingHeader(IHttpHeader header)
+    {
+        header.Add(HttpHeaders.ContentLength, this.m_length);
+        header.Add(HttpHeaders.ContentType, this.m_contentType);
+    }
+    internal override Func<HttpContent> CaptureReplay() => () => this;
+    /// <inheritdoc/>
+    protected override async Task WriteContent(System.IO.Pipelines.PipeWriter output, CancellationToken cancellationToken)
+    {
+        var writer = new PipeBytesWriter(output);
+        this.Build(ref writer);
+        var result = await writer.FlushAsync(cancellationToken).ConfigureDefaultAwait();
+        if (result.IsCanceled) throw new OperationCanceledException(cancellationToken);
+        if (result.IsCompleted) throw new IOException(TouchSocket.Core.Strings.TransportPeerStoppedReceiving);
+    }
+}
+
 /// <summary>
 /// 表示以字符串形式存储的 HTTP 内容。
 /// </summary>

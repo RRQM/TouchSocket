@@ -56,7 +56,7 @@ public sealed class McpStdioServer : ServiceBase
     {
         if (this.m_actor == null)
         {
-            throw new InvalidOperationException("McpStdioServer has not been setup.");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.McpStdioServerHasNotBeenSetup);
         }
 
         if (this.m_serverState == ServerState.Running)
@@ -106,7 +106,7 @@ public sealed class McpStdioServer : ServiceBase
         var rpcServerProvider = this.ServiceProvider.GetService<IRpcServerProvider>();
         if (rpcServerProvider == null)
         {
-            throw new InvalidOperationException("IRpcServerProvider is required for McpStdioServer.");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.IRpcServerProviderIsRequiredForMcpStdioServer);
         }
 
         this.m_reader = options.Reader ?? Console.In;
@@ -175,7 +175,10 @@ public sealed class McpStdioServer : ServiceBase
         }
     }
 
-    private async Task SendAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask SendAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
     {
         var line = Encoding.UTF8.GetString(data.ToArray());
 

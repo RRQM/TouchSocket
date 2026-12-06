@@ -40,7 +40,7 @@ public abstract class SingleStreamDataHandlingAdapter : DataHandlingAdapter
     /// <summary>
     /// 当接收数据处理完成后，回调该函数执行接收
     /// </summary>
-    public Func<ReadOnlyMemory<byte>, IRequestInfo, Task> ReceivedAsyncCallBack { get; set; }
+    public Func<ReadOnlyMemory<byte>, IRequestInfo, ValueTask> ReceivedAsyncCallBack { get; set; }
 
     /// <summary>
     /// 最后缓存的时间
@@ -50,7 +50,10 @@ public abstract class SingleStreamDataHandlingAdapter : DataHandlingAdapter
     /// <summary>
     /// 收到数据的切入点，该方法由框架自动调用。
     /// </summary>
-    public async Task ReceivedInputAsync<TReader>(TReader reader)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask ReceivedInputAsync<TReader>(TReader reader)
         where TReader : class, IBytesReader
     {
         this.CacheVerify(ref reader);
@@ -70,7 +73,7 @@ public abstract class SingleStreamDataHandlingAdapter : DataHandlingAdapter
         this.m_needReset = false;
         if (this.m_hasCache && (resetRequested || (this.CacheTimeoutEnable && this.LastCacheTime + this.CacheTimeout <= DateTimeOffset.UtcNow)))
         {
-            if (this.m_cacheSize > reader.BytesRemaining) throw new IOException("输入未包含上次未消费的半包。");
+            if (this.m_cacheSize > reader.BytesRemaining) throw new IOException(TouchSocket.Core.Strings.SingleStreamInputMissingPartialPacket);
             reader.Advance((int)this.m_cacheSize);
             // 超时也要重置派生适配器缓存的请求对象或已解析头部状态。
             if (!resetRequested) this.Reset();
@@ -127,15 +130,15 @@ public abstract class SingleStreamDataHandlingAdapter : DataHandlingAdapter
     /// </summary>
     /// <param name="memory">以二进制形式传递</param>
     /// <param name="requestInfo">以解析实例传递</param>
-    protected virtual Task GoReceivedAsync(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
+    protected virtual ValueTask GoReceivedAsync(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
     {
-        return this.ReceivedAsyncCallBack == null ? EasyTask.CompletedTask : this.ReceivedAsyncCallBack.Invoke(memory, requestInfo);
+        return this.ReceivedAsyncCallBack == null ? default : this.ReceivedAsyncCallBack.Invoke(memory, requestInfo);
     }
 
     /// <summary>
     /// 当接收到数据后预先处理数据,然后调用<see cref="GoReceivedAsync(ReadOnlyMemory{byte}, IRequestInfo)"/>处理数据
     /// </summary>
-    protected abstract Task PreviewReceivedAsync<TReader>(TReader reader)
+    protected abstract ValueTask PreviewReceivedAsync<TReader>(TReader reader)
         where TReader : class, IBytesReader;
 
 

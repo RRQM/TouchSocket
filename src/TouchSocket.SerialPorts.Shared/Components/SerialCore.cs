@@ -86,6 +86,9 @@ internal sealed class SerialCore : SafetyDisposableObject
         }
     }
 
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public async ValueTask<SerialOperationResult> ReceiveAsync(Memory<byte> memory, CancellationToken cancellationToken)
     {
         this.ThrowIfDisposed();
@@ -100,7 +103,10 @@ internal sealed class SerialCore : SafetyDisposableObject
         }
     }
 
-    public async Task SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         this.ThrowIfDisposed();
 
@@ -143,6 +149,9 @@ internal sealed class SerialCore : SafetyDisposableObject
         }
     }
 
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     private async ValueTask<SerialOperationResult> ReceiveFromEventAsync(Memory<byte> memory, CancellationToken cancellationToken)
     {
         this.ThrowIfDisposed();
@@ -193,6 +202,9 @@ internal sealed class SerialCore : SafetyDisposableObject
         }
     }
 
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     private async ValueTask<SerialOperationResult> ReceiveFromStreamAsync(Memory<byte> memory, CancellationToken cancellationToken)
     {
         if (this.IsClosed())

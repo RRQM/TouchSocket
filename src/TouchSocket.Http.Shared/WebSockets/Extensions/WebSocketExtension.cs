@@ -64,7 +64,10 @@ public static class WebSocketExtension
     /// <param name="byteBlock">用于存储接收到的数据的字节块</param>
     /// <param name="cancellationToken">用于取消操作的取消令牌</param>
     /// <returns>返回一个任务，该任务在完成后将包含读取到的字符串</returns>
-    public static async Task ReadStringAsync(this IWebSocket webSocket, ByteBlock byteBlock, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask ReadStringAsync(this IWebSocket webSocket, ByteBlock byteBlock, CancellationToken cancellationToken = default)
     {
         while (true)
         {
@@ -127,7 +130,10 @@ public static class WebSocketExtension
     /// <param name="webSocket">要读取数据的WebSocket实例</param>
     /// <param name="cancellationToken">用于取消异步读取操作的取消令牌</param>
     /// <returns>返回异步读取到的字符串</returns>
-    public static async Task<string> ReadStringAsync(this IWebSocket webSocket, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<string> ReadStringAsync(this IWebSocket webSocket, CancellationToken cancellationToken = default)
     {
         using (var byteBlock = new ByteBlock(1024 * 64))
         {
@@ -152,7 +158,10 @@ public static class WebSocketExtension
     /// <param name="byteBlock">用于存储读取的二进制数据的容器。</param>
     /// <param name="cancellationToken">用于取消异步读取操作的取消令牌。</param>
     /// <returns>返回一个Task对象，表示异步读取操作。</returns>
-    public static async Task ReadBinaryAsync(this IWebSocket webSocket, ByteBlock byteBlock, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask ReadBinaryAsync(this IWebSocket webSocket, ByteBlock byteBlock, CancellationToken cancellationToken = default)
     {
         while (true)
         {
@@ -216,7 +225,10 @@ public static class WebSocketExtension
     /// <param name="stream">用于存储读取的二进制数据的流。</param>
     /// <param name="cancellationToken">用于取消异步读取操作的取消令牌。默认值为<see cref="CancellationToken.None"/>。</param>
     /// <returns>返回一个<see cref="Task"/>对象，表示异步读取操作。</returns>
-    public static async Task ReadBinaryAsync(this IWebSocket webSocket, Stream stream, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask ReadBinaryAsync(this IWebSocket webSocket, Stream stream, CancellationToken cancellationToken = default)
     {
         while (true)
         {

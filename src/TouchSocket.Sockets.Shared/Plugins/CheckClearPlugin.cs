@@ -142,7 +142,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
     {
         try
         {
-            this.m_logger.LogDebug($"{this.GetType()} begin polling");
+            this.m_logger.LogDebug(string.Format(TouchSocket.Core.Strings.BeginPolling, this.GetType()));
             while (true)
             {
                 if (this.DisposedValue)
@@ -164,7 +164,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
                     }
                     else
                     {
-                        this.m_logger.LogWarning(TouchSocket.Core.Strings.CheckClearSenderTypeNotSupported(typeof(TClient).Name, sender?.GetType().Name ?? "null"));
+                        this.m_logger.LogWarning(TouchSocket.Core.Strings.CheckClearSenderTypeNotSupported(typeof(TClient).Name, sender?.GetType().Name ?? TouchSocket.Core.Strings.Null));
                         return;
                     }
                 }
@@ -180,7 +180,7 @@ public sealed class CheckClearPlugin<TClient> : PluginBase, ILoadedConfigPlugin
         }
         finally
         {
-            this.m_logger.LogDebug($"{this.GetType()} end polling");
+            this.m_logger.LogDebug(string.Format(TouchSocket.Core.Strings.EndPolling, this.GetType()));
         }
     }
 }

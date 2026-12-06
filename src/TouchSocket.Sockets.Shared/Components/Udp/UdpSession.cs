@@ -28,7 +28,10 @@ public class UdpSession : UdpSessionBase, IUdpSession
     public UdpReceivedEventHandler<IUdpSession> Received { get; set; }
 
     /// <inheritdoc/>
-    protected override async Task OnUdpReceived(UdpReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnUdpReceived(UdpReceivedDataEventArgs e)
     {
         if (this.Received != null)
         {
@@ -45,19 +48,19 @@ public class UdpSession : UdpSessionBase, IUdpSession
     #region 向默认远程异步发送
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(memory, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(sequence, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(requestInfo, cancellationToken);
     }
@@ -67,19 +70,19 @@ public class UdpSession : UdpSessionBase, IUdpSession
     #region 向设置的远程异步发送
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(endPoint, memory, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(EndPoint endPoint, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(EndPoint endPoint, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(endPoint, sequence, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(endPoint, requestInfo, cancellationToken);
     }

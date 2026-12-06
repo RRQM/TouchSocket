@@ -87,6 +87,10 @@ internal sealed class SwaggerPlugin : PluginBase, IServerStartedPlugin, IHttpPlu
 
         foreach (var name in assembly.GetManifestResourceNames())
         {
+            if (!name.StartsWith("TouchSocket.WebApi.Swagger.api.", StringComparison.Ordinal))
+            {
+                continue;
+            }
             var fileName = name.Replace("TouchSocket.WebApi.Swagger.api.", string.Empty);
 
             // openapi.json 由 OpenApiPlugin 负责，不在此处注册

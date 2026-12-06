@@ -72,6 +72,9 @@ public class WaitDataAsync<T> : DisposableObject
     }
 
     /// <inheritdoc/>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public async ValueTask<WaitDataStatus> WaitAsync(CancellationToken cancellationToken)
     {
         try

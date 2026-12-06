@@ -77,7 +77,13 @@ internal sealed class TcpCore : SafetyDisposableObject
         this.m_socket = null;
     }
 
+#if NET6_0_OR_GREATER
+    // 发送循环逐次等待并且只消费一次，可以复用异步状态机，避免每次挂起都创建 Task。
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+    public async ValueTask SendAsync(ReadOnlySequence<byte> buffer)
+#else
     public async Task SendAsync(ReadOnlySequence<byte> buffer)
+#endif
     {
         var length = buffer.Length;
         try

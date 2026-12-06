@@ -148,13 +148,13 @@ public interface IDmtpActor : IDisposableObject, IOnlineClient, IClosableClient,
     /// <remarks>
     /// 此方法用于异步发送数据，通过指定协议标识符和数据内容，实现数据的异步传输。
     /// </remarks>
-    Task SendAsync(ushort protocol, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default);
+    ValueTask SendAsync(ushort protocol, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default);
 
     /// <inheritdoc cref="SendAsync(ushort, ReadOnlyMemory{byte}, CancellationToken)"/>
-    Task SendAsync<TPackage>(ushort protocol, TPackage package, CancellationToken cancellationToken = default) where TPackage : IPackage;
+    ValueTask SendAsync<TPackage>(ushort protocol, TPackage package, CancellationToken cancellationToken = default) where TPackage : IPackage;
 
     /// <inheritdoc cref="SendAsync(ushort, ReadOnlyMemory{byte}, CancellationToken)"/>
-    Task SendAsync(ushort protocol, string value, CancellationToken cancellationToken = default);
+    ValueTask SendAsync(ushort protocol, string value, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 尝试添加一个实现了 <see cref="IActor"/> 接口的 Actor 实例。

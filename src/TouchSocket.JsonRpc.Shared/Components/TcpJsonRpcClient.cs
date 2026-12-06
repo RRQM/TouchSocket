@@ -37,7 +37,7 @@ public class TcpJsonRpcClient : TcpClientBase, ITcpJsonRpcClient
 
     #region JsonRpcActor
 
-    private Task SendAction(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    private ValueTask SendAction(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         return base.ProtectedSendAsync(memory, cancellationToken);
     }
@@ -92,7 +92,10 @@ public class TcpJsonRpcClient : TcpClientBase, ITcpJsonRpcClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         var jsonRpcMemory = ReadOnlyMemory<byte>.Empty;
         if (e.RequestInfo is IJsonRpcRequestInfo requestInfo)

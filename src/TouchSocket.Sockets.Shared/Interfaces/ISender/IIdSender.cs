@@ -28,5 +28,5 @@ public interface IIdSender
     /// <exception cref="ClientNotConnectedException">如果目标客户端未连接，则抛出此异常</exception>
     /// <exception cref="ClientNotFindException">如果无法根据Id找到对应的客户端，则抛出此异常</exception>
     /// <exception cref="Exception">如果发生其他异常情况</exception>
-    Task SendAsync(string id, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default);
+    ValueTask SendAsync(string id, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default);
 }

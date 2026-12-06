@@ -19,6 +19,15 @@ namespace TouchSocket.Mqtt;
 /// </summary>
 public sealed partial class MqttPublishMessage : MqttIdentifierMessage
 {
+    private MqttPubRelMessage m_release;
+    internal MqttPubRelMessage GetReleaseMessage()
+    {
+        var release = this.m_release ??= new MqttPubRelMessage();
+        release.ReasonCode = MqttReasonCode.Success;
+        release.ReasonString = null;
+        release.ClearUserProperties();
+        return release;
+    }
     /// <summary>
     /// 初始化 <see cref="MqttPublishMessage"/> 类的新实例。
     /// </summary>
@@ -118,6 +127,23 @@ public sealed partial class MqttPublishMessage : MqttIdentifierMessage
         return sequence;
     }
 
+
+    // 长期 Worker 独占并复用消息；发送和确认完成后及时清除负载引用。
+    internal void SetPublishData(string topicName, bool retain, QosLevel qosLevel, ReadOnlySequence<byte> payload)
+    {
+        this.TopicName = topicName;
+        this.Payload = payload;
+        this.MessageId = 0;
+        this.ContentType = null;
+        this.CorrelationData = default;
+        this.MessageExpiryInterval = 0;
+        this.PayloadFormatIndicator = MqttPayloadFormatIndicator.Unspecified;
+        this.ResponseTopic = null;
+        this.TopicAlias = 0;
+        this.m_subscriptionIdentifiers?.Clear();
+        this.ClearUserProperties();
+        this.SetFlags(retain, qosLevel, false);
+    }
 
     internal void SetFlags(bool retain, QosLevel qosLevel, bool dup)
     {

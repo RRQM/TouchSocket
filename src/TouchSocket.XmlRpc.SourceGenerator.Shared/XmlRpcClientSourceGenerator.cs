@@ -45,7 +45,7 @@ public class XmlRpcClientSourceGenerator : IIncrementalGenerator
 
                     if (interfaceSymbol != null &&
                         attributeSymbol != null &&
-                        RpcUtils.IsRpcApiInterface(interfaceSymbol))
+                        RpcUtils.IsRpcApiInterface(interfaceSymbol, XmlRpcClientCodeBuilder.XmlRpcAttribute))
                     {
                         results.Add(interfaceSymbol);
                     }

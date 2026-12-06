@@ -43,7 +43,10 @@ public class HttpJsonRpcClient : HttpClientBase, IHttpJsonRpcClient
 
     #region JsonRpcActor
 
-    private async Task SendAction(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask SendAction(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         var request = new HttpRequest
         {

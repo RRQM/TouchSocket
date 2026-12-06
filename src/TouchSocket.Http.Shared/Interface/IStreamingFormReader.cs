@@ -37,5 +37,5 @@ public interface IStreamingFormReader : IDisposable
     /// 异步读取下一个表单段。当没有更多段时返回 <see langword="null"/>。
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    Task<IStreamFormSection> ReadNextSectionAsync(CancellationToken cancellationToken = default);
+    ValueTask<IStreamFormSection> ReadNextSectionAsync(CancellationToken cancellationToken = default);
 }

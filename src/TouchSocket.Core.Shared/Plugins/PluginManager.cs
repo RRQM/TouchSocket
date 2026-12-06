@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -215,7 +215,7 @@ public sealed class PluginManager : DisposableObject, IPluginManager
 
         return !this.m_pluginMethods.TryGetValue(pluginType, out var pluginInvokeLine)
           ? new ValueTask<bool>(false)
-            : new ValueTask<bool>(this.RaisePluginAsync(pluginInvokeLine, resolver, sender, e));
+            : this.RaisePluginAsync(pluginInvokeLine, resolver, sender, e);
     }
 
     /// <inheritdoc/>
@@ -294,18 +294,28 @@ public sealed class PluginManager : DisposableObject, IPluginManager
         return pluginModel;
     }
 
-    private async Task<bool> RaisePluginAsync(PluginInvokeLine pluginInvokeLine, IServiceProvider resolver, object sender, PluginEventArgs e)
+    private ValueTask<bool> RaisePluginAsync(PluginInvokeLine pluginInvokeLine, IServiceProvider resolver, object sender, PluginEventArgs e)
     {
         e.LoadModel(pluginInvokeLine.GetPluginEntities(), sender, resolver ?? this.ServiceProvider);
         var task = e.InvokeNext();
 #if NET6_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
-        if (!task.IsCompletedSuccessfully)
+        if (task.IsCompletedSuccessfully)
 #else
-        if (task.Status != TaskStatus.RanToCompletion)
+        if (task.Status == TaskStatus.RanToCompletion)
 #endif
         {
-            await task.ConfigureDefaultAwait();
+            // 用户代码始终在 PluginEntity 的 async 边界内执行；同步成功时直接返回结果。
+            return new ValueTask<bool>(e.Handled);
         }
+        return AwaitRaiseAsync(task, e);
+    }
+
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    private static async ValueTask<bool> AwaitRaiseAsync(Task task, PluginEventArgs e)
+    {
+        await task.ConfigureDefaultAwait();
         return e.Handled;
     }
 }

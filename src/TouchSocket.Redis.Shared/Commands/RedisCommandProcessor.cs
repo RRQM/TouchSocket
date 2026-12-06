@@ -21,6 +21,10 @@ public class RedisCommandProcessor
     /// 处理 RESP 命令。
     /// </summary>
     public virtual RedisValue Process(RedisSessionClient session, RedisDatabase database, RedisValue request, RedisServerOption option = null)
+        => this.Process((IRedisServerSession)session, database, request, option);
+
+    /// <summary>处理与承载无关的 RESP 命令。</summary>
+    public virtual RedisValue Process(IRedisServerSession session, RedisDatabase database, RedisValue request, RedisServerOption option = null)
     {
         if (request.Kind != RedisValueKind.Array || request.Items.Count == 0)
         {
@@ -31,7 +35,7 @@ public class RedisCommandProcessor
         {
             if (request.ArgumentEquals(0, "AUTH"))
             {
-                return this.Auth(session, request, option);
+                return session is RedisSessionClient legacy ? this.Auth(legacy, request, option) : this.Auth(session, request, option);
             }
 
             if (option?.Password is not null && !session.IsAuthenticated)
@@ -173,6 +177,10 @@ public class RedisCommandProcessor
     /// 处理 AUTH 命令。
     /// </summary>
     protected virtual RedisValue Auth(RedisSessionClient session, RedisValue request, RedisServerOption option)
+        => this.Auth((IRedisServerSession)session, request, option);
+
+    /// <summary>认证与承载无关的会话。</summary>
+    protected virtual RedisValue Auth(IRedisServerSession session, RedisValue request, RedisServerOption option)
     {
         if (option?.Password is null)
         {

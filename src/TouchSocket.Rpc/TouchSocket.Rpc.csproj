@@ -13,6 +13,7 @@
 		<None Include="..\TouchSocket.Rpc.SourceGenerator\bin\$(Configuration)\netstandard2.0\TouchSocket.Rpc.SourceGenerator.dll" PackagePath="analyzers\dotnet\cs" Pack="true" Visible="false" />
 	</ItemGroup>
 	<ItemGroup>
+	  <ProjectReference Include="..\TouchSocket.Rpc.SourceGenerator\TouchSocket.Rpc.SourceGenerator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	  <ProjectReference Include="..\TouchSocket.Core\TouchSocket.Core.csproj" />
 	</ItemGroup>
 

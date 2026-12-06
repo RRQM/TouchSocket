@@ -222,6 +222,9 @@ public abstract partial class HttpClientBase : TcpClientBase, ITcpHttpSession
     /// <exception cref="OperationCanceledException">当操作被取消时抛出</exception>
     /// <exception cref="TooManyRedirectsException">当重定向次数超过最大限制时抛出</exception>
     /// <exception cref="Exception">当发生其他异常时抛出</exception>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     protected async ValueTask<HttpResponseResult> ProtectedRequestAsync(HttpRequest request, CancellationToken cancellationToken)
     {
         return await this.ProtectedRequestAsync(request, true, cancellationToken).ConfigureDefaultAwait();
@@ -238,6 +241,9 @@ public abstract partial class HttpClientBase : TcpClientBase, ITcpHttpSession
     /// <exception cref="OperationCanceledException">当操作被取消时抛出</exception>
     /// <exception cref="TooManyRedirectsException">当重定向次数超过最大限制时抛出</exception>
     /// <exception cref="Exception">当发生其他异常时抛出</exception>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     protected async ValueTask<HttpResponseResult> ProtectedRequestAsync(HttpRequest request, bool allowRedirect, CancellationToken cancellationToken)
     {
         if (this.m_http2Active)
@@ -372,7 +378,10 @@ public abstract partial class HttpClientBase : TcpClientBase, ITcpHttpSession
         }
     }
 
-    private async Task BuildAndSendAsync(HttpRequest request, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask BuildAndSendAsync(HttpRequest request, CancellationToken cancellationToken)
     {
         var content = request.Content;
         var writer = new PipeBytesWriter(this.Transport.Writer);
@@ -402,7 +411,10 @@ public abstract partial class HttpClientBase : TcpClientBase, ITcpHttpSession
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>HTTP响应对象</returns>
-    private async Task<ClientHttpResponse> ReadHttpResponseAsync(CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    private async ValueTask<ClientHttpResponse> ReadHttpResponseAsync(CancellationToken cancellationToken)
     {
         await this.m_httpClientResponse.ReadHeader(cancellationToken);
         return this.m_httpClientResponse;

@@ -66,7 +66,10 @@ public class TerminatorPackageAdapter : SingleStreamDataHandlingAdapter
 
 
     /// <inheritdoc/>
-    protected override async Task PreviewReceivedAsync<TReader>(TReader reader)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask PreviewReceivedAsync<TReader>(TReader reader)
     {
         while (reader.BytesRemaining > 0)
         {

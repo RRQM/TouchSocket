@@ -22,7 +22,10 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
     private readonly WaitHandlePool<HsmsMessage> m_waitHandlePool = new WaitHandlePool<HsmsMessage>();
 
     /// <inheritdoc/>
-    public async Task<HsmsMessage> SendHsmsMessageAsync(HsmsMessage message, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<HsmsMessage> SendHsmsMessageAsync(HsmsMessage message, CancellationToken cancellationToken = default)
     {
         if (!message.ReplyExpected)
         {
@@ -76,7 +79,10 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
     }
 
     /// <inheritdoc/>
-    protected override async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         if (e.RequestInfo is HsmsMessage message)
         {
@@ -102,7 +108,7 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
                     await this.SendHsmsLinkTestResponseAsync(message).ConfigureDefaultAwait();
                     break;
                 case HsmsMessageType.SeparateRequest:
-                    _ = this.CloseAsync("Received SeparateRequest");
+                    _ = this.CloseAsync(TouchSocket.Core.Strings.ReceivedSeparateRequest);
                     break;
                 default:
                     break;
@@ -160,19 +166,25 @@ public abstract class HsmsSessionClient : TcpSessionClientBase, IHsmsSessionClie
         await this.PluginManager.RaiseIHsmsReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
-    private async Task SendHsmsSelectResponseAsync(HsmsMessage request)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask SendHsmsSelectResponseAsync(HsmsMessage request)
     {
         var response = HsmsMessage.CreateSelectResponse(request.SystemBytes);
         await this.PrivateSendAsync(response, CancellationToken.None).ConfigureDefaultAwait();
     }
 
-    private async Task SendHsmsLinkTestResponseAsync(HsmsMessage request)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask SendHsmsLinkTestResponseAsync(HsmsMessage request)
     {
         var response = HsmsMessage.CreateLinkTestResponse(request.SystemBytes);
         await this.PrivateSendAsync(response, CancellationToken.None).ConfigureDefaultAwait();
     }
 
-    private Task PrivateSendAsync(HsmsMessage message, CancellationToken cancellationToken)
+    private ValueTask PrivateSendAsync(HsmsMessage message, CancellationToken cancellationToken)
     {
         return base.ProtectedSendAsync(message, cancellationToken);
     }

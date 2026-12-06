@@ -57,7 +57,10 @@ internal class InternalSseReader : SseReader
         }
     }
 
-    public override async Task<SseMessage> ReadAsync(CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public override async ValueTask<SseMessage> ReadAsync(CancellationToken cancellationToken = default)
     {
         using var bufferOwner = MemoryPool<byte>.Shared.Rent(8192);
         var buffer = bufferOwner.Memory;

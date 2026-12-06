@@ -82,7 +82,10 @@ public static class DmtpActorExtension
     /// <param name="protocol">发送数据时使用的协议标识。</param>
     /// <param name="memory">待发送的数据，存储在只读内存中。</param>
     /// <returns>返回一个布尔任务，表示数据是否发送成功。</returns>
-    public static async Task<bool> TrySendAsync(this IDmtpActorObject client, ushort protocol, ReadOnlyMemory<byte> memory)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<bool> TrySendAsync(this IDmtpActorObject client, ushort protocol, ReadOnlyMemory<byte> memory)
     {
         try
         {
@@ -102,7 +105,10 @@ public static class DmtpActorExtension
     /// <param name="client">要发送数据的客户端对象。</param>
     /// <param name="protocol">要发送的数据协议类型。</param>
     /// <returns>返回一个布尔值，表示是否成功发送数据。</returns>
-    public static async Task<bool> TrySendAsync(this IDmtpActorObject client, ushort protocol)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<bool> TrySendAsync(this IDmtpActorObject client, ushort protocol)
     {
         // 尝试发送数据，如果成功则返回<see langword="true"/>，失败则返回<see langword="false"/>。
         try
@@ -132,7 +138,10 @@ public static class DmtpActorExtension
     /// <param name="package">要发送的数据包实例。</param>
     /// <param name="maxSize">数据包的预估最大大小，用于指导<see cref="ByteBlock"/>内存的分配。</param>
     /// <param name="cancellationToken">可取消令箭</param>
-    public static async Task SendAsync(this IDmtpActorObject client, ushort protocol, IPackage package, int maxSize, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendAsync(this IDmtpActorObject client, ushort protocol, IPackage package, int maxSize, CancellationToken cancellationToken = default)
     {
         // 使用ByteBlock管理内存，根据预估的最大大小来分配内存。
         using (var byteBlock = new ByteBlock(maxSize))
@@ -155,7 +164,7 @@ public static class DmtpActorExtension
     /// <param name="package">要发送的包实例。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个Task对象，表示异步操作的结果。</returns>
-    public static Task SendAsync(this IDmtpActorObject client, ushort protocol, IPackage package, CancellationToken cancellationToken = default)
+    public static ValueTask SendAsync(this IDmtpActorObject client, ushort protocol, IPackage package, CancellationToken cancellationToken = default)
     {
         // 调用重载的SendAsync方法，使用默认的最大传输单元大小64K
         return SendAsync(client, protocol, package, 1024 * 64, cancellationToken);
@@ -175,7 +184,10 @@ public static class DmtpActorExtension
     /// <param name="package">要发送的数据包实例。</param>
     /// <param name="maxSize">估计的数据包最大大小，用于优化内存分配。</param>
     /// <returns>返回一个布尔值，表示发送操作是否成功。</returns>
-    public static async Task<bool> TrySendAsync(this IDmtpActorObject client, ushort protocol, IPackage package, int maxSize)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<bool> TrySendAsync(this IDmtpActorObject client, ushort protocol, IPackage package, int maxSize)
     {
         try
         {
@@ -198,7 +210,10 @@ public static class DmtpActorExtension
     /// <param name="protocol">使用的协议。</param>
     /// <param name="package">要发送的包。</param>
     /// <returns>如果发送成功，则返回<see langword="true"/>；否则返回<see langword="false"/>。</returns>
-    public static async Task<bool> TrySendAsync(this IDmtpActorObject client, ushort protocol, IPackage package)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<bool> TrySendAsync(this IDmtpActorObject client, ushort protocol, IPackage package)
     {
         // 尝试发送包，如果成功则返回<see langword="true"/>，失败则返回<see langword="false"/>
         try
@@ -225,7 +240,7 @@ public static class DmtpActorExtension
     /// <param name="memory">待发送的数据，以只读内存块形式提供</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个Task对象，标识异步操作</returns>
-    public static Task SendAsync(this IDmtpActorObject client, ushort protocol, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public static ValueTask SendAsync(this IDmtpActorObject client, ushort protocol, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return client.DmtpActor.SendAsync(protocol, memory, cancellationToken);
     }
@@ -237,7 +252,7 @@ public static class DmtpActorExtension
     /// <param name="protocol">协议标识符</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个Task对象，标识异步操作</returns>
-    public static Task SendAsync(this IDmtpActorObject client, ushort protocol, CancellationToken cancellationToken = default)
+    public static ValueTask SendAsync(this IDmtpActorObject client, ushort protocol, CancellationToken cancellationToken = default)
     {
         return client.DmtpActor.SendAsync(protocol, ReadOnlyMemory<byte>.Empty, cancellationToken);
     }

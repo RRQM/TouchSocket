@@ -25,7 +25,10 @@ internal abstract class ModbusUdpCustomDataHandlingAdapter<TRequest> : UdpDataHa
     protected abstract FilterResult Filter<TReader>(ref TReader reader, ref TRequest request)
         where TReader : IBytesReader;
 
-    protected override async Task PreviewReceivedAsync(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask PreviewReceivedAsync(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory)
     {
         if (memory.IsEmpty || memory.Length > this.MaxPackageSize) return;
         var reader = new BytesReader(memory);
@@ -38,7 +41,7 @@ internal abstract class ModbusUdpCustomDataHandlingAdapter<TRequest> : UdpDataHa
         }
     }
 
-    protected override Task PreviewSendAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken)
+    protected override ValueTask PreviewSendAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken)
     {
         if (requestInfo is IBytesBuilder builder)
         {

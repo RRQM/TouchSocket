@@ -27,7 +27,7 @@ public static class ModbusIgnoreSlaveMasterExtension
     /// <param name="startingAddress">写入位置（从0开始）</param>
     /// <param name="bytes">待写入数据</param>
     /// <returns>响应值</returns>
-    public static Task<IModbusResponse> ReadWriteMultipleRegistersAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddressForRead, ushort quantityForRead, ushort startingAddress, ReadOnlyMemory<byte> bytes)
+    public static ValueTask<IModbusResponse> ReadWriteMultipleRegistersAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddressForRead, ushort quantityForRead, ushort startingAddress, ReadOnlyMemory<byte> bytes)
     {
         return master.ReadWriteMultipleRegistersAsync(1, startingAddressForRead, quantityForRead, startingAddress, bytes, 1000, CancellationToken.None);
     }
@@ -43,7 +43,7 @@ public static class ModbusIgnoreSlaveMasterExtension
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="quantity">读取数量</param>
     /// <returns>读取到的值集合</returns>
-    public static Task<ReadOnlyMemory<bool>> ReadCoilsAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ushort quantity)
+    public static ValueTask<ReadOnlyMemory<bool>> ReadCoilsAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ushort quantity)
     {
         return master.ReadCoilsAsync(1, startingAddress, quantity, 1000, CancellationToken.None);
     }
@@ -55,7 +55,7 @@ public static class ModbusIgnoreSlaveMasterExtension
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="quantity">读取数量</param>
     /// <returns>读取到的值集合</returns>
-    public static Task<ReadOnlyMemory<bool>> ReadDiscreteInputsAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ushort quantity)
+    public static ValueTask<ReadOnlyMemory<bool>> ReadDiscreteInputsAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ushort quantity)
     {
         return master.ReadDiscreteInputsAsync(1, startingAddress, quantity, 1000, CancellationToken.None);
     }
@@ -67,7 +67,7 @@ public static class ModbusIgnoreSlaveMasterExtension
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="quantity">读取数量</param>
     /// <returns>响应值</returns>
-    public static Task<IModbusResponse> ReadHoldingRegistersAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ushort quantity)
+    public static ValueTask<IModbusResponse> ReadHoldingRegistersAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ushort quantity)
     {
         return master.ReadHoldingRegistersAsync(1, startingAddress, quantity, 1000, CancellationToken.None);
     }
@@ -79,7 +79,7 @@ public static class ModbusIgnoreSlaveMasterExtension
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="quantity">读取数量</param>
     /// <returns>响应值</returns>
-    public static Task<IModbusResponse> ReadInputRegistersAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ushort quantity)
+    public static ValueTask<IModbusResponse> ReadInputRegistersAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ushort quantity)
     {
         return master.ReadInputRegistersAsync(1, startingAddress, quantity, 1000, CancellationToken.None);
     }
@@ -94,7 +94,7 @@ public static class ModbusIgnoreSlaveMasterExtension
     /// <param name="master">通讯客户端</param>
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="values">待写入集合</param>
-    public static Task<IModbusResponse> WriteMultipleCoilsAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ReadOnlyMemory<bool> values)
+    public static ValueTask<IModbusResponse> WriteMultipleCoilsAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ReadOnlyMemory<bool> values)
     {
         return master.WriteMultipleCoilsAsync(1, startingAddress, values, 1000, CancellationToken.None);
     }
@@ -105,7 +105,7 @@ public static class ModbusIgnoreSlaveMasterExtension
     /// <param name="master">通讯客户端</param>
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="bytes">待写入集合</param>
-    public static Task<IModbusResponse> WriteMultipleRegistersAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ReadOnlyMemory<byte> bytes)
+    public static ValueTask<IModbusResponse> WriteMultipleRegistersAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, ReadOnlyMemory<byte> bytes)
     {
         return master.WriteMultipleRegistersAsync(1, startingAddress, bytes, 1000, CancellationToken.None);
     }
@@ -116,7 +116,7 @@ public static class ModbusIgnoreSlaveMasterExtension
     /// <param name="master">通讯客户端</param>
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="value">待写入数值</param>
-    public static Task<IModbusResponse> WriteSingleCoilAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, bool value)
+    public static ValueTask<IModbusResponse> WriteSingleCoilAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, bool value)
     {
         return master.WriteSingleCoilAsync(1, startingAddress, value, 1000, CancellationToken.None);
     }
@@ -127,7 +127,7 @@ public static class ModbusIgnoreSlaveMasterExtension
     /// <param name="master">通讯客户端</param>
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="value">待写入数值</param>
-    public static Task<IModbusResponse> WriteSingleRegisterAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, short value)
+    public static ValueTask<IModbusResponse> WriteSingleRegisterAsync(this IIgnoreSlaveIdModbusMaster master, ushort startingAddress, short value)
     {
         return master.WriteSingleRegisterAsync(1, startingAddress, value, 1000, CancellationToken.None);
     }

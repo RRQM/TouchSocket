@@ -9,6 +9,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <ProjectReference Include="..\TouchSocket.XmlRpc.SourceGenerator\TouchSocket.XmlRpc.SourceGenerator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	  <ProjectReference Include="..\TouchSocket.WebApi\TouchSocket.WebApi.csproj" />
 	</ItemGroup>
 

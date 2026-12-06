@@ -220,7 +220,10 @@ internal sealed class DmtpRedisActor : DisposableObject, IDmtpRedisActor
     /// </summary>
     /// <param name="message">接收到的消息对象</param>
     /// <returns>返回一个异步任务，指示处理是否成功</returns>
-    public async Task<bool> InputReceivedData(DmtpMessage message)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<bool> InputReceivedData(DmtpMessage message)
     {
         if (message.ProtocolFlags == this.m_redis_Request)
         {

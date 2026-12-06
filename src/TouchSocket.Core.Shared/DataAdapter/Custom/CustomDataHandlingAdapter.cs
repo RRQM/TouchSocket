@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -117,7 +117,10 @@ public abstract class CustomDataHandlingAdapter<TRequest> : SingleStreamDataHand
     }
 
     /// <inheritdoc/>
-    protected override async Task PreviewReceivedAsync<TReader>(TReader reader)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask PreviewReceivedAsync<TReader>(TReader reader)
     {
         while (reader.BytesRemaining > 0)
         {

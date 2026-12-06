@@ -10,437 +10,134 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
-using System.Buffers;
-using System.Collections.Concurrent;
 using TouchSocket.Sockets;
 
 namespace TouchSocket.Mqtt;
 
-/// <inheritdoc/>
-public abstract class MqttActor : DisposableObject, IOnlineClient
+/// <summary>MQTT 客户端和会话共享的协议、确认等待和消息所有权。</summary>
+public abstract partial class MqttActor : DisposableObject, IOnlineClient
 {
-    #region 字段
-
-    private readonly ConcurrentDictionary<ushort, PooledArrivedMessage> m_qos2MqttArrivedMessage = new();
+    private readonly object m_protocolSync = new();
     private readonly CancellationTokenSource m_tokenSource = new();
-    private readonly WaitHandlePool<MqttIdentifierMessage> m_waitHandlePool = new(1, ushort.MaxValue);
-    private readonly WaitDataAsync<MqttPingRespMessage> m_waitForPing = new();
-
-    #endregion 字段
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        if (this.DisposedValue)
-        {
-            return;
-        }
-        base.Dispose(disposing);
-
-        if (disposing)
-        {
-            this.m_tokenSource.SafeCancel();
-            this.m_tokenSource.SafeDispose();
-            this.m_waitHandlePool.CancelAll();
-            this.m_waitForPing.Cancel();
-            this.m_waitForPing.SafeDispose();
-        }
-    }
-
-    /// <summary>
-    /// 取消所有已挂起的等待操作。当底层连接断开时应调用此方法。
-    /// </summary>
-    public virtual void CancelPendingOperations()
-    {
-        this.m_waitHandlePool.CancelAll();
-        this.m_waitForPing.Cancel();
-    }
-
-    /// <inheritdoc/>
-    protected virtual Task PublishMessageArrivedAsync(MqttArrivedMessage message)
-    {
-        if (this.MessageArrived != null)
-        {
-            var args = new MqttReceivedEventArgs(message);
-            return this.MessageArrived(this, args);
-        }
-        else
-        {
-            return EasyTask.CompletedTask;
-        }
-    }
-
-    #region 属性
+    private readonly IncomingMessages m_incoming = new();
+    private WaitHandlePool<MqttIdentifierMessage> m_waitHandlePool;
+    private ProtocolState m_protocol;
+    private Func<MqttActor, MqttMessage, CancellationToken, ValueTask> m_outputSend;
+    private Func<MqttMessage, CancellationToken, ValueTask> m_outputSendValue;
 
     /// <inheritdoc/>
     public string Id { get; protected set; }
-
     /// <inheritdoc/>
     public bool Online { get; protected set; }
-
-    /// <inheritdoc/>
+    /// <summary>Actor 生命周期取消源。</summary>
     public CancellationTokenSource TokenSource => this.m_tokenSource;
-
-    /// <inheritdoc/>
-    public WaitHandlePool<MqttIdentifierMessage> WaitHandlePool => this.m_waitHandlePool;
-
-    #endregion 属性
-
-    #region Ping
-
-    /// <summary>
-    /// 向对端发送 PING 请求并等待响应。客户端和服务端均可发起。
-    /// </summary>
-    /// <param name="cancellationToken">取消令牌。</param>
-    /// <returns>操作结果。</returns>
-    public async ValueTask<Result> PingAsync(CancellationToken cancellationToken)
+    /// <summary>当前 Actor 的统一请求与协议确认等待池。</summary>
+    public WaitHandlePool<MqttIdentifierMessage> WaitHandlePool
     {
-        var contentForAck = new MqttPingReqMessage();
-        this.m_waitForPing.Reset();
-        await this.ProtectedOutputSendAsync(contentForAck, cancellationToken).ConfigureDefaultAwait();
-        var waitDataStatus = await this.m_waitForPing.WaitAsync(cancellationToken).ConfigureDefaultAwait();
-
-        return waitDataStatus switch
-        {
-            WaitDataStatus.Default => Result.UnknownFail,
-            WaitDataStatus.Success => Result.Success,
-            WaitDataStatus.Overtime => Result.Overtime,
-            WaitDataStatus.Canceled => Result.Canceled,
-            WaitDataStatus.Disposed => Result.Disposed,
-            _ => Result.UnknownFail,
-        };
+        get { lock (this.m_protocolSync) return this.m_waitHandlePool ??= new(1, ushort.MaxValue); }
     }
-
-    #endregion Ping
-
-    #region Publish
-
-    /// <inheritdoc/>
-    public Task PublishAsync(MqttPublishMessage message, CancellationToken cancellationToken)
+    internal Func<MqttMessage, CancellationToken, ValueTask> OutputSendValueTaskAsync
     {
-        switch (message.QosLevel)
-        {
-            case QosLevel.AtLeastOnce:
-                return this.PublishAtLeastOnceMessageAsync(message, cancellationToken);
-            case QosLevel.ExactlyOnce:
-                return this.PublishExactlyOnceMessageAsync(message, cancellationToken);
-            case QosLevel.AtMostOnce:
-            default:
-                return this.PublishAtMostOnceMessageAsync(message, cancellationToken);
-        }
+        get { lock (this.m_protocolSync) return this.m_outputSendValue; }
+        set { lock (this.m_protocolSync) this.m_outputSendValue = value; }
     }
-
-    private async Task PublishAtLeastOnceMessageAsync(MqttPublishMessage message, CancellationToken cancellationToken)
+    internal CancellationToken ConnectionClosedToken { get; set; }
+    internal ProtocolState CurrentProtocol
     {
-        using (var waitDataAsync = this.m_waitHandlePool.GetWaitDataAsync(message))
+        get
         {
-            await this.ProtectedOutputSendAsync(message, cancellationToken).ConfigureDefaultAwait();
-
-            var waitDataStatus = await waitDataAsync.WaitAsync(cancellationToken).ConfigureDefaultAwait();
-            waitDataStatus.ThrowIfNotRunning();
-
-            if (waitDataAsync.CompletedData is MqttPubAckMessage pubAckMessage)
+            var protocol = Volatile.Read(ref this.m_protocol);
+            if (protocol != null) return protocol;
+            lock (this.m_protocolSync)
             {
-                return;
+                this.ThrowIfDisposed();
+                return this.m_protocol ??= new ProtocolState(this);
             }
         }
     }
-
-    private async Task PublishAtMostOnceMessageAsync(MqttPublishMessage message, CancellationToken cancellationToken)
-    {
-        await this.ProtectedOutputSendAsync(message, cancellationToken).ConfigureDefaultAwait();
-    }
-
-    private async Task PublishExactlyOnceMessageAsync(MqttPublishMessage message, CancellationToken cancellationToken)
-    {
-        using (var waitData_1_Async = this.m_waitHandlePool.GetWaitDataAsync(message))
-        {
-            await this.ProtectedOutputSendAsync(message, cancellationToken)
-                .ConfigureDefaultAwait();
-            var waitDataStatus = await waitData_1_Async.WaitAsync(cancellationToken)
-                .ConfigureDefaultAwait();
-            waitDataStatus.ThrowIfNotRunning();
-        }
-
-
-        var mqttPubRelMessage = new MqttPubRelMessage()
-        {
-            MessageId = message.MessageId
-        };
-
-        using (var waitData_2_Async = this.m_waitHandlePool.GetWaitDataAsync(mqttPubRelMessage, false))
-        {
-            await this.ProtectedOutputSendAsync(mqttPubRelMessage, cancellationToken)
-                .ConfigureDefaultAwait();
-            var waitDataStatus = await waitData_2_Async.WaitAsync(cancellationToken)
-                .ConfigureDefaultAwait();
-            waitDataStatus.ThrowIfNotRunning();
-        }
-    }
-
-    #endregion Publish
-
-    #region InputMqttMessage
-
     /// <inheritdoc/>
-    public async Task InputMqttMessageAsync(MqttMessage mqttMessage, CancellationToken cancellationToken)
+    protected virtual bool ShouldDeliverMessages => this.MessageArrived != null;
+    private ValueTask DeliverAsync(MqttArrivedMessage message) => this.PublishMessageArrivedAsync(message);
+    /// <summary>交付业务消息。</summary>
+    /// <inheritdoc/>
+    protected virtual ValueTask PublishMessageArrivedAsync(MqttArrivedMessage message)
+        => new(this.MessageArrived?.Invoke(this, new MqttReceivedEventArgs(message)) ?? Task.CompletedTask);
+    /// <summary>开始一次连接，取消上一次连接的等待并保留持久会话消息。</summary>
+    protected void BeginConnection(MqttProtocolVersion version)
     {
-        switch (mqttMessage)
+        this.ReleaseConnection();
+        this.Version = version;
+    }
+    internal void ReleaseConnection()
+    {
+        lock (this.m_protocolSync)
         {
-            case MqttConnectMessage message:
-                this.Version = message.Version;
-                await this.InputMqttConnectMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttConnAckMessage message:
-                await this.InputMqttConnAckMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttPingReqMessage message:
-                await this.InputMqttPingReqMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttPingRespMessage message:
-                await this.InputMqttPingRespMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttPublishMessage message:
-                await this.InputMqttPublishMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttPubAckMessage message:
-                await this.InputMqttPubAckMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttPubRecMessage message:
-                await this.InputMqttPubRecMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttPubRelMessage message:
-                await this.InputMqttPubRelMessageAsync(message, CancellationToken.None).ConfigureDefaultAwait();
-                break;
-
-            case MqttPubCompMessage message:
-                await this.InputMqttPubCompMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttSubscribeMessage message:
-                await this.InputMqttSubscribeMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttSubAckMessage message:
-                await this.InputMqttSubAckMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttUnsubscribeMessage message:
-                await this.InputMqttUnsubscribeMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttUnsubAckMessage message:
-                await this.InputMqttUnsubAckMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            case MqttDisconnectMessage message:
-                await this.InputMqttDisconnectMessageAsync(message, cancellationToken).ConfigureDefaultAwait();
-                break;
-
-            default:
-                break;
+            if (this.m_protocol != null)
+            {
+                this.m_protocol.Dispose();
+                this.m_protocol = null;
+            }
+            this.Online = false;
         }
     }
-
-    /// <summary>
-    /// 处理连接确认消息
-    /// </summary>
-    /// <param name="message">连接确认消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
+    /// <summary>取消当前连接的全部挂起操作，不销毁持久会话消息。</summary>
+    public virtual void CancelPendingOperations()
+    {
+        Volatile.Read(ref this.m_protocol)?.CancelPendingOperations();
+        this.m_waitHandlePool?.CancelAll();
+        this.Online = false;
+    }
+    /// <summary>发送 PING 并等待响应。</summary>
+    public ValueTask<Result> PingAsync(CancellationToken cancellationToken) => this.CurrentProtocol.PingAsync(cancellationToken);
+    /// <summary>发布消息，等待 QoS 所需的完整确认阶段。</summary>
+    public ValueTask PublishAsync(MqttPublishMessage message, CancellationToken cancellationToken) => this.CurrentProtocol.PublishAsync(message, cancellationToken);
+    internal bool TryHandleAcknowledgement(MqttMessageType type, ushort id) => this.CurrentProtocol.TryAcknowledge(type, id);
+    internal bool TryHandleAcknowledgement(MqttMessage message)
+    {
+        if (message.MessageType is not (MqttMessageType.PubAck or MqttMessageType.PubRec or MqttMessageType.PubComp or MqttMessageType.SubAck or MqttMessageType.UnsubAck)) return false;
+        if (!this.CurrentProtocol.TryAcknowledge(message)) return false;
+        return true;
+    }
+    /// <summary>处理一条完整的 MQTT 消息。</summary>
+    public ValueTask InputMqttMessageAsync(MqttMessage message, CancellationToken cancellationToken)
+    {
+        if (this.TryHandleAcknowledgement(message)) return default;
+        switch (message)
+        {
+            case MqttConnectMessage connect:
+                this.BeginConnection(connect.Version);
+                return new ValueTask(this.InputMqttConnectMessageAsync(connect, cancellationToken));
+            case MqttConnAckMessage ack: return new ValueTask(this.InputMqttConnAckMessageAsync(ack, cancellationToken));
+            case MqttSubscribeMessage subscribe: return this.InputMqttSubscribeMessageAsync(subscribe, cancellationToken);
+            case MqttUnsubscribeMessage unsubscribe: return this.InputMqttUnsubscribeMessageAsync(unsubscribe, cancellationToken);
+            case MqttDisconnectMessage disconnect: return new ValueTask(this.ProtectedMqttOnClosing(disconnect));
+            case MqttPingRespMessage ping: return this.InputMqttPingRespMessageAsync(ping, cancellationToken);
+            default: return this.CurrentProtocol.InputAsync(message);
+        }
+    }
+    /// <inheritdoc/>
     protected abstract Task InputMqttConnAckMessageAsync(MqttConnAckMessage message, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// 处理连接消息
-    /// </summary>
-    /// <param name="message">连接消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
+    /// <inheritdoc/>
     protected abstract Task InputMqttConnectMessageAsync(MqttConnectMessage message, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// 处理PING响应消息
-    /// </summary>
-    /// <param name="message">PING响应消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    protected virtual Task InputMqttPingRespMessageAsync(MqttPingRespMessage message, CancellationToken cancellationToken)
+    /// <inheritdoc/>
+    protected abstract ValueTask InputMqttSubscribeMessageAsync(MqttSubscribeMessage message, CancellationToken cancellationToken);
+    /// <inheritdoc/>
+    protected abstract ValueTask InputMqttUnsubscribeMessageAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken);
+    /// <inheritdoc/>
+    protected virtual ValueTask InputMqttPingRespMessageAsync(MqttPingRespMessage message, CancellationToken cancellationToken)
+        => this.CurrentProtocol.InputAsync(message);
+    internal ValueTask SendMessageAsync(MqttMessage message, CancellationToken token) => this.ProtectedOutputSendAsync(message, token);
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
     {
-        this.m_waitForPing.Set(message);
-        return EasyTask.CompletedTask;
+        if (this.DisposedValue) return;
+        base.Dispose(disposing);
+        if (!disposing) return;
+        this.m_tokenSource.SafeCancel();
+        this.CancelPendingOperations();
+        this.m_incoming.Dispose();
+        this.m_tokenSource.SafeDispose();
     }
-
-    /// <summary>
-    /// 处理订阅消息
-    /// </summary>
-    /// <param name="message">订阅消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    protected abstract Task InputMqttSubscribeMessageAsync(MqttSubscribeMessage message, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// 处理取消订阅消息
-    /// </summary>
-    /// <param name="message">取消订阅消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    protected abstract Task InputMqttUnsubscribeMessageAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// 处理断开连接消息
-    /// </summary>
-    /// <param name="message">断开连接消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    private Task InputMqttDisconnectMessageAsync(MqttDisconnectMessage message, CancellationToken cancellationToken)
-    {
-        return this.ProtectedMqttOnClosing(message);
-    }
-
-    /// <summary>
-    /// 处理PING请求消息
-    /// </summary>
-    /// <param name="message">PING请求消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    private async Task InputMqttPingReqMessageAsync(MqttPingReqMessage message, CancellationToken cancellationToken)
-    {
-        var contentForAck = new MqttPingRespMessage();
-        await this.ProtectedOutputSendAsync(contentForAck, cancellationToken).ConfigureDefaultAwait();
-    }
-
-    /// <summary>
-    /// 处理发布确认消息
-    /// </summary>
-    /// <param name="message">发布确认消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    private Task InputMqttPubAckMessageAsync(MqttPubAckMessage message, CancellationToken cancellationToken)
-    {
-        this.m_waitHandlePool.Set(message);
-        return EasyTask.CompletedTask;
-    }
-
-    /// <summary>
-    /// 处理发布完成消息
-    /// </summary>
-    /// <param name="message">发布完成消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    private Task InputMqttPubCompMessageAsync(MqttPubCompMessage message, CancellationToken cancellationToken)
-    {
-        this.m_waitHandlePool.Set(message);
-        return EasyTask.CompletedTask;
-    }
-
-    /// <summary>
-    /// 处理发布消息
-    /// </summary>
-    /// <param name="message">发布消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    private async Task InputMqttPublishMessageAsync(MqttPublishMessage message, CancellationToken cancellationToken)
-    {
-        //Console.WriteLine($"TopicName:{message.TopicName}");
-        //Console.WriteLine($"Payload:{Encoding.UTF8.GetString(message.Payload.ToArray())}");
-
-        if (message.QosLevel == QosLevel.AtMostOnce)
-        {
-            await this.PublishMessageArrivedAsync(CreateArrivedMessage(message)).ConfigureDefaultAwait();
-        }
-        else if (message.QosLevel == QosLevel.AtLeastOnce)
-        {
-            await this.PublishMessageArrivedAsync(CreateArrivedMessage(message)).ConfigureDefaultAwait();
-            var pubAckMessage = new MqttPubAckMessage()
-            {
-                MessageId = message.MessageId
-            };
-            await this.ProtectedOutputSendAsync(pubAckMessage, cancellationToken).ConfigureDefaultAwait();
-        }
-        else if (message.QosLevel == QosLevel.ExactlyOnce)
-        {
-            this.m_qos2MqttArrivedMessage.TryAdd(message.MessageId, new PooledArrivedMessage(message));
-            var pubRecMessage = new MqttPubRecMessage()
-            {
-                MessageId = message.MessageId
-            };
-            await this.ProtectedOutputSendAsync(pubRecMessage, cancellationToken).ConfigureDefaultAwait();
-        }
-    }
-
-    private static MqttArrivedMessage CreateArrivedMessage(MqttPublishMessage message)
-    {
-        return new MqttArrivedMessage(message.TopicName, message.QosLevel, message.Retain, message.Payload);
-    }
-
-    /// <summary>
-    /// 处理发布接收消息
-    /// </summary>
-    /// <param name="message">发布接收消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    private Task InputMqttPubRecMessageAsync(MqttPubRecMessage message, CancellationToken cancellationToken)
-    {
-        this.m_waitHandlePool.Set(message);
-        return EasyTask.CompletedTask;
-    }
-
-    /// <summary>
-    /// 处理发布释放消息
-    /// </summary>
-    /// <param name="message">发布释放消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    private async Task InputMqttPubRelMessageAsync(MqttPubRelMessage message, CancellationToken cancellationToken)
-    {
-        if (this.m_qos2MqttArrivedMessage.TryRemove(message.MessageId, out var pooledArrivedMessage))
-        {
-            using (pooledArrivedMessage)
-            {
-                await this.PublishMessageArrivedAsync(new MqttArrivedMessage(pooledArrivedMessage.TopicName, pooledArrivedMessage.QosLevel, pooledArrivedMessage.Retain, pooledArrivedMessage.Payload))
-               .ConfigureDefaultAwait();
-            }
-            var pubCompMessage = new MqttPubCompMessage()
-            {
-                MessageId = message.MessageId
-            };
-            await this.ProtectedOutputSendAsync(pubCompMessage, cancellationToken).ConfigureDefaultAwait();
-        }
-    }
-
-    /// <summary>
-    /// 处理订阅确认消息
-    /// </summary>
-    /// <param name="message">订阅确认消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    private Task InputMqttSubAckMessageAsync(MqttSubAckMessage message, CancellationToken cancellationToken)
-    {
-        this.m_waitHandlePool.Set(message);
-        return EasyTask.CompletedTask;
-    }
-
-    /// <summary>
-    /// 处理取消订阅确认消息
-    /// </summary>
-    /// <param name="message">取消订阅确认消息</param>
-    /// <param name="cancellationToken">可取消令箭</param>
-    /// <returns>任务</returns>
-    private Task InputMqttUnsubAckMessageAsync(MqttUnsubAckMessage message, CancellationToken cancellationToken)
-    {
-        this.m_waitHandlePool.Set(message);
-        return EasyTask.CompletedTask;
-    }
-
-    #endregion InputMqttMessage
-
     #region 委托
 
     /// <inheritdoc/>
@@ -452,7 +149,18 @@ public abstract class MqttActor : DisposableObject, IOnlineClient
     /// <inheritdoc/>
     public Func<MqttActor, MqttReceivedEventArgs, Task> MessageArrived { get; set; }
     /// <inheritdoc/>
-    public Func<MqttActor, MqttMessage, CancellationToken, Task> OutputSendAsync { get; set; }
+    public Func<MqttActor, MqttMessage, CancellationToken, ValueTask> OutputSendAsync
+    {
+        get => Volatile.Read(ref this.m_outputSend);
+        set
+        {
+            lock (this.m_protocolSync)
+            {
+                this.m_outputSend = value;
+                this.m_outputSendValue = null; // 公开替换优先，不能继续绕过到旧快速发送器。
+            }
+        }
+    }
     /// <inheritdoc/>
     public MqttProtocolVersion Version { get; protected set; }
 
@@ -488,7 +196,7 @@ public abstract class MqttActor : DisposableObject, IOnlineClient
     }
 
     /// <inheritdoc/>
-    protected Task ProtectedOutputSendAsync(MqttMessage message, CancellationToken cancellationToken)
+    protected ValueTask ProtectedOutputSendAsync(MqttMessage message, CancellationToken cancellationToken)
     {
         if (message.MessageType == MqttMessageType.Connect)
         {
@@ -503,42 +211,38 @@ public abstract class MqttActor : DisposableObject, IOnlineClient
 
     #endregion 委托方法
 
-    #region Class
-    readonly struct PooledArrivedMessage : IDisposable
+
+    private sealed class IncomingMessages : IDisposable
     {
-        public PooledArrivedMessage(MqttPublishMessage message)
+        private readonly object m_sync = new();
+        private readonly Dictionary<ushort, DistributeMessage> m_messages = new();
+        private bool m_disposed;
+        internal void Store(MqttPublishMessage message)
         {
-            this.TopicName = message.TopicName;
-            this.QosLevel = message.QosLevel;
-            this.Retain = message.Retain;
-
-            var payload = message.Payload;
-            if (payload.IsEmpty)
+            lock (this.m_sync)
             {
-                this.m_bytes = default;
-                return;
+                if (this.m_disposed) throw new ObjectDisposedException(nameof(MqttActor));
+                if (!this.m_messages.ContainsKey(message.MessageId))
+                    this.m_messages.Add(message.MessageId, DistributeMessage.CopyFrom(message.TopicName, message.QosLevel, message.Retain, message.Payload));
             }
-
-            var length = (int)payload.Length;
-
-            var bytes = ArrayPool<byte>.Shared.Rent(length);
-            payload.CopyTo(bytes);
-            this.m_bytes = bytes;
-            this.Payload = new ReadOnlySequence<byte>(bytes, 0, length);
         }
-        private readonly byte[] m_bytes;
-        public ReadOnlySequence<byte> Payload { get; }
-        public string TopicName { get; }
-        public QosLevel QosLevel { get; }
-        public bool Retain { get; }
-
+        internal bool Take(ushort id, out DistributeMessage message)
+        {
+            lock (this.m_sync)
+            {
+                if (!this.m_messages.TryGetValue(id, out message)) return false;
+                this.m_messages.Remove(id);
+                return true;
+            }
+        }
         public void Dispose()
         {
-            if (this.m_bytes != null)
+            lock (this.m_sync)
             {
-                ArrayPool<byte>.Shared.Return(this.m_bytes);
+                this.m_disposed = true;
+                foreach (var message in this.m_messages.Values) message.Dispose();
+                this.m_messages.Clear();
             }
         }
     }
-    #endregion
 }

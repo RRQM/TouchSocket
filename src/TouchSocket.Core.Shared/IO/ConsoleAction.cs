@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -27,7 +27,7 @@ public sealed class ConsoleAction
     {
         this.HelpOrder = helpOrder;
 
-        this.Add(helpOrder, "帮助信息", this.ShowAll);
+        this.Add(helpOrder, TouchSocket.Core.Strings.ConsoleHelpDescription, this.ShowAll);
 
         this.ShowBanner();
     }
@@ -91,7 +91,7 @@ public sealed class ConsoleAction
             }
             catch (Exception ex)
             {
-                this.WriteError($"执行命令时发生错误: {ex.Message}");
+                this.WriteError(TouchSocket.Core.Strings.FormatConsoleCommandExecutionFailed(ex.Message));
                 OnException?.Invoke(ex);
             }
             return true;
@@ -109,7 +109,7 @@ public sealed class ConsoleAction
     {
         while (true)
         {
-            this.WritePrompt("请输入命令: ");
+            this.WritePrompt(TouchSocket.Core.Strings.ConsoleCommandPrompt);
             var str = Console.ReadLine();
             if (string.IsNullOrWhiteSpace(str))
             {
@@ -118,7 +118,7 @@ public sealed class ConsoleAction
 
             if (!await this.RunAsync(str).ConfigureDefaultAwait())
             {
-                this.WriteWarning($"没有找到命令 '{str}'，输入 '{this.HelpOrder.Split('|')[0]}' 查看帮助信息。");
+                this.WriteWarning(TouchSocket.Core.Strings.FormatConsoleCommandNotFound(str, this.HelpOrder.Split('|')[0]));
             }
         }
     }
@@ -128,7 +128,7 @@ public sealed class ConsoleAction
     /// </summary>
     public void ShowAll()
     {
-        this.WriteTitle("\n可用命令列表:");
+        this.WriteTitle(TouchSocket.Core.Strings.ConsoleAvailableCommandsTitle);
         this.WriteLine();
 
         var maxOrderLength = this.m_actions.Values.Max(a => a.FullOrder.Length);

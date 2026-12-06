@@ -14,7 +14,7 @@
 
 namespace System.Diagnostics.CodeAnalysis;
 
-#if NETFRAMEWORK || NETSTANDARD2_0 || NETSTANDARD2_1
+#if !NET7_0_OR_GREATER
 /// <summary>
 /// 指示方法需要动态代码支持的特性
 /// </summary>

@@ -86,7 +86,7 @@ internal sealed class UdpDmtpClient : DmtpActor, IUdpDmtpClient
         throw new NotSupportedException(TouchSocket.Core.Strings.DmtpClientIdCannotBeReset);
     }
 
-    private Task RpcActorSendAsync(DmtpActor actor, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    private ValueTask RpcActorSendAsync(DmtpActor actor, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         return this.m_udpSession.InternalSendAsync(this.m_endPoint, memory, cancellationToken);
     }

@@ -12,12 +12,16 @@
 
 using System.Buffers;
 using System.IO.Pipelines;
+using TouchSocket.Sockets;
 
 namespace TouchSocket.Http;
 
-internal sealed class ClientHttpResponse : HttpResponse
+internal class ClientHttpResponse : HttpResponse
 {
-    private readonly HttpClientBase m_httpClientBase;
+    private readonly Func<ITransport> m_transport;
+    private readonly bool m_strict;
+    private bool m_readUntilClose;
+    private bool m_readingTrailers;
     private long m_bytesRead = 0;
     private ByteBlock m_contentByteBlock;
     private ReadOnlyMemory<byte> m_contentMemory;
@@ -26,18 +30,29 @@ internal sealed class ClientHttpResponse : HttpResponse
     private long m_chunkDataRemaining = 0;
     private bool m_needSkipCRLF = false;
 
-    internal ClientHttpResponse(HttpClientBase httpClientBase) : base(httpClientBase)
+    internal ClientHttpResponse(HttpClientBase httpClientBase) : this(() => httpClientBase.InternalTransport)
     {
-        this.m_httpClientBase = httpClientBase;
     }
 
+    internal ClientHttpResponse(Func<ITransport> transport, bool strict = false) : base(transport)
+    {
+        this.m_transport = transport;
+        this.m_strict = strict;
+    }
+
+    internal bool IgnoreBody { get; set; }
+    internal bool ConnectResponse { get; set; }
+
     /// <inheritdoc/>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public override async ValueTask<ReadOnlyMemory<byte>> GetContentAsync(CancellationToken cancellationToken = default)
     {
         if (this.ContentStatus == ContentCompletionStatus.Unknown)
         {
             var contentLength = this.ContentLength;
-            if (!this.IsChunk && contentLength == 0)
+            if (!this.IsChunk && contentLength == 0 && !this.m_readUntilClose)
             {
                 this.m_contentMemory = ReadOnlyMemory<byte>.Empty;
                 return this.m_contentMemory;
@@ -48,15 +63,16 @@ internal sealed class ClientHttpResponse : HttpResponse
                 ThrowHelper.ThrowArgumentOutOfRangeException_MoreThan(nameof(contentLength), contentLength, MaxCacheSize);
             }
 
+            ByteBlock byteBlock = null;
             try
             {
-                var byteBlock = new ByteBlock((int)contentLength);
+                byteBlock = new ByteBlock((int)contentLength);
                 using var bufferOwner = MemoryPool<byte>.Shared.Rent(8192);
                 var rentedBuffer = bufferOwner.Memory;
 
                 while (true)
                 {
-                    var read = await this.ReadAsync(rentedBuffer, cancellationToken).ConfigureDefaultAwait();
+                    var read = await this.ReadContentCoreAsync(rentedBuffer, cancellationToken).ConfigureDefaultAwait();
                     if (read == 0)
                     {
                         break;
@@ -74,8 +90,13 @@ internal sealed class ClientHttpResponse : HttpResponse
             }
             catch
             {
+                byteBlock?.Dispose();
                 this.ContentStatus = ContentCompletionStatus.Incomplete;
                 this.m_contentMemory = null;
+                if (this.m_strict)
+                {
+                    throw;
+                }
                 return this.m_contentMemory;
             }
         }
@@ -86,6 +107,9 @@ internal sealed class ClientHttpResponse : HttpResponse
     }
 
     public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        => this.ReadContentCoreAsync(buffer, cancellationToken);
+
+    private ValueTask<int> ReadContentCoreAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
         if (buffer.IsEmpty)
         {
@@ -110,13 +134,13 @@ internal sealed class ClientHttpResponse : HttpResponse
             return EasyValueTask.FromResult(0);
         }
 
-        if (this.ContentLength == 0 && !this.IsChunk)
+        if (this.ContentLength == 0 && !this.IsChunk && !this.m_readUntilClose)
         {
             this.ContentStatus = ContentCompletionStatus.ReadCompleted;
             return EasyValueTask.FromResult(0);
         }
 
-        var transport = this.m_httpClientBase.InternalTransport;
+        var transport = this.m_transport();
         var reader = transport.Reader;
 
         if (!this.m_isContentReadingStarted)
@@ -124,6 +148,10 @@ internal sealed class ClientHttpResponse : HttpResponse
             this.m_isContentReadingStarted = true;
         }
 
+        if (this.m_readUntilClose)
+        {
+            return this.ReadCloseDelimitedContentAsync(reader, buffer, cancellationToken);
+        }
         if (this.IsChunk)
         {
             return this.ReadChunkedContentAsync(reader, buffer, cancellationToken);
@@ -137,14 +165,22 @@ internal sealed class ClientHttpResponse : HttpResponse
         return EasyValueTask.FromResult(0);
     }
 
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public async ValueTask<bool> ReadHeader(CancellationToken cancellationToken)
     {
-        var reader = this.m_httpClientBase.InternalTransport.Reader;
+        var reader = this.m_transport().Reader;
         // 解析HTTP响应头
         while (true)
         {
             var readResult = await reader.ReadAsync(cancellationToken).ConfigureDefaultAwait();
             var buffer = readResult.Buffer;
+            if (readResult.IsCanceled)
+            {
+                reader.AdvanceTo(buffer.Start);
+                throw new OperationCanceledException(cancellationToken);
+            }
             var bytesReader = new BytesReader(buffer);
             try
             {
@@ -154,8 +190,19 @@ internal sealed class ClientHttpResponse : HttpResponse
                     // 头部解析完成，计算消费的数据量
                     var consumedBytes = bytesReader.BytesRead;
 
+                    if (this.IgnoreBody || (this.ConnectResponse && this.StatusCode >= 200 && this.StatusCode < 300)
+                        || this.StatusCode < 200 || this.StatusCode == 204 || this.StatusCode == 304)
+                    {
+                        this.m_contentMemory = ReadOnlyMemory<byte>.Empty;
+                        this.ContentStatus = ContentCompletionStatus.ContentCompleted;
+                        reader.AdvanceTo(buffer.GetPosition(consumedBytes));
+                        return true;
+                    }
+
+                    this.m_readUntilClose = this.m_strict && !this.IsChunk && this.Headers.Get(HttpHeaders.ContentLength).IsEmpty;
+
                     // 如果没有内容或内容长度为0，直接返回
-                    if (this.ContentLength == 0 && !this.IsChunk)
+                    if (this.ContentLength == 0 && !this.IsChunk && !this.m_readUntilClose)
                     {
                         this.InternalSetContent(ReadOnlySequence<byte>.Empty);
                         reader.AdvanceTo(buffer.GetPosition(consumedBytes));
@@ -164,7 +211,7 @@ internal sealed class ClientHttpResponse : HttpResponse
 
                     // 检查是否还有足够的数据来读取完整内容
                     var remainingBuffer = buffer.Slice(buffer.GetPosition(consumedBytes));
-                    if (!this.IsChunk && remainingBuffer.Length >= this.ContentLength)
+                    if (!this.IsChunk && !this.m_readUntilClose && remainingBuffer.Length >= this.ContentLength)
                     {
                         // 有足够数据读取完整内容
                         var contentBuffer = remainingBuffer.Slice(0, (int)this.ContentLength);
@@ -213,6 +260,8 @@ internal sealed class ClientHttpResponse : HttpResponse
         this.m_contentReadPosition = 0;
         this.m_chunkDataRemaining = 0;
         this.m_needSkipCRLF = false;
+        this.m_readUntilClose = false;
+        this.m_readingTrailers = false;
         base.Reset();
     }
 
@@ -277,10 +326,35 @@ internal sealed class ClientHttpResponse : HttpResponse
     /// <param name="buffer">接收数据的缓冲区</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>HTTP读取结果</returns>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     private async ValueTask<int> ReadChunkedContentAsync(PipeReader reader, Memory<byte> buffer, CancellationToken cancellationToken)
     {
         while (true)
         {
+            if (this.m_readingTrailers)
+            {
+                var trailers = await reader.ReadAsync(cancellationToken).ConfigureDefaultAwait();
+                var trailerBuffer = trailers.Buffer;
+                var lineEnd = trailerBuffer.IndexOf(TouchSocketHttpUtility.CRLF);
+                if (lineEnd < 0)
+                {
+                    reader.AdvanceTo(trailerBuffer.Start, trailerBuffer.End);
+                    if (trailers.IsCompleted || trailers.IsCanceled)
+                    {
+                        throw new IOException(TouchSocket.Core.Strings.HttpChunkedResponseTrailerIncomplete);
+                    }
+                    continue;
+                }
+                reader.AdvanceTo(trailerBuffer.GetPosition(lineEnd + 2));
+                if (lineEnd == 0)
+                {
+                    this.ContentStatus = ContentCompletionStatus.ReadCompleted;
+                    return 0;
+                }
+                continue;
+            }
             if (this.m_chunkDataRemaining > 0)
             {
                 var readResult = await reader.ReadAsync(cancellationToken).ConfigureDefaultAwait();
@@ -365,17 +439,9 @@ internal sealed class ClientHttpResponse : HttpResponse
 
             if (chunkSize == 0)
             {
-                var afterHeader = headerBuffer.Slice(crlfIndex + 2);
-                if (afterHeader.Length >= 2)
-                {
-                    reader.AdvanceTo(headerBuffer.GetPosition(crlfIndex + 2 + 2));
-                }
-                else
-                {
-                    reader.AdvanceTo(headerBuffer.GetPosition(crlfIndex + 2));
-                }
-                this.ContentStatus = ContentCompletionStatus.ReadCompleted;
-                return 0;
+                reader.AdvanceTo(headerBuffer.GetPosition(crlfIndex + 2));
+                this.m_readingTrailers = true;
+                continue;
             }
 
             reader.AdvanceTo(headerBuffer.GetPosition(crlfIndex + 2));
@@ -390,6 +456,9 @@ internal sealed class ClientHttpResponse : HttpResponse
     /// <param name="buffer">接收数据的缓冲区</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>HTTP读取结果</returns>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     private async ValueTask<int> ReadFixedLengthContentAsync(PipeReader reader, Memory<byte> buffer, CancellationToken cancellationToken)
     {
         var totalBytesToRead = this.ContentLength;
@@ -421,6 +490,30 @@ internal sealed class ClientHttpResponse : HttpResponse
         }
 
         return bytesToRead;
+    }
+
+    private async ValueTask<int> ReadCloseDelimitedContentAsync(PipeReader reader, Memory<byte> buffer, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var result = await reader.ReadAsync(cancellationToken).ConfigureDefaultAwait();
+            var sequence = result.Buffer;
+            var count = (int)Math.Min(sequence.Length, buffer.Length);
+            sequence.Slice(0, count).CopyTo(buffer.Span);
+            reader.AdvanceTo(sequence.GetPosition(count));
+            if (result.IsCanceled)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
+            if (result.IsCompleted && count == sequence.Length)
+            {
+                this.ContentStatus = ContentCompletionStatus.ReadCompleted;
+            }
+            if (count != 0 || result.IsCompleted)
+            {
+                return count;
+            }
+        }
     }
 
     internal void InternalSetContent(ReadOnlySequence<byte> content)

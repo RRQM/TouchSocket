@@ -32,7 +32,7 @@ public sealed class MqttClientActor : MqttActor
         }
         try
         {
-            await this.ProtectedOutputSendAsync(new MqttDisconnectMessage(), cancellationToken).ConfigureDefaultAwait();
+            await this.CurrentProtocol.DisconnectAsync(cancellationToken).ConfigureDefaultAwait();
         }
         catch
         {
@@ -58,7 +58,7 @@ public sealed class MqttClientActor : MqttActor
     /// <returns>连接确认消息。</returns>
     public async Task<MqttConnAckMessage> ConnectAsync(MqttConnectMessage message, CancellationToken cancellationToken)
     {
-        this.Online = false;
+        this.BeginConnection(message.Version);
         this.m_waitForConnect = new TaskCompletionSource<MqttConnAckMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await this.ProtectedOutputSendAsync(message, cancellationToken).ConfigureDefaultAwait();
@@ -86,13 +86,13 @@ public sealed class MqttClientActor : MqttActor
     }
 
     /// <inheritdoc/>
-    protected override Task InputMqttSubscribeMessageAsync(MqttSubscribeMessage message, CancellationToken cancellationToken)
+    protected override ValueTask InputMqttSubscribeMessageAsync(MqttSubscribeMessage message, CancellationToken cancellationToken)
     {
         throw ThrowHelper.CreateNotSupportedException(TouchSocket.Core.Strings.UnsupportedPacketDataMessage(message));
     }
 
     /// <inheritdoc/>
-    protected override Task InputMqttUnsubscribeMessageAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken)
+    protected override ValueTask InputMqttUnsubscribeMessageAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken)
     {
         throw ThrowHelper.CreateNotSupportedException(TouchSocket.Core.Strings.UnsupportedPacketDataMessage(message));
     }
@@ -105,35 +105,10 @@ public sealed class MqttClientActor : MqttActor
     /// <param name="message">订阅消息。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>订阅确认消息。</returns>
-    public async Task<MqttSubAckMessage> SubscribeAsync(MqttSubscribeMessage message, CancellationToken cancellationToken = default)
-    {
-        using (var waitDataAsync = this.WaitHandlePool.GetWaitDataAsync(message))
-        {
-            await this.ProtectedOutputSendAsync(message, cancellationToken).ConfigureDefaultAwait();
+    public ValueTask<MqttSubAckMessage> SubscribeAsync(MqttSubscribeMessage message, CancellationToken cancellationToken = default)
+        => this.CurrentProtocol.SubscribeAsync(message, cancellationToken);
 
-            var waitDataStatus = await waitDataAsync.WaitAsync(cancellationToken).ConfigureDefaultAwait();
-            waitDataStatus.ThrowIfNotRunning();
-            var subAckMessage = (MqttSubAckMessage)waitDataAsync.CompletedData;
-            return subAckMessage;
-        }
-    }
-
-    /// <summary>
-    /// 异步取消订阅。
-    /// </summary>
-    /// <param name="message">取消订阅消息。</param>
-    /// <param name="cancellationToken">取消令牌。</param>
-    /// <returns>取消订阅确认消息。</returns>
-    public async Task<MqttUnsubAckMessage> UnsubscribeAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken = default)
-    {
-        using (var waitDataAsync = this.WaitHandlePool.GetWaitDataAsync(message))
-        {
-            await this.ProtectedOutputSendAsync(message, cancellationToken).ConfigureDefaultAwait();
-
-            var waitDataStatus = await waitDataAsync.WaitAsync(cancellationToken).ConfigureDefaultAwait();
-            waitDataStatus.ThrowIfNotRunning();
-            var subAckMessage = (MqttUnsubAckMessage)waitDataAsync.CompletedData;
-            return subAckMessage;
-        }
-    }
+    /// <summary>取消订阅并等待确认。</summary>
+    public ValueTask<MqttUnsubAckMessage> UnsubscribeAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken = default)
+        => this.CurrentProtocol.UnsubscribeAsync(message, cancellationToken);
 }

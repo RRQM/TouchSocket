@@ -30,7 +30,7 @@ public interface IWaitingResponseClient
     /// <returns>响应数据，使用完毕后需要释放。</returns>
     /// <exception cref="ClientNotConnectedException">发送前未连接，或等待期间连接断开。</exception>
     /// <exception cref="OperationCanceledException">等待被取消。</exception>
-    Task<ResponsedData> SendThenResponseAsync(ReadOnlyMemory<byte> memory, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default);
+    ValueTask<ResponsedData> SendThenResponseAsync(ReadOnlyMemory<byte> memory, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 发送请求信息并等待响应。
@@ -41,7 +41,7 @@ public interface IWaitingResponseClient
     /// <returns>响应数据，使用完毕后需要释放。</returns>
     /// <exception cref="ClientNotConnectedException">发送前未连接，或等待期间连接断开。</exception>
     /// <exception cref="OperationCanceledException">等待被取消。</exception>
-    Task<ResponsedData> SendThenResponseAsync(IRequestInfo requestInfo, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default);
+    ValueTask<ResponsedData> SendThenResponseAsync(IRequestInfo requestInfo, WaitingOptions waitingOptions = default, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -58,7 +58,10 @@ public static class WaitingResponseClientExtension
     /// <param name="waitingOptions">等待选项。</param>
     /// <returns>响应数据，使用完毕后需要释放。</returns>
     /// <exception cref="TimeoutException">等待超时。</exception>
-    public static async Task<ResponsedData> SendThenResponseAsync(this IWaitingResponseClient client, ReadOnlyMemory<byte> memory, int millisecondsTimeout, WaitingOptions waitingOptions = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<ResponsedData> SendThenResponseAsync(this IWaitingResponseClient client, ReadOnlyMemory<byte> memory, int millisecondsTimeout, WaitingOptions waitingOptions = default)
     {
         using (var tokenSource = new CancellationTokenSource(millisecondsTimeout))
         {
@@ -82,7 +85,10 @@ public static class WaitingResponseClientExtension
     /// <param name="waitingOptions">等待选项。</param>
     /// <returns>响应数据，使用完毕后需要释放。</returns>
     /// <exception cref="TimeoutException">等待超时。</exception>
-    public static async Task<ResponsedData> SendThenResponseAsync(this IWaitingResponseClient client, IRequestInfo requestInfo, int millisecondsTimeout, WaitingOptions waitingOptions = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<ResponsedData> SendThenResponseAsync(this IWaitingResponseClient client, IRequestInfo requestInfo, int millisecondsTimeout, WaitingOptions waitingOptions = default)
     {
         using (var tokenSource = new CancellationTokenSource(millisecondsTimeout))
         {
@@ -106,7 +112,7 @@ public static class WaitingResponseClientExtension
     /// <param name="waitingOptions">等待选项。</param>
     /// <returns>响应数据，使用完毕后需要释放。</returns>
     /// <exception cref="TimeoutException">等待超时。</exception>
-    public static Task<ResponsedData> SendThenResponseAsync(this IWaitingResponseClient client, string value, int millisecondsTimeout = 5000, WaitingOptions waitingOptions = default)
+    public static ValueTask<ResponsedData> SendThenResponseAsync(this IWaitingResponseClient client, string value, int millisecondsTimeout = 5000, WaitingOptions waitingOptions = default)
     {
         return client.SendThenResponseAsync(Encoding.UTF8.GetBytes(value), millisecondsTimeout, waitingOptions);
     }

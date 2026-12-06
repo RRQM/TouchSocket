@@ -35,6 +35,7 @@ public class MqttWebSocketClient : SetupClientWebSocket, IMqttWebSocketClient
         var actor = new MqttClientActor
         {
             OutputSendAsync = this.PrivateMqttOnSend,
+            OutputSendValueTaskAsync = this.PrivateMqttOnSendValueAsync,
             Connecting = this.PrivateMqttOnConnecting,
             Connected = this.PrivateMqttOnConnected,
             Closing = this.PrivateMqttOnClosing,
@@ -72,9 +73,9 @@ public class MqttWebSocketClient : SetupClientWebSocket, IMqttWebSocketClient
                 _ = Task.Run(async () =>
                 {
                     await Task.Yield();
-                    await this.CloseAsync($"Connection failed with reason: {connAckMessage.ReturnCode}，reasonString: {connAckMessage.ReasonString}").ConfigureDefaultAwait();
+                    await this.CloseAsync(string.Format(TouchSocket.Core.Strings.MqttConnectionFailedWithReason, connAckMessage.ReturnCode, connAckMessage.ReasonString)).ConfigureDefaultAwait();
                 });
-                ThrowHelper.ThrowException($"Connection failed with reason: {connAckMessage.ReturnCode}，reasonString: {connAckMessage.ReasonString}");
+                ThrowHelper.ThrowException(string.Format(TouchSocket.Core.Strings.MqttConnectionFailedWithReason, connAckMessage.ReturnCode, connAckMessage.ReasonString));
             }
             await this.PluginManager.RaiseIMqttConnectedPluginAsync(this.ServiceProvider, this, new MqttConnectedEventArgs(connectMessage, connAckMessage)).ConfigureDefaultAwait();
         }
@@ -91,19 +92,19 @@ public class MqttWebSocketClient : SetupClientWebSocket, IMqttWebSocketClient
     }
 
     /// <inheritdoc/>
-    public Task PublishAsync(MqttPublishMessage mqttMessage, CancellationToken cancellationToken = default)
+    public ValueTask PublishAsync(MqttPublishMessage mqttMessage, CancellationToken cancellationToken = default)
     {
         return this.m_mqttActor.PublishAsync(mqttMessage, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<MqttSubAckMessage> SubscribeAsync(MqttSubscribeMessage message, CancellationToken cancellationToken = default)
+    public ValueTask<MqttSubAckMessage> SubscribeAsync(MqttSubscribeMessage message, CancellationToken cancellationToken = default)
     {
         return this.m_mqttActor.SubscribeAsync(message, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<MqttUnsubAckMessage> UnsubscribeAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken = default)
+    public ValueTask<MqttUnsubAckMessage> UnsubscribeAsync(MqttUnsubscribeMessage message, CancellationToken cancellationToken = default)
     {
         return this.m_mqttActor.UnsubscribeAsync(message, cancellationToken);
     }
@@ -116,7 +117,10 @@ public class MqttWebSocketClient : SetupClientWebSocket, IMqttWebSocketClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnWebSocketReceived(WebSocketMessageType messageType, ReadOnlySequence<byte> sequenceSrc)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnWebSocketReceived(WebSocketMessageType messageType, ReadOnlySequence<byte> sequenceSrc)
     {
         if (messageType != WebSocketMessageType.Binary)
         {
@@ -184,12 +188,20 @@ public class MqttWebSocketClient : SetupClientWebSocket, IMqttWebSocketClient
         await this.PluginManager.RaiseIMqttReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
-    private async Task PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)
+    private ValueTask PrivateMqttOnSend(MqttActor mqttActor, MqttMessage message, CancellationToken cancellationToken)
     {
         if (message.MessageType == MqttMessageType.Connect)
         {
             this.m_mqttAdapter.Version = message.Version;
         }
+        return this.PrivateMqttOnSendValueAsync(message, cancellationToken);
+    }
+
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask PrivateMqttOnSendValueAsync(MqttMessage message, CancellationToken cancellationToken)
+    {
         var locker = this.m_semaphoreSlimSend;
         await locker.WaitAsync(cancellationToken).ConfigureDefaultAwait();
         var writer = new SegmentedBytesWriter();
@@ -207,7 +219,10 @@ public class MqttWebSocketClient : SetupClientWebSocket, IMqttWebSocketClient
 
     #endregion MqttActor
 
-    private async Task SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken)
     {
         if (sequence.IsSingleSegment)
         {

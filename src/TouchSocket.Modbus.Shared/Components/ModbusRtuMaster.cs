@@ -42,7 +42,10 @@ public class ModbusRtuMaster : SerialPortClientBase, IModbusRtuMaster
     }
 
     /// <inheritdoc/>
-    public async Task<IModbusResponse> SendModbusRequestAsync(IModbusRequest request, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<IModbusResponse> SendModbusRequestAsync(IModbusRequest request, CancellationToken cancellationToken)
     {
         await this.m_semaphoreSlimForRequest.WaitAsync(cancellationToken).ConfigureDefaultAwait();
 
@@ -91,7 +94,10 @@ public class ModbusRtuMaster : SerialPortClientBase, IModbusRtuMaster
     #endregion 字段
 
     /// <inheritdoc/>
-    protected override async Task OnSerialReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnSerialReceived(ReceivedDataEventArgs e)
     {
         if (e.RequestInfo is ModbusRtuResponse response)
         {

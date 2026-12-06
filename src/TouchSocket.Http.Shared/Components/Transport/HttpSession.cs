@@ -47,14 +47,14 @@ internal sealed partial class HttpSession
     private readonly Func<ITransport> m_transport;
     private readonly Action<Protocol> m_setProtocol;
     internal ITransport InternalTransport => this.m_transport();
-    private IPluginManager PluginManager => this.m_owner.PluginManager;
+    private IPluginManager PluginManager => ((IPluginObject)this.m_owner).PluginManager;
     private IServiceProvider ServiceProvider => this.m_owner.ServiceProvider;
     private ILogger Logger => this.m_owner.Logger;
     private bool DisposedValue => this.m_owner.DisposedValue;
     internal Func<HttpContext, Task> ReceivedHttpRequest { get; set; }
     internal Func<IWebSocket, HttpContextEventArgs, Task> WebSocketConnecting { get; set; }
     internal Func<IWebSocket, HttpContextEventArgs, Task> WebSocketConnected { get; set; }
-    internal Func<IWebSocket, WSDataFrameEventArgs, Task> WebSocketReceived { get; set; }
+    internal Func<IWebSocket, WSDataFrameEventArgs, ValueTask> WebSocketReceived { get; set; }
     internal Func<IWebSocket, ClosingEventArgs, Task> WebSocketClosing { get; set; }
     internal Func<IWebSocket, ClosedEventArgs, Task> WebSocketClosed { get; set; }
     private Task<Result> CloseAsync(string message) => this.m_owner.CloseAsync(message);

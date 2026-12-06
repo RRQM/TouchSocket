@@ -134,7 +134,10 @@ public class SerialPortClient : SerialPortClientBase, ISerialPortClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnSerialReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnSerialReceived(ReceivedDataEventArgs e)
     {
         if (this.Received != null)
         {
@@ -153,19 +156,19 @@ public class SerialPortClient : SerialPortClientBase, ISerialPortClient
     #region 异步发送
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(memory, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(sequence, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(requestInfo, cancellationToken);
     }

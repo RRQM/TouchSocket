@@ -45,7 +45,7 @@ public class JsonRpcClientSourceGenerator : IIncrementalGenerator
 
                     if (interfaceSymbol != null &&
                         attributeSymbol != null &&
-                        RpcUtils.IsRpcApiInterface(interfaceSymbol))
+                        RpcUtils.IsRpcApiInterface(interfaceSymbol, JsonRpcClientCodeBuilder.JsonRpcAttribute))
                     {
                         results.Add(interfaceSymbol);
                     }

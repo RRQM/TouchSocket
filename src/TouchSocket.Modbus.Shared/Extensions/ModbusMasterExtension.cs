@@ -13,8 +13,8 @@
 namespace TouchSocket.Modbus;
 
 /// <summary>
-/// ModbusMaster扩展类
-/// 该类提供了一些对ModbusMaster实例进行操作的扩展方法
+/// ModbusTransportMaster扩展类
+/// 该类提供了一些对ModbusTransportMaster实例进行操作的扩展方法
 /// </summary>
 public static class ModbusMasterExtension
 {
@@ -30,7 +30,7 @@ public static class ModbusMasterExtension
     /// <param name="startingAddress">写入位置（从0开始）</param>
     /// <param name="bytes">待写入数据</param>
     /// <returns>响应值</returns>
-    public static Task<IModbusResponse> ReadWriteMultipleRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddressForRead, ushort quantityForRead, ushort startingAddress, ReadOnlyMemory<byte> bytes)
+    public static ValueTask<IModbusResponse> ReadWriteMultipleRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddressForRead, ushort quantityForRead, ushort startingAddress, ReadOnlyMemory<byte> bytes)
     {
         return master.ReadWriteMultipleRegistersAsync(slaveId, startingAddressForRead, quantityForRead, startingAddress, bytes, 1000, CancellationToken.None);
     }
@@ -47,7 +47,7 @@ public static class ModbusMasterExtension
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="quantity">读取数量</param>
     /// <returns>读取到的值集合</returns>
-    public static Task<ReadOnlyMemory<bool>> ReadCoilsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity)
+    public static ValueTask<ReadOnlyMemory<bool>> ReadCoilsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity)
     {
         return master.ReadCoilsAsync(slaveId, startingAddress, quantity, 1000, CancellationToken.None);
     }
@@ -60,7 +60,7 @@ public static class ModbusMasterExtension
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="quantity">读取数量</param>
     /// <returns>读取到的值集合</returns>
-    public static Task<ReadOnlyMemory<bool>> ReadDiscreteInputsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity)
+    public static ValueTask<ReadOnlyMemory<bool>> ReadDiscreteInputsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity)
     {
         return master.ReadDiscreteInputsAsync(slaveId, startingAddress, quantity, 1000, CancellationToken.None);
     }
@@ -73,7 +73,7 @@ public static class ModbusMasterExtension
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="quantity">读取数量</param>
     /// <returns>响应值</returns>
-    public static Task<IModbusResponse> ReadHoldingRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity)
+    public static ValueTask<IModbusResponse> ReadHoldingRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity)
     {
         return master.ReadHoldingRegistersAsync(slaveId, startingAddress, quantity, 1000, CancellationToken.None);
     }
@@ -86,7 +86,7 @@ public static class ModbusMasterExtension
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="quantity">读取数量</param>
     /// <returns>响应值</returns>
-    public static Task<IModbusResponse> ReadInputRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity)
+    public static ValueTask<IModbusResponse> ReadInputRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity)
     {
         return master.ReadInputRegistersAsync(slaveId, startingAddress, quantity, 1000, CancellationToken.None);
     }
@@ -102,7 +102,7 @@ public static class ModbusMasterExtension
     /// <param name="slaveId">站点号</param>
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="values">待写入集合</param>
-    public static Task<IModbusResponse> WriteMultipleCoilsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ReadOnlyMemory<bool> values)
+    public static ValueTask<IModbusResponse> WriteMultipleCoilsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ReadOnlyMemory<bool> values)
     {
         return master.WriteMultipleCoilsAsync(slaveId, startingAddress, values, 1000, CancellationToken.None);
     }
@@ -114,7 +114,7 @@ public static class ModbusMasterExtension
     /// <param name="slaveId">站点号</param>
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="bytes">待写入集合</param>
-    public static Task<IModbusResponse> WriteMultipleRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ReadOnlyMemory<byte> bytes)
+    public static ValueTask<IModbusResponse> WriteMultipleRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ReadOnlyMemory<byte> bytes)
     {
         return master.WriteMultipleRegistersAsync(slaveId, startingAddress, bytes, 1000, CancellationToken.None);
     }
@@ -126,7 +126,7 @@ public static class ModbusMasterExtension
     /// <param name="slaveId">站点号</param>
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="value">待写入数值</param>
-    public static Task<IModbusResponse> WriteSingleCoilAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, bool value)
+    public static ValueTask<IModbusResponse> WriteSingleCoilAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, bool value)
     {
         return master.WriteSingleCoilAsync(slaveId, startingAddress, value, 1000, CancellationToken.None);
     }
@@ -138,7 +138,7 @@ public static class ModbusMasterExtension
     /// <param name="slaveId">站点号</param>
     /// <param name="startingAddress">起始位置（从0开始）</param>
     /// <param name="value">待写入数值</param>
-    public static Task<IModbusResponse> WriteSingleRegisterAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, short value)
+    public static ValueTask<IModbusResponse> WriteSingleRegisterAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, short value)
     {
         return master.WriteSingleRegisterAsync(slaveId, startingAddress, value, 1000, CancellationToken.None);
     }
@@ -157,7 +157,10 @@ public static class ModbusMasterExtension
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>读取到的值集合</returns>
-    public static async Task<ReadOnlyMemory<bool>> ReadCoilsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<ReadOnlyMemory<bool>> ReadCoilsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.ReadCoils, startingAddress, quantity);
 
@@ -176,7 +179,10 @@ public static class ModbusMasterExtension
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>读取到的值集合</returns>
-    public static async Task<ReadOnlyMemory<bool>> ReadDiscreteInputsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<ReadOnlyMemory<bool>> ReadDiscreteInputsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.ReadDiscreteInputs, startingAddress, quantity);
 
@@ -195,7 +201,10 @@ public static class ModbusMasterExtension
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>响应值</returns>
-    public static async Task<IModbusResponse> ReadHoldingRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<IModbusResponse> ReadHoldingRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.ReadHoldingRegisters, startingAddress, quantity);
 
@@ -213,7 +222,10 @@ public static class ModbusMasterExtension
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>响应值</returns>
-    public static async Task<IModbusResponse> ReadInputRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<IModbusResponse> ReadInputRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort quantity, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.ReadInputRegisters, startingAddress, quantity);
 
@@ -234,7 +246,10 @@ public static class ModbusMasterExtension
     /// <param name="values">待写入集合</param>
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
-    public static async Task<IModbusResponse> WriteMultipleCoilsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ReadOnlyMemory<bool> values, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<IModbusResponse> WriteMultipleCoilsAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ReadOnlyMemory<bool> values, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.WriteMultipleCoils);
         request.StartingAddress = startingAddress;
@@ -252,7 +267,10 @@ public static class ModbusMasterExtension
     /// <param name="bytes">待写入集合</param>
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
-    public static async Task<IModbusResponse> WriteMultipleRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ReadOnlyMemory<byte> bytes, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<IModbusResponse> WriteMultipleRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ReadOnlyMemory<byte> bytes, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.WriteMultipleRegisters);
         request.StartingAddress = startingAddress;
@@ -270,7 +288,10 @@ public static class ModbusMasterExtension
     /// <param name="value">待写入数值</param>
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
-    public static async Task<IModbusResponse> WriteSingleCoilAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, bool value, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<IModbusResponse> WriteSingleCoilAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, bool value, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.WriteSingleCoil);
         request.StartingAddress = startingAddress;
@@ -288,7 +309,10 @@ public static class ModbusMasterExtension
     /// <param name="value">待写入数值</param>
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
-    public static async Task<IModbusResponse> WriteSingleRegisterAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, short value, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<IModbusResponse> WriteSingleRegisterAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, short value, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.WriteSingleRegister);
         request.StartingAddress = startingAddress;
@@ -306,7 +330,10 @@ public static class ModbusMasterExtension
     /// <param name="value">待写入数值</param>
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
-    public static async Task<IModbusResponse> WriteSingleRegisterAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort value, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<IModbusResponse> WriteSingleRegisterAsync(this IModbusMaster master, byte slaveId, ushort startingAddress, ushort value, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.WriteSingleRegister);
         request.StartingAddress = startingAddress;
@@ -353,7 +380,10 @@ public static class ModbusMasterExtension
     /// <param name="millisecondsTimeout">超时时间，单位（ms）</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>响应值</returns>
-    public static async Task<IModbusResponse> ReadWriteMultipleRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddressForRead, ushort quantityForRead, ushort startingAddress, ReadOnlyMemory<byte> bytes, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<IModbusResponse> ReadWriteMultipleRegistersAsync(this IModbusMaster master, byte slaveId, ushort startingAddressForRead, ushort quantityForRead, ushort startingAddress, ReadOnlyMemory<byte> bytes, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         var request = new ModbusRequest(slaveId, FunctionCode.ReadWriteMultipleRegisters);
         request.StartingAddress = startingAddress;
@@ -374,7 +404,10 @@ public static class ModbusMasterExtension
     /// <param name="millisecondsTimeout">超时时间（毫秒）。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>Modbus 响应。</returns>
-    public static async Task<IModbusResponse> SendModbusRequestAsync(this IModbusMaster master, ModbusRequest request, int millisecondsTimeout, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public static async ValueTask<IModbusResponse> SendModbusRequestAsync(this IModbusMaster master, ModbusRequest request, int millisecondsTimeout, CancellationToken cancellationToken)
     {
         if (millisecondsTimeout == Timeout.Infinite)
         {
@@ -393,7 +426,7 @@ public static class ModbusMasterExtension
                 {
                     if (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
                     {
-                        throw new TimeoutException("The operation has timed out.");
+                        throw new TimeoutException(TouchSocket.Core.Strings.TheOperationHasTimedOut);
                     }
                     throw;
                 }

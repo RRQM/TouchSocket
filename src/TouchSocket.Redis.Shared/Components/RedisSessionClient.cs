@@ -17,7 +17,7 @@ namespace TouchSocket.Redis;
 /// <summary>
 /// Redis 服务端 TCP 会话。
 /// </summary>
-public class RedisSessionClient : TcpSessionClientBase, IRedisSession
+public class RedisSessionClient : TcpSessionClientBase, IRedisServerSession
 {
     private readonly RedisDatabase m_database;
     private readonly RedisCommandProcessor m_commandProcessor;
@@ -34,7 +34,7 @@ public class RedisSessionClient : TcpSessionClientBase, IRedisSession
     /// <summary>
     /// 发送 Redis 值。
     /// </summary>
-    public Task SendRedisValueAsync(RedisValue value, CancellationToken cancellationToken = default)
+    public ValueTask SendRedisValueAsync(RedisValue value, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync<RedisValue>(value, cancellationToken);
     }
@@ -52,7 +52,10 @@ public class RedisSessionClient : TcpSessionClientBase, IRedisSession
     }
 
     /// <inheritdoc/>
-    protected override async Task OnTcpReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         if (e.RequestInfo is RedisValue request)
         {
@@ -62,7 +65,7 @@ public class RedisSessionClient : TcpSessionClientBase, IRedisSession
             await this.SendRedisValueAsync(response).ConfigureDefaultAwait();
             if (request.ArgumentEquals(0, "QUIT"))
             {
-                await this.CloseAsync("Redis QUIT").ConfigureDefaultAwait();
+                await this.CloseAsync(TouchSocket.Core.Strings.RedisQuit).ConfigureDefaultAwait();
             }
         }
 

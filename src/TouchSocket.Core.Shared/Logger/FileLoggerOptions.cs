@@ -41,12 +41,12 @@ public sealed class FileLoggerOptions
     {
         if (string.IsNullOrWhiteSpace(this.DirectoryPath))
         {
-            throw new ArgumentException("日志目录不能为空。", nameof(this.DirectoryPath));
+            throw new ArgumentException(TouchSocket.Core.Strings.FileLogDirectoryRequired, nameof(this.DirectoryPath));
         }
         if (string.IsNullOrWhiteSpace(this.FileNamePrefix) || this.FileNamePrefix.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
             || this.FileNamePrefix.IndexOfAny(new[] { '/', '\\', '*', '?' }) >= 0)
         {
-            throw new ArgumentException("日志前缀必须是有效的文件名。", nameof(this.FileNamePrefix));
+            throw new ArgumentException(TouchSocket.Core.Strings.FileLogPrefixInvalid, nameof(this.FileNamePrefix));
         }
         if (this.FileSizeLimitBytes <= 0)
         {

@@ -109,7 +109,10 @@ public partial class WebSocketClient : WebSocketClientBase, IWebSocketClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnWebSocketReceived(WSDataFrameEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnWebSocketReceived(WSDataFrameEventArgs e)
     {
         if (this.Received != null)
         {

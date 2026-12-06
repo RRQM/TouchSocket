@@ -143,7 +143,10 @@ public class AppMessenger
     /// <param name="token">消息标识符。</param>
     /// <param name="parameters">要传递的参数数组。</param>
     /// <returns>表示异步操作的任务。</returns>
-    public async Task SendAsync(string token, params object[] parameters)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask SendAsync(string token, params object[] parameters)
     {
         if (this.m_tokenAndInstance.TryGetValue(token, out var list))
         {
@@ -177,7 +180,10 @@ public class AppMessenger
     /// <param name="token">消息标识符。</param>
     /// <param name="parameters">要传递的参数数组。</param>
     /// <returns>包含最后一个处理器返回值的异步任务；若未找到则返回默认值。</returns>
-    public async Task<T> SendAsync<T>(string token, params object[] parameters)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<T> SendAsync<T>(string token, params object[] parameters)
     {
         if (this.m_tokenAndInstance.TryGetValue(token, out var list))
         {

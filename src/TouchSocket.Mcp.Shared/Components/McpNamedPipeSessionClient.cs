@@ -45,7 +45,10 @@ public class McpNamedPipeSessionClient : NamedPipeSessionClient
     }
 
     /// <inheritdoc/>
-    protected override async Task OnNamedPipeReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnNamedPipeReceived(ReceivedDataEventArgs e)
     {
         if (!e.Memory.IsEmpty)
         {

@@ -30,7 +30,10 @@ internal sealed class WaitingResponseCore
     /// <param name="filterFuncAsync">响应过滤器，为 <see langword="null"/> 时第一条数据即为响应。</param>
     /// <param name="remoteEndPoint">只接受来自该终结点的响应，为 <see langword="null"/> 时不按地址过滤。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    public async Task<ResponsedData> SendThenResponseAsync(Func<CancellationToken, Task> sendAsync, Func<ResponsedData, Task<bool>> filterFuncAsync, EndPoint remoteEndPoint, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<ResponsedData> SendThenResponseAsync(Func<CancellationToken, ValueTask> sendAsync, Func<ResponsedData, Task<bool>> filterFuncAsync, EndPoint remoteEndPoint, CancellationToken cancellationToken)
     {
         await this.m_requestLocker.WaitAsync(cancellationToken).ConfigureDefaultAwait();
         try

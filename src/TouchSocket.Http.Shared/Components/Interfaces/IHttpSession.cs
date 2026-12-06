@@ -17,6 +17,6 @@ namespace TouchSocket.Http;
 /// <summary>
 /// 与传输方式无关的 HTTP 会话能力，不要求 TCP 或配置对象。
 /// </summary>
-public interface IHttpSession : IDependencyClient, IPluginObject, IServiceProviderObject, IOnlineClient, IClosableClient
+public interface IHttpSession : IDependencyClient, IServiceProviderObject, IOnlineClient, IClosableClient
 {
 }

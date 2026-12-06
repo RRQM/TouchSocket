@@ -224,7 +224,10 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// 此方法使用异步模式调用所有实现的处理程序来处理接收到的UDP数据。
     /// 它不直接处理数据，而是提供一个集中的位置来触发所有相关的插件处理程序。
     /// </remarks>
-    protected virtual async Task OnUdpReceived(UdpReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected virtual async ValueTask OnUdpReceived(UdpReceivedDataEventArgs e)
     {
         // 触发所有实现了IUdpReceivedPlugin接口的插件的处理方法，并传递接收到的数据事件参数。
         await this.PluginManager.RaiseIUdpReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
@@ -410,7 +413,10 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
         }
     }
 
-    private async Task HandleReceivingData(ReadOnlyMemory<byte> memory, EndPoint remoteEndPoint)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask HandleReceivingData(ReadOnlyMemory<byte> memory, EndPoint remoteEndPoint)
     {
         try
         {
@@ -455,7 +461,10 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
         return this.PluginManager.RaiseIUdpReceivingPluginAsync(this.ServiceProvider, this, e);
     }
 
-    private async Task PrivateHandleReceivedData(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask PrivateHandleReceivedData(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
     {
         await this.OnUdpReceived(new UdpReceivedDataEventArgs(remoteEndPoint, memory, requestInfo)).ConfigureDefaultAwait();
     }
@@ -496,7 +505,7 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// <param name="memory">要发送的字节数据的内存段。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个任务，表示发送操作的异步执行。</returns>
-    protected virtual Task ProtectedSendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    protected virtual ValueTask ProtectedSendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         this.ThrowIfRemoteIPHostNull();
         // 调用重载的ProtectedSendAsync方法，传递目的端点和内存数据。
@@ -509,7 +518,7 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// <param name="sequence">要发送的只读分段字节序列。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个任务，表示发送操作的异步执行。</returns>
-    protected virtual Task ProtectedSendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken)
+    protected virtual ValueTask ProtectedSendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken)
     {
         this.ThrowIfRemoteIPHostNull();
         return this.ProtectedSendAsync(this.RemoteIPHost.EndPoint, sequence, cancellationToken);
@@ -521,7 +530,7 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// <param name="requestInfo">包含要发送数据的请求信息的对象。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个任务，表示发送操作的异步执行。</returns>
-    protected virtual Task ProtectedSendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken)
+    protected virtual ValueTask ProtectedSendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken)
     {
         this.ThrowIfRemoteIPHostNull();
         return this.ProtectedSendAsync(this.RemoteIPHost.EndPoint, requestInfo, cancellationToken);
@@ -539,7 +548,7 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// <param name="memory">待发送的字节数据。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个任务，表示异步操作的结果。</returns>
-    protected virtual Task ProtectedSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    protected virtual ValueTask ProtectedSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         // 根据m_dataHandlingAdapter是否已设置，选择不同的发送方式
         return this.m_dataHandlingAdapter == null
@@ -554,7 +563,7 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// <param name="sequence">待发送的只读分段字节序列。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个任务，表示异步操作的结果。</returns>
-    protected virtual Task ProtectedSendAsync(EndPoint endPoint, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken)
+    protected virtual ValueTask ProtectedSendAsync(EndPoint endPoint, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken)
     {
         var memory = sequence.IsSingleSegment
             ? sequence.First
@@ -570,7 +579,7 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// <param name="requestInfo">待发送的请求信息。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>返回一个任务，表示异步操作的结果。</returns>
-    protected virtual Task ProtectedSendAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken)
+    protected virtual ValueTask ProtectedSendAsync(EndPoint endPoint, IRequestInfo requestInfo, CancellationToken cancellationToken)
     {
         // 检查是否具备发送请求信息的能力
         this.ThrowIfCannotSendRequestInfo();
@@ -589,7 +598,10 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// <param name="memory">要发送的只读字节内存。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>一个等待任务，表示异步操作。</returns>
-    protected async Task ProtectedDefaultSendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected async ValueTask ProtectedDefaultSendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         // 如果不能发送数据，则抛出异常。
         this.ThrowIfCannotSend();
@@ -618,7 +630,10 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// <para>之后，使用<see cref="Socket.SendToAsync(ArraySegment{byte}, SocketFlags, EndPoint)"/>方法异步地将数据发送到指定的端点。</para>
     /// <para>发送完成后，更新最后一次发送时间（<see cref="m_lastSendTime"/>）为当前的UTC时间。</para>
     /// </remarks>
-    protected async Task ProtectedDefaultSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected async ValueTask ProtectedDefaultSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         this.ThrowIfDisposed();
         this.ThrowIfCannotSend();
@@ -638,7 +653,10 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
     /// 此方法为异步发送操作提供保护措施，确保数据在发送前进行必要的检查，
     /// 并通过UDP协议进行发送。
     /// </remarks>
-    protected async Task ProtectedDefaultSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected async ValueTask ProtectedDefaultSendAsync(EndPoint endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         // 检查是否具备发送条件，如果不具备则抛出异常。

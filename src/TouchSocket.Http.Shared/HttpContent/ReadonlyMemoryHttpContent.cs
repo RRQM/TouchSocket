@@ -41,6 +41,8 @@ public class ReadonlyMemoryHttpContent : HttpContent
     /// </summary>
     public ReadOnlyMemory<byte> Memory => this.m_memory;
 
+    internal override Func<HttpContent> CaptureReplay() => () => this;
+
     /// <inheritdoc/>
     protected override bool OnBuildingContent<TByteBlock>(ref TByteBlock byteBlock)
     {

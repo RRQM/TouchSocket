@@ -32,9 +32,5 @@
 	<ItemGroup>
 	  <Folder Include="Exceptions\" />
 	</ItemGroup>
-
-	<ItemGroup>
-		<AdditionalFiles Include="..\TouchSocket.Sockets.Shared\Components\Tcp\TcpClientBase.cs" />
-	</ItemGroup>
   <Import Project="..\TouchSocket.NamedPipe.Shared\TouchSocket.NamedPipe.Shared.projitems" Label="Shared" />
 </Project>

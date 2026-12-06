@@ -3,262 +3,334 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
   </Folder>
-  <Folder Name="/Adapter/">
-    <Project Path="Adapter/AdapterTesterConsoleApp/AdapterTesterConsoleApp.csproj" />
-    <Project Path="Adapter/BetweenAndConsoleApp/BetweenAndConsoleApp.csproj" />
-    <Project Path="Adapter/CustomAdapterConsoleApp/CustomAdapterConsoleApp.csproj" />
-    <Project Path="Adapter/CustomBigFixedHeaderConsoleApp/CustomBigFixedHeaderConsoleApp.csproj" />
-    <Project Path="Adapter/CustomBigUnfixedHeaderConsoleApp/CustomBigUnfixedHeaderConsoleApp.csproj" />
-    <Project Path="Adapter/CustomCountSpliterDataHandlingAdapterConsoleApp/CustomCountSpliterDataHandlingAdapterConsoleApp.csproj" />
-    <Project Path="Adapter/CustomFixedHeaderConsoleApp/CustomFixedHeaderConsoleApp.csproj" />
-    <Project Path="Adapter/CustomJsonDataHandlingAdapterConsoleApp/CustomJsonDataHandlingAdapterConsoleApp.csproj" />
-    <Project Path="Adapter/CustomUnfixedHeaderConsoleApp/CustomUnfixedHeaderConsoleApp.csproj" />
-    <Project Path="Adapter/JsonPackageAdapterConsoleApp/JsonPackageAdapterConsoleApp.csproj" />
-    <Project Path="Adapter/MultipacketAdapterConsoleApp/MultipacketAdapterConsoleApp.csproj" />
-    <Project Path="Adapter/PackageAdapterConsoleApp/PackageAdapterConsoleApp.csproj" />
-    <Project Path="Adapter/RawAdapterConsoleApp/RawAdapterConsoleApp.csproj" />
-    <Project Path="Adapter/UseAdapterConsoleApp/UseAdapterConsoleApp.csproj" Id="c457e249-923e-44a5-8141-ce3dffe92d7f" />
+  <Folder Name="/OpenSource/" />
+  <Folder Name="/Pro/" />
+  <Folder Name="/OpenSource/Adapter/">
+    <Project Path="OpenSource/Adapter/AdapterTesterConsoleApp/AdapterTesterConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/BetweenAndConsoleApp/BetweenAndConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/CustomAdapterConsoleApp/CustomAdapterConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/CustomBigFixedHeaderConsoleApp/CustomBigFixedHeaderConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/CustomBigUnfixedHeaderConsoleApp/CustomBigUnfixedHeaderConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/CustomCountSpliterDataHandlingAdapterConsoleApp/CustomCountSpliterDataHandlingAdapterConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/CustomFixedHeaderConsoleApp/CustomFixedHeaderConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/CustomJsonDataHandlingAdapterConsoleApp/CustomJsonDataHandlingAdapterConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/CustomUnfixedHeaderConsoleApp/CustomUnfixedHeaderConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/JsonPackageAdapterConsoleApp/JsonPackageAdapterConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/MultipacketAdapterConsoleApp/MultipacketAdapterConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/PackageAdapterConsoleApp/PackageAdapterConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/RawAdapterConsoleApp/RawAdapterConsoleApp.csproj" />
+    <Project Path="OpenSource/Adapter/UseAdapterConsoleApp/UseAdapterConsoleApp.csproj" Id="c457e249-923e-44a5-8141-ce3dffe92d7f" />
   </Folder>
-  <Folder Name="/BlogsDemos/">
-    <Project Path="BlogsDemos/AccessRestrictionsConsoleApp/AccessRestrictionsConsoleApp.csproj" />
-    <Project Path="BlogsDemos/DifferentProtocolConsoleApp/DifferentProtocolConsoleApp.csproj" />
-    <Project Path="BlogsDemos/HeartbeatConsoleApp/HeartbeatConsoleApp.csproj" />
-    <Project Path="BlogsDemos/LimitNumberOfConnectionsConsoleApp/LimitNumberOfConnectionsConsoleApp.csproj" />
-    <Project Path="BlogsDemos/ThrottlingConsoleApp/ThrottlingConsoleApp.csproj" />
-    <Project Path="BlogsDemos/TrafficCounterConsoleApp/TrafficCounterConsoleApp.csproj" />
+  <Folder Name="/OpenSource/BlogsDemos/">
+    <Project Path="OpenSource/BlogsDemos/AccessRestrictionsConsoleApp/AccessRestrictionsConsoleApp.csproj" />
+    <Project Path="OpenSource/BlogsDemos/DifferentProtocolConsoleApp/DifferentProtocolConsoleApp.csproj" />
+    <Project Path="OpenSource/BlogsDemos/HeartbeatConsoleApp/HeartbeatConsoleApp.csproj" />
+    <Project Path="OpenSource/BlogsDemos/LimitNumberOfConnectionsConsoleApp/LimitNumberOfConnectionsConsoleApp.csproj" />
+    <Project Path="OpenSource/BlogsDemos/ThrottlingConsoleApp/ThrottlingConsoleApp.csproj" />
+    <Project Path="OpenSource/BlogsDemos/TrafficCounterConsoleApp/TrafficCounterConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Consul简单示例/" />
-  <Folder Name="/Consul简单示例/Dmtp集群/">
-    <Project Path="Consul集群示例/TouchRpc Consul集群/ServiceConsoleApp/ServiceConsoleApp.csproj" />
-    <Project Path="Consul集群示例/TouchRpc Consul集群/WinFormsApp/WinFormsApp.csproj" />
+  <Folder Name="/OpenSource/Consul集群示例/">
+    <Project Path="OpenSource/Consul集群示例/ConsulConsoleApp/ConsulConsoleApp.csproj" />
+    <Project Path="OpenSource/Consul集群示例/TouchRpc Consul集群/ServiceConsoleApp/ServiceConsoleApp.csproj" />
+    <Project Path="OpenSource/Consul集群示例/TouchRpc Consul集群/WinFormsApp/WinFormsApp.csproj" />
   </Folder>
-  <Folder Name="/Consul简单示例/Tcp集群/">
-    <Project Path="Consul集群示例/ConsulConsoleApp/ConsulConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Core/">
+    <Project Path="OpenSource/Core/AotDynamicMethodConsoleApp/AotDynamicMethodConsoleApp.csproj" />
+    
+    <Project Path="OpenSource/Core/AotPluginConsoleApp/AotPluginConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/AppMessengerConsoleApp/AppMessengerConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/AppMessengerWinApp/AppMessengerWinApp.csproj" />
+    <Project Path="OpenSource/Core/BytePoolConsoleApp/BytePoolConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/ConsoleActionConsoleApp/ConsoleActionConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/CoreConsoleApp/CoreConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/DependencyPropertyConsoleApp/DependencyPropertyConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/FastBinaryFormatterConsoleApp/FastBinaryFormatterConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/FoundationsConsoleApp/FoundationsConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/IocConsoleApp/IocConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/Log4netConsoleApp/Log4netConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/LoggerConsoleApp/LoggerConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/PackageConsoleApp/PackageConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/PluginConsoleApp/PluginConsoleApp.csproj" />
+    <Project Path="OpenSource/Core/TouchSocketBitConverterConsoleApp/TouchSocketBitConverterConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Core/">
-    <Project Path="Core/AotDynamicMethodConsoleApp/AotDynamicMethodConsoleApp.csproj" />
-    <Project Path="Core/AotFastBinaryFormatterConsoleApp/AotFastBinaryFormatterConsoleApp.csproj" />
-    <Project Path="Core/AotPluginConsoleApp/AotPluginConsoleApp.csproj" />
-    <Project Path="Core/AppMessengerConsoleApp/AppMessengerConsoleApp.csproj" />
-    <Project Path="Core/AppMessengerWinApp/AppMessengerWinApp.csproj" />
-    <Project Path="Core/BytePoolConsoleApp/BytePoolConsoleApp.csproj" />
-    <Project Path="Core/ConsoleActionConsoleApp/ConsoleActionConsoleApp.csproj" />
-    <Project Path="Core/DependencyPropertyConsoleApp/DependencyPropertyConsoleApp.csproj" />
-    <Project Path="Core/FastBinaryFormatterConsoleApp/FastBinaryFormatterConsoleApp.csproj" />
-    <Project Path="Core/IocConsoleApp/IocConsoleApp.csproj" />
-    <Project Path="Core/Log4netConsoleApp/Log4netConsoleApp.csproj" />
-    <Project Path="Core/LoggerConsoleApp/LoggerConsoleApp.csproj" />
-    <Project Path="Core/PackageConsoleApp/PackageConsoleApp.csproj" />
-    <Project Path="Core/PluginConsoleApp/PluginConsoleApp.csproj" />
-    <Project Path="Core/TouchSocketBitConverterConsoleApp/TouchSocketBitConverterConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/基于AspNetCore的Dmtp/">
+    <Project Path="OpenSource/Dmtp/DmtpAspnetcoreConsoleApp/DmtpAspnetcoreConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/" />
-  <Folder Name="/Dmtp/Aot/">
-    <Project Path="Dmtp/AotDmtpRpcConsoleApp/DmtpRpcConsoleApp.csproj" />
-    <Project Path="Dmtp/AotDmtpRpcPerformanceConsoleApp/DmtpRpcPerformanceConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/源生成代理推荐写法/">
+    <Project Path="OpenSource/Dmtp/RecommendRpcConsoleApp/RecommendRpcConsoleApp.csproj" />
+    <Project Path="OpenSource/Dmtp/RpcClassLibrary/RpcClassLibrary.csproj" />
+    <Project Path="OpenSource/Dmtp/RpcImplementationClassLibrary/RpcImplementationClassLibrary.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/DmtpChannel/">
-    <Project Path="Dmtp/DmtpChannelConsoleApp/DmtpChannelConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/自定义DmtpActor/">
+    <Project Path="OpenSource/Dmtp/CustomDmtpActorConsoleApp/CustomDmtpActorConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/DmtpRpc/">
-    <Project Path="Dmtp/DmtpRpcClientApp/DmtpRpcClientApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/">
+    <Project Path="OpenSource/Dmtp/DmtpConsoleApp/DmtpConsoleApp.csproj" />
+    <Project Path="OpenSource/Dmtp/DmtpRpcClientApp/DmtpRpcClientApp.csproj" />
+    <Project Path="OpenSource/Dmtp/GeneratorRpcProxyConsoleApp/GeneratorRpcProxyConsoleApp.csproj" />
+    <Project Path="OpenSource/Dmtp/ReverseRpcConsoleApp/ReverseRpcConsoleApp.csproj" />
+    <Project Path="OpenSource/Dmtp/RpcStreamConsoleApp/RpcStreamConsoleApp.csproj" />
+    <Project Path="OpenSource/Dmtp/SerializationSelectorClassLibrary/SerializationSelectorClassLibrary.csproj" />
+    <Project Path="OpenSource/Dmtp/SerializationSelectorConsoleApp/SerializationSelectorConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/DmtpRpc/DispatchProxy/">
-    <Project Path="Dmtp/DispatchProxyDmtpRpcConsoleApp/DispatchProxyDmtpRpcConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/Aot/">
+    <Project Path="OpenSource/Dmtp/AotDmtpRpcConsoleApp/DmtpRpcConsoleApp.csproj" />
+    <Project Path="OpenSource/Dmtp/AotDmtpRpcPerformanceConsoleApp/DmtpRpcPerformanceConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/DmtpRpc/控制台/">
-    <Project Path="Dmtp/DmtpRpcClientConsoleApp/DmtpRpcClientConsoleApp.csproj" />
-    <Project Path="Dmtp/DmtpRpcServerConsoleApp/DmtpRpcServerConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/DmtpChannel/">
+    <Project Path="OpenSource/Dmtp/DmtpChannelConsoleApp/DmtpChannelConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/DmtpRpc工厂示例/">
-    <Project Path="Dmtp/RpcFactoryConsoleApp/RpcFactoryConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/DmtpRpc/控制台/">
+    <Project Path="OpenSource/Dmtp/DmtpRpcClientConsoleApp/DmtpRpcClientConsoleApp.csproj" />
+    <Project Path="OpenSource/Dmtp/DmtpRpcServerConsoleApp/DmtpRpcServerConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/EventBus简单示例(暂时移除)/" />
-  <Folder Name="/Dmtp/FileTransfer/">
-    <Project Path="Dmtp/FileTransferConsoleApp/FileTransferConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/DmtpRpc/" />
+  <Folder Name="/OpenSource/Dmtp/DmtpRpc/DispatchProxy/">
+    <Project Path="OpenSource/Dmtp/DispatchProxyDmtpRpcConsoleApp/DispatchProxyDmtpRpcConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/Performance/">
-    <Project Path="Dmtp/DmtpRpcDelayPerformanceConsoleApp/DmtpRpcDelayPerformanceConsoleApp.csproj" />
-    <Project Path="Dmtp/DmtpRpcPerformanceConsoleApp/DmtpRpcPerformanceConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/Performance/">
+    <Project Path="OpenSource/Dmtp/DmtpRpcDelayPerformanceConsoleApp/DmtpRpcDelayPerformanceConsoleApp.csproj" />
+    
   </Folder>
-  <Folder Name="/Dmtp/Redis/">
-    <Project Path="Dmtp/DmtpRedisConsoleApp/DmtpRedisConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Dmtp/Redis/">
+    <Project Path="OpenSource/Dmtp/DmtpRedisConsoleApp/DmtpRedisConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/Rpc流式数据传输/">
-    <Project Path="Dmtp/RpcStreamConsoleApp/RpcStreamConsoleApp.csproj" />
+  <Folder Name="/OpenSource/GettingStarted/">
+    <Project Path="OpenSource/GettingStarted/FirstMessageClient/FirstMessageClient.csproj" />
+    <Project Path="OpenSource/GettingStarted/FirstMessageServer/FirstMessageServer.csproj" />
+    <Project Path="OpenSource/GettingStarted/HttpQuickStart/HttpQuickStart.csproj" />
+    <Project Path="OpenSource/GettingStarted/ModbusMasterQuickStart/ModbusMasterQuickStart.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/内网穿透/">
-    <Project Path="Dmtp/DmtpPeerChannelConsoleApp/DmtpPeerChannelConsoleApp.csproj" />
-    <Project Path="Dmtp/RelayConsoleApp/RelayConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Hosting/">
+    <Project Path="OpenSource/Hosting/HostingConsoleApp/HostingConsoleApp.csproj" />
+    <Project Path="OpenSource/Hosting/HostingWorkerService/HostingWorkerService.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/创建Dmtp/">
-    <Project Path="Dmtp/CreateDmtpConsoleApp/CreateDmtpConsoleApp.csproj" />
-    <Project Path="Dmtp/DmtpConsoleApp/DmtpConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Http/">
+    
+    <Project Path="OpenSource/Http/HttpServiceConsoleApp/HttpServiceConsoleApp.csproj" />
+    <Project Path="OpenSource/Http/HttpServiceForCorsConsoleApp/HttpServiceForCorsConsoleApp.csproj" />
+    <Project Path="OpenSource/Http/HttpSseConsoleApp/HttpSseConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/即时视频流/">
-    <Project Path="Dmtp/WpfPixStreamApp/WpfPixStreamApp.csproj" />
+  <Folder Name="/OpenSource/JsonRpc/">
+    <Project Path="OpenSource/JsonRpc/AotJsonRpcConsoleApp/AotJsonRpcConsoleApp.csproj" />
+    <Project Path="OpenSource/JsonRpc/DispatchProxyJsonRpcClientConsoleApp/DispatchProxyJsonRpcClientConsoleApp.csproj" />
+    <Project Path="OpenSource/JsonRpc/JsonRpcClientConsoleApp/JsonRpcClientConsoleApp.csproj" />
+    <Project Path="OpenSource/JsonRpc/JsonRpcConsoleApp/JsonRpcServiceConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/反向Rpc示例/">
-    <Project Path="Dmtp/ReverseRpcConsoleApp/ReverseRpcConsoleApp.csproj" />
+  <Folder Name="/OpenSource/JsonRpc/反向Rpc/">
+    <Project Path="OpenSource/JsonRpc/ReverseJsonRpcConsoleApp/ReverseJsonRpcConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/基于AspNetCore的Dmtp/">
-    <Project Path="Dmtp/DmtpAspnetcoreConsoleApp/DmtpAspnetcoreConsoleApp.csproj" />
-    <Project Path="Dmtp/DmtpWebApplication/DmtpWebApplication.csproj" />
+  <Folder Name="/OpenSource/Mcp/">
+    <Project Path="OpenSource/Mcp/McpServerConsoleApp/McpServerConsoleApp.csproj" Id="77e59ae3-cc15-445c-a6a1-3c4afe3ca12b" />
   </Folder>
-  <Folder Name="/Dmtp/基于NamedPipe的Dmtp/">
-    <Project Path="Dmtp/NamedPipeDmtpConsoleApp/NamedPipeDmtpConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Modbus/">
+    <Project Path="OpenSource/Modbus/ModbusMasterConsoleApp/ModbusMasterConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/序列化选择器/">
-    <Project Path="Dmtp/SerializationSelectorClassLibrary/SerializationSelectorClassLibrary.csproj" />
-    <Project Path="Dmtp/SerializationSelectorConsoleApp/SerializationSelectorConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Mqtt/">
+    <Project Path="OpenSource/Mqtt/MqttConsoleApp/MqttConsoleApp.csproj" />
+    <Project Path="OpenSource/Mqtt/MqttPerformanceTestingConsoleApp/MqttPerformanceTestingConsoleApp.csproj" />
+    <Project Path="OpenSource/Mqtt/MqttTopicHandlerConsoleApp/MqttTopicHandlerConsoleApp.csproj" />
+    <Project Path="OpenSource/Mqtt/MqttWebSocketConsoleApp/MqttWebSocketConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/源代码生成代理/">
-    <Project Path="Dmtp/GeneratorRpcProxyConsoleApp/GeneratorRpcProxyConsoleApp.csproj" />
+  <Folder Name="/OpenSource/MqttRpc/">
+    <Project Path="OpenSource/MqttRpc/MqttRpcConsoleApp/MqttRpcConsoleApp.csproj" Id="3d9e2a2e-93bb-4ae5-948d-4bad9611d744" />
+    <Project Path="OpenSource/MqttRpc/MqttRpcDispatchProxyConsoleApp/MqttRpcDispatchProxyConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/源生成代理推荐写法/">
-    <Project Path="Dmtp/RecommendRpcConsoleApp/RecommendRpcConsoleApp.csproj" />
-    <Project Path="Dmtp/RpcClassLibrary/RpcClassLibrary.csproj" />
-    <Project Path="Dmtp/RpcImplementationClassLibrary/RpcImplementationClassLibrary.csproj" />
+  <Folder Name="/OpenSource/NamedPipe/">
+    <Project Path="OpenSource/NamedPipe/NamedPipeClientConsoleApp/NamedPipeClientConsoleApp.csproj" />
+    <Project Path="OpenSource/NamedPipe/NamedPipeServiceConsoleApp/NamedPipeServiceConsoleApp.csproj" />
+    <Project Path="OpenSource/NamedPipe/NamedPipeStressTestingConsoleApp/NamedPipeStressTestingConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/自定义DmtpActor/">
-    <Project Path="Dmtp/CustomDmtpActorConsoleApp/CustomDmtpActorConsoleApp.csproj" />
+  <Folder Name="/OpenSource/NamedPipe/AspNetCore/">
+    
   </Folder>
-  <Folder Name="/Dmtp/路由包示例/">
-    <Project Path="Dmtp/RouterPackageConsoleApp/RouterPackageConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Redis/">
+    <Project Path="OpenSource/Redis/RedisConsoleApp/RedisConsoleApp.csproj" Id="83b5ed71-346f-49d3-9d28-dcaaac8abffe" />
   </Folder>
-  <Folder Name="/Dmtp/远程文件系统访问简单示例/">
-    <Project Path="Dmtp/RemoteAccessApp/RemoteAccessApp.csproj" />
+  <Folder Name="/OpenSource/Rpc/">
+    <Project Path="OpenSource/Rpc/GenerateProxyFromServerConsoleApp/GenerateProxyFromServerConsoleApp.csproj" />
+    <Project Path="OpenSource/Rpc/RpcAopConsoleApp/RpcAopConsoleApp.csproj" />
+    <Project Path="OpenSource/Rpc/RpcCallContextConsoleApp/RpcCallContextConsoleApp.csproj" />
+    <Project Path="OpenSource/Rpc/RpcDispatcherConsoleApp/RpcDispatcherConsoleApp.csproj" />
+    <Project Path="OpenSource/Rpc/RpcRateLimitingConsoleApp/RpcRateLimitingConsoleApp.csproj" />
+    <Project Path="OpenSource/Rpc/RpcRegisterConsoleApp/RpcRegisterConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Dmtp/远程流映射/">
-    <Project Path="Dmtp/RemoteStreamConsoleApp/RemoteStreamConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Semi/">
+    <Project Path="OpenSource/Semi/SemiClientConsoleApp/SemiClientConsoleApp.csproj" />
+    <Project Path="OpenSource/Semi/SemiConsoleApp/SemiConsoleApp.csproj" />
+    <Project Path="OpenSource/Semi/SemiServiceConsoleApp/SemiServiceConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Hosting/">
-    <Project Path="Hosting/HostingWorkerService/HostingWorkerService.csproj" />
+  <Folder Name="/OpenSource/Serial/">
+    <Project Path="OpenSource/Serial/SerialPortClientConsoleApp/SerialPortClientConsoleApp.csproj" />
+    <Project Path="OpenSource/Serial/SerialPortConsoleApp/SerialPortConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Http/">
-    <Project Path="Http/HttpClientConsoleApp/HttpClientConsoleApp.csproj" />
-    <Project Path="Http/HttpServiceConsoleApp/HttpServiceConsoleApp.csproj" />
-    <Project Path="Http/HttpServiceForCorsConsoleApp/HttpServiceForCorsConsoleApp.csproj" />
-    <Project Path="Http/HttpSseConsoleApp/HttpSseConsoleApp.csproj" />
+  <Folder Name="/OpenSource/SocketIo/">
+    <Project Path="OpenSource/SocketIo/SocketIoClientConsoleApp/SocketIoClientConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/JsonRpc/">
-    <Project Path="JsonRpc/AotJsonRpcConsoleApp/AotJsonRpcConsoleApp.csproj" />
-    <Project Path="JsonRpc/DispatchProxyJsonRpcClientConsoleApp/DispatchProxyJsonRpcClientConsoleApp.csproj" />
-    <Project Path="JsonRpc/JsonRpcClientConsoleApp/JsonRpcClientConsoleApp.csproj" />
-    <Project Path="JsonRpc/JsonRpcConsoleApp/JsonRpcServiceConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Tcp/">
+    <Project Path="OpenSource/Tcp/AotTcpConsoleApp/AotTcpConsoleApp.csproj" />
+    <Project Path="OpenSource/Tcp/NatServiceConsoleApp/NatServiceConsoleApp.csproj" />
+    <Project Path="OpenSource/Tcp/TcpCommandLineConsoleApp/TcpCommandLineConsoleApp.csproj" />
+    <Project Path="OpenSource/Tcp/TcpServiceForWebApi/TcpServiceForWebApi.csproj" />
   </Folder>
-  <Folder Name="/JsonRpc/反向Rpc/">
-    <Project Path="JsonRpc/ReverseJsonRpcConsoleApp/ReverseJsonRpcConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Tcp/控制台/">
+    <Project Path="OpenSource/Tcp/ScopedTcpServiceConsoleApp/ScopedTcpServiceConsoleApp.csproj" />
+    <Project Path="OpenSource/Tcp/TcpConsoleApp/TcpConsoleApp.csproj" />
+    <Project Path="OpenSource/Tcp/TcpServiceReadAsyncConsoleApp/TcpServiceReadAsyncConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/Mcp/">
-    <Project Path="Mcp/McpServerConsoleApp/McpServerConsoleApp.csproj" Id="77e59ae3-cc15-445c-a6a1-3c4afe3ca12b" />
+  <Folder Name="/OpenSource/Tcp/Performance/">
+    <Project Path="OpenSource/Tcp/TcpConnectStressTestingConsoleApp/TcpConnectStressTestingConsoleApp.csproj" />
+    <Project Path="OpenSource/Tcp/TcpFlowStressTestingConsoleApp/TcpFlowStressTestingConsoleApp.csproj" />
+    
   </Folder>
-  <Folder Name="/Modbus/">
-    <Project Path="Modbus/ModbusMasterConsoleApp/ModbusMasterConsoleApp.csproj" />
-    <Project Path="Modbus/ModbusObjectConsoleApp/ModbusObjectConsoleApp.csproj" />
-    <Project Path="Modbus/ModbusSlaveConsoleApp/ModbusSlaveConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Udp/">
+    <Project Path="OpenSource/Udp/UdpBroadcastConsoleApp/UdpBroadcastConsoleApp.csproj" />
+    <Project Path="OpenSource/Udp/UdpDemoApp/UdpDemoApp.csproj" />
+    <Project Path="OpenSource/Udp/UdpScreenCapture/ScreenUdpReceiver/ScreenUdpReceiver.csproj" />
+    <Project Path="OpenSource/Udp/UdpScreenCapture/ScreenUdpSender/ScreenUdpSender.csproj" />
   </Folder>
-  <Folder Name="/Semi/">
-    <Project Path="Semi/SemiServiceConsoleApp/SemiServiceConsoleApp.csproj" />
-    <Project Path="Semi/SemiClientConsoleApp/SemiClientConsoleApp.csproj" />
+  <Folder Name="/OpenSource/Unity3d/">
+    <Project Path="OpenSource/Unity3d/UnityServerConsoleApp_2D/UnityServerConsoleApp_2D.csproj" />
+    <Project Path="OpenSource/Unity3d/UnityServerConsoleApp_All/UnityServerConsoleApp_All.csproj" />
   </Folder>
-  <Folder Name="/Mqtt/">
-    <Project Path="Mqtt/MqttConsoleApp/MqttConsoleApp.csproj" />
-    <Project Path="Mqtt/MqttPerformanceTestingConsoleApp/MqttPerformanceTestingConsoleApp.csproj" />
-    <Project Path="Mqtt/MqttTopicHandlerConsoleApp/MqttTopicHandlerConsoleApp.csproj" />
-    <Project Path="Mqtt/MqttWebSocketConsoleApp/MqttWebSocketConsoleApp.csproj" />
+  <Folder Name="/OpenSource/WaitingClient/">
+    <Project Path="OpenSource/WaitingClient/TcpWaitingClientWinFormsApp/TcpWaitingClientWinFormsApp.csproj" />
+    <Project Path="OpenSource/WaitingClient/WaitingClientConsoleApp/WaitingClientConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/MqttRpc/">
-    <Project Path="MqttRpc/MqttRpcConsoleApp/MqttRpcConsoleApp.csproj" Id="3d9e2a2e-93bb-4ae5-948d-4bad9611d744" />
+  <Folder Name="/OpenSource/WebApi/">
+    <Project Path="OpenSource/WebApi/AotWebApiConsoleApp/AotWebApiConsoleApp.csproj" />
+    <Project Path="OpenSource/WebApi/DispatchProxyWebApiConsoleApp/DispatchProxyWebApiConsoleApp.csproj" />
+    <Project Path="OpenSource/WebApi/WebApiAuthenticationConsoleApp/WebApiAuthenticationConsoleApp.csproj" />
+    <Project Path="OpenSource/WebApi/WebApiClientApp/WebApiClientApp.csproj" />
+    <Project Path="OpenSource/WebApi/WebApiConsoleApp/WebApiConsoleApp.csproj" />
+    <Project Path="OpenSource/WebApi/WebApiPerformanceConsoleApp/WebApiPerformanceConsoleApp.csproj" />
+    <Project Path="OpenSource/WebApi/WebApiServer/WebApiServerApp.csproj" />
   </Folder>
-  <Folder Name="/NamedPipe/">
-    <Project Path="NamedPipe/NamedPipeClientConsoleApp/NamedPipeClientConsoleApp.csproj" />
-    <Project Path="NamedPipe/NamedPipeServiceConsoleApp/NamedPipeServiceConsoleApp.csproj" />
-    <Project Path="NamedPipe/NamedPipeStressTestingConsoleApp/NamedPipeStressTestingConsoleApp.csproj" />
+  <Folder Name="/OpenSource/WebSocket/">
+    <Project Path="OpenSource/WebSocket/AsyncWebSocketConsoleApp/AsyncWebSocketConsoleApp.csproj" />
+    <Project Path="OpenSource/WebSocket/WebSocketConsoleApp/WebSocketConsoleApp.csproj" />
   </Folder>
-  <Folder Name="/NamedPipe/AspNetCore/">
-    <Project Path="NamedPipe/NamedPipeWebApplication/NamedPipeWebApplication.csproj" />
+  <Folder Name="/OpenSource/XmlRpc/">
+    <Project Path="OpenSource/XmlRpc/DispatchProxyXmlRpcClientConsoleApp/DispatchProxyXmlRpcClientConsoleApp.csproj" />
+    <Project Path="OpenSource/XmlRpc/XmlRpcClientApp/XmlRpcClientApp.csproj" />
+    <Project Path="OpenSource/XmlRpc/XmlRpcServerApp/XmlRpcServerApp.csproj" />
   </Folder>
-  <Folder Name="/NatService/">
-    <Project Path="NatService/NatServiceConsoleApp/NatServiceConsoleApp.csproj" />
+  <Folder Name="/Pro/Coap/">
+    
   </Folder>
-  <Folder Name="/PlcBridges/">
-    <Project Path="PlcBridges/ModbusPlcBridgeConsoleApp/ModbusPlcBridgeConsoleApp.csproj" />
-    <Project Path="PlcBridges/PlcBridgesConsoleApp/PlcBridgesConsoleApp.csproj" />
+  <Folder Name="/Pro/Core/">
+    
   </Folder>
-  <Folder Name="/PluginPassingParameters/" />
-  <Folder Name="/Redis/">
-    <Project Path="Redis/RedisConsoleApp/RedisConsoleApp.csproj" Id="83b5ed71-346f-49d3-9d28-dcaaac8abffe" />
+  <Folder Name="/Pro/Core/SharedProTypes/">
+    
+    
+    <Project Path="Pro/Core/SharedProTypes/Host/SharedProTypes.Host.csproj" />
   </Folder>
-  <Folder Name="/Rpc/">
-    <Project Path="Rpc/GenerateProxyFromServerConsoleApp/GenerateProxyFromServerConsoleApp.csproj" />
-    <Project Path="Rpc/RpcAopConsoleApp/RpcAopConsoleApp.csproj" />
-    <Project Path="Rpc/RpcCallContextConsoleApp/RpcCallContextConsoleApp.csproj" />
-    <Project Path="Rpc/RpcDispatcherConsoleApp/RpcDispatcherConsoleApp.csproj" />
-    <Project Path="Rpc/RpcRateLimitingConsoleApp/RpcRateLimitingConsoleApp.csproj" />
-    <Project Path="Rpc/RpcRegisterConsoleApp/RpcRegisterConsoleApp.csproj" />
+  <Folder Name="/Pro/Dmtp/">
+    
+    
+    
   </Folder>
-  <Folder Name="/Serial/">
-    <Project Path="Serial/SerialPortClientConsoleApp/SerialPortClientConsoleApp.csproj" />
+  <Folder Name="/Pro/Dmtp/创建Dmtp/">
+    
   </Folder>
-  <Folder Name="/Ssh/">
-    <Project Path="Ssh/SshConsoleApp/SshConsoleApp.csproj" Id="4c3156be-496b-4308-9722-ab32dd0b52fd" />
+  <Folder Name="/Pro/Dmtp/基于AspNetCore的Dmtp/">
+    
   </Folder>
-  <Folder Name="/Ssl证书相关/">
-    <File Path="Ssl证书相关/证书生成.zip" />
+  <Folder Name="/Pro/Dmtp/基于NamedPipe的Dmtp/">
+    
   </Folder>
-  <Folder Name="/Tcp/">
-    <Project Path="Tcp/AotTcpConsoleApp/AotTcpConsoleApp.csproj" />
+  <Folder Name="/Pro/Dmtp/即时视频流/">
+    
   </Folder>
-  <Folder Name="/Tcp/AspNetCore/">
-    <Project Path="Tcp/TcpServiceForWebApi/TcpServiceForWebApi.csproj" />
+  <Folder Name="/Pro/Dmtp/路由包示例/">
+    
   </Folder>
-  <Folder Name="/Tcp/Performance/">
-    <Project Path="Tcp/TcpConnectStressTestingConsoleApp/TcpConnectStressTestingConsoleApp.csproj" />
-    <Project Path="Tcp/TcpFlowStressTestingConsoleApp/TcpFlowStressTestingConsoleApp.csproj" />
-    <Project Path="Tcp/TcpStressTestingConsoleApp/TcpStressTestingConsoleApp.csproj" />
+  <Folder Name="/Pro/Dmtp/内网穿透/">
+    
+    
   </Folder>
-  <Folder Name="/Tcp/Tcp命令行执行插件/">
-    <Project Path="Tcp/TcpCommandLineConsoleApp/TcpCommandLineConsoleApp.csproj" />
+  <Folder Name="/Pro/Dmtp/远程流映射/">
+    
   </Folder>
-  <Folder Name="/Tcp/控制台/">
-    <Project Path="Tcp/ScopedTcpServiceConsoleApp/ScopedTcpServiceConsoleApp.csproj" />
-    <Project Path="Tcp/TcpConsoleApp/TcpConsoleApp.csproj" />
-    <Project Path="Tcp/TcpServiceReadAsyncConsoleApp/TcpServiceReadAsyncConsoleApp.csproj" />
+  <Folder Name="/Pro/Dmtp/远程文件系统访问简单示例/">
+    
   </Folder>
-  <Folder Name="/Udp/">
-    <Project Path="Udp/UdpDemoApp/UdpDemoApp.csproj" />
+  <Folder Name="/Pro/Dmtp/DmtpRpc工厂示例/">
+    
   </Folder>
-  <Folder Name="/Udp/UdpScreenCapture/">
-    <Project Path="Udp/UdpScreenCapture/ScreenUdpReceiver/ScreenUdpReceiver.csproj" />
-    <Project Path="Udp/UdpScreenCapture/ScreenUdpSender/ScreenUdpSender.csproj" />
+  <Folder Name="/Pro/Dmtp/FileTransfer/">
+    
   </Folder>
-  <Folder Name="/Udp/Udp组播、广播/">
-    <Project Path="Udp/UdpBroadcastConsoleApp/UdpBroadcastConsoleApp.csproj" />
+  <Folder Name="/Pro/GettingStarted/">
+    
   </Folder>
-  <Folder Name="/Unity3d/">
-    <Project Path="Unity3d/UnityServerConsoleApp_2D/UnityServerConsoleApp_2D.csproj" />
-    <Project Path="Unity3d/UnityServerConsoleApp_All/UnityServerConsoleApp_All.csproj" />
+  <Folder Name="/Pro/Http/">
+    
   </Folder>
-  <Folder Name="/WaitingClient/">
-    <Project Path="WaitingClient/TcpWaitingClientWinFormsApp/TcpWaitingClientWinFormsApp.csproj" />
-    <Project Path="WaitingClient/WaitingClientConsoleApp/WaitingClientConsoleApp.csproj" />
+  <Folder Name="/Pro/JsonRpc/">
+    
   </Folder>
-  <Folder Name="/WebApi/">
-    <Project Path="WebApi/AotWebApiConsoleApp/AotWebApiConsoleApp.csproj" />
-    <Project Path="WebApi/DispatchProxyWebApiConsoleApp/DispatchProxyWebApiConsoleApp.csproj" />
-    <Project Path="WebApi/WebApiAuthenticationConsoleApp/WebApiAuthenticationConsoleApp.csproj" />
-    <Project Path="WebApi/WebApiClientApp/WebApiClientApp.csproj" />
-    <Project Path="WebApi/WebApiPerformanceConsoleApp/WebApiPerformanceConsoleApp.csproj" />
-    <Project Path="WebApi/WebApiServer/WebApiServerApp.csproj" />
+  <Folder Name="/Pro/Kcp/">
+    
   </Folder>
-  <Folder Name="/WebSocket/">
-    <Project Path="WebSocket/AsyncWebSocketConsoleApp/AsyncWebSocketConsoleApp.csproj" />
-    <Project Path="WebSocket/WebSocketConsoleApp/WebSocketConsoleApp.csproj" />
+  <Folder Name="/Pro/Mcp/">
+    
+    
   </Folder>
-  <Folder Name="/XmlRpc/">
-    <Project Path="XmlRpc/DispatchProxyXmlRpcClientConsoleApp/DispatchProxyXmlRpcClientConsoleApp.csproj" />
-    <Project Path="XmlRpc/XmlRpcClientApp/XmlRpcClientApp.csproj" />
-    <Project Path="XmlRpc/XmlRpcServerApp/XmlRpcServerApp.csproj" />
+  <Folder Name="/Pro/Modbus/">
+    
+    
+    
+  </Folder>
+  <Folder Name="/Pro/Mqtt/">
+    
+    
+  </Folder>
+  <Folder Name="/Pro/NamedPipe/">
+    
+  </Folder>
+  <Folder Name="/Pro/PlcBridges/">
+    
+    
+    
+  </Folder>
+  <Folder Name="/Pro/Redis/">
+    
+  </Folder>
+  <Folder Name="/Pro/Rpc/">
+    
+  </Folder>
+  <Folder Name="/Pro/S7/">
+    
+  </Folder>
+  <Folder Name="/Pro/Smb/">
+    
+  </Folder>
+  <Folder Name="/Pro/SocketIo/">
+    
+  </Folder>
+  <Folder Name="/Pro/Ssh/">
+    
+    
+  </Folder>
+  <Folder Name="/Pro/Tcp/">
+    
+  </Folder>
+  <Folder Name="/Pro/Transport/">
+    
+    
+  </Folder>
+  <Folder Name="/Pro/Udp/">
+    
+  </Folder>
+  <Folder Name="/Pro/WebSocket/">
+    
+  </Folder>
+  <Folder Name="/Pro/XmlRpc/">
+    
+  </Folder>
+  <Folder Name="/OpenSource/Ssl证书相关/">
+    <File Path="OpenSource/Ssl证书相关/证书生成.zip" />
   </Folder>
 </Solution>

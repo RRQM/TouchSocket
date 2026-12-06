@@ -84,7 +84,7 @@ public partial interface IDmtpChannel : IDisposableObject
     /// <exception cref="InvalidOperationException">通道当前不可读，或已有读取操作正在进行。</exception>
     /// <exception cref="ObjectDisposedException">通道已被释放。</exception>
     /// <exception cref="OperationCanceledException">操作被取消。</exception>
-    Task<ReadOnlyMemory<byte>> ReadAsync(CancellationToken cancellationToken = default);
+    ValueTask<ReadOnlyMemory<byte>> ReadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 异步写入数据。
@@ -97,5 +97,5 @@ public partial interface IDmtpChannel : IDisposableObject
     /// <exception cref="ObjectDisposedException">通道已被释放。</exception>
     /// <exception cref="OperationCanceledException">操作被取消。</exception>
     /// <exception cref="Exception">其他异常。</exception>
-    Task WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default);
+    ValueTask WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default);
 }

@@ -94,7 +94,10 @@ internal sealed class MultipartStreamingReader : IDisposable
     /// <summary>
     /// 读取当前 part 的头部，直到 <c>\r\n\r\n</c>，并返回解析后的键值对集合。
     /// </summary>
-    public async Task<NameValueCollection> ReadPartHeadersAsync(CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<NameValueCollection> ReadPartHeadersAsync(CancellationToken cancellationToken)
     {
         const int maxHeaderSize = 1024 * 64;
 
@@ -129,6 +132,9 @@ internal sealed class MultipartStreamingReader : IDisposable
     /// <summary>
     /// 读取当前 part 的数据块。返回实际读取字节数；返回 <see langword="0"/> 表示当前 part 数据已读完（遇到边界）。
     /// </summary>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public async ValueTask<int> ReadPartDataAsync(Memory<byte> output, CancellationToken cancellationToken)
     {
         if (this.m_partDone || output.IsEmpty)
@@ -288,7 +294,10 @@ internal sealed class MultipartStreamingReader : IDisposable
         }
     }
 
-    private async Task ReadMoreAsync(CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask ReadMoreAsync(CancellationToken cancellationToken)
     {
         if (this.m_isEof)
         {
@@ -424,7 +433,10 @@ internal sealed class InternalStreamFormSection : IStreamFormSection
         => this.m_reader.ReadPartDataAsync(buffer, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<string> ReadAsStringAsync(CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<string> ReadAsStringAsync(CancellationToken cancellationToken = default)
     {
         using var ms = new MemoryStream();
         await this.CopyToAsync(ms, cancellationToken).ConfigureDefaultAwait();
@@ -451,7 +463,10 @@ internal sealed class InternalMultipartFormReader : IStreamingFormReader
     }
 
     /// <inheritdoc/>
-    public async Task<IStreamFormSection> ReadNextSectionAsync(CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<IStreamFormSection> ReadNextSectionAsync(CancellationToken cancellationToken = default)
     {
         if (this.m_done)
         {
@@ -508,7 +523,10 @@ internal sealed class InternalUrlEncodedFormReader : IStreamingFormReader
     }
 
     /// <inheritdoc/>
-    public async Task<IStreamFormSection> ReadNextSectionAsync(CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<IStreamFormSection> ReadNextSectionAsync(CancellationToken cancellationToken = default)
     {
         if (this.m_sections == null)
         {
@@ -600,8 +618,8 @@ internal sealed class InternalUrlEncodedSection : IStreamFormSection
     }
 
     /// <inheritdoc/>
-    public Task<string> ReadAsStringAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult(this.ReadAsStringAsync_Value);
+    public ValueTask<string> ReadAsStringAsync(CancellationToken cancellationToken = default)
+        => EasyValueTask.FromResult(this.ReadAsStringAsync_Value);
 
     private byte[] GetEncodedBytes()
         => this.m_encodedValue ??= Encoding.UTF8.GetBytes(this.ReadAsStringAsync_Value);
@@ -613,8 +631,8 @@ internal sealed class InternalUrlEncodedSection : IStreamFormSection
 internal sealed class InternalEmptyFormReader : IStreamingFormReader
 {
     /// <inheritdoc/>
-    public Task<IStreamFormSection> ReadNextSectionAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult<IStreamFormSection>(null);
+    public ValueTask<IStreamFormSection> ReadNextSectionAsync(CancellationToken cancellationToken = default)
+        => EasyValueTask.FromResult<IStreamFormSection>(null);
 
     /// <inheritdoc/>
     public void Dispose() { }

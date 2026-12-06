@@ -21,7 +21,7 @@ public abstract class HttpResponse : HttpBase
 {
     #region 字段
 
-    private readonly HttpClientBase m_httpClientBase;
+    private readonly Func<ITransport> m_clientTransport;
     private readonly Func<ITransport> m_serverTransport;
     private readonly bool m_isServer;
     private bool m_canWrite;
@@ -33,11 +33,11 @@ public abstract class HttpResponse : HttpBase
     /// <summary>
     /// Http响应
     /// </summary>
-    internal HttpResponse(HttpClientBase httpClientBase)
+    internal HttpResponse(Func<ITransport> transport)
     {
         this.m_isServer = false;
         this.m_canWrite = false;
-        this.m_httpClientBase = httpClientBase;
+        this.m_clientTransport = transport;
     }
 
     internal HttpResponse(HttpRequest request, Func<ITransport> transport)
@@ -165,7 +165,10 @@ public abstract class HttpResponse : HttpBase
     /// <param name="memory">要写入的只读内存数据。</param>
     /// <param name="cancellationToken">可取消令箭</param>
     /// <returns>一个任务，表示异步写入操作。</returns>
-    public virtual async Task WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public virtual async ValueTask WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         this.ThrowIfResponsed();
 
@@ -353,7 +356,7 @@ public abstract class HttpResponse : HttpBase
 
     private ITransport GetITransport()
     {
-        return this.m_isServer ? this.m_serverTransport() : this.m_httpClientBase.InternalTransport;
+        return this.m_isServer ? this.m_serverTransport() : this.m_clientTransport();
     }
 
     private void ParseProtocol(ReadOnlySpan<byte> protocolSpan)

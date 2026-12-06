@@ -22,7 +22,7 @@ public abstract class SseWriter
     /// </summary>
     /// <param name="message">SSE 消息对象。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    public abstract Task WriteAsync(SseMessage message, CancellationToken cancellationToken = default);
+    public abstract ValueTask WriteAsync(SseMessage message, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 异步完成 SSE 消息流的写入。

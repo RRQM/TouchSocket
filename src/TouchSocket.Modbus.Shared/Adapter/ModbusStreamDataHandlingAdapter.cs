@@ -41,12 +41,12 @@ internal abstract class ModbusStreamDataHandlingAdapter<TRequest>(bool hasMbapHe
             request = default;
             if (reader.BytesRemaining > this.MaxPackageSize)
             {
-                throw new IOException("Modbus 数据包超过最大长度。");
+                throw new IOException(TouchSocket.Core.Strings.ModbusPacketTooLong);
             }
         }
         else if (result != FilterResult.Success || reader.BytesRead <= position || reader.BytesRead - position > this.MaxPackageSize)
         {
-            throw new IOException("无效的 Modbus 数据包。");
+            throw new IOException(TouchSocket.Core.Strings.ModbusPacketInvalid);
         }
 
         return result;
@@ -66,7 +66,7 @@ internal static class ModbusFrameValidation
         var length = TouchSocketBitConverter.BigEndian.To<ushort>(header.Slice(4));
         if (TouchSocketBitConverter.BigEndian.To<ushort>(header.Slice(2)) != 0 || length < 2 || length > 254)
         {
-            throw new IOException("无效的 Modbus MBAP 头。");
+            throw new IOException(TouchSocket.Core.Strings.ModbusMbapHeaderInvalid);
         }
     }
 }

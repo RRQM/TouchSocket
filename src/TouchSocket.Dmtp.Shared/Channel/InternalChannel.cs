@@ -58,7 +58,10 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
 
     #region 读取
 
-    public async Task<ReadOnlyMemory<byte>> ReadAsync(CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    public async ValueTask<ReadOnlyMemory<byte>> ReadAsync(CancellationToken cancellationToken = default)
     {
         this.ThrowIfDisposed();
         if (!this.CanRead)
@@ -198,7 +201,10 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
 
     #endregion 操作
 
-    public async Task WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask WriteAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         this.ThrowIfDisposed();
         if (!this.m_actor.Online)

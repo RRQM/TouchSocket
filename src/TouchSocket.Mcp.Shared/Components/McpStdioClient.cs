@@ -47,7 +47,7 @@ public sealed class McpStdioClient : SetupConfigObject, IMcpClient, IDisposable
     {
         if (this.m_options == null)
         {
-            throw new InvalidOperationException("McpStdioClient has not been setup.");
+            throw new InvalidOperationException(TouchSocket.Core.Strings.McpStdioClientHasNotBeenSetup);
         }
 
         if (this.m_connected)
@@ -66,12 +66,12 @@ public sealed class McpStdioClient : SetupConfigObject, IMcpClient, IDisposable
             this.m_process = Process.Start(startInfo);
             if (this.m_process == null)
             {
-                throw new InvalidOperationException("Failed to start MCP server process.");
+                throw new InvalidOperationException(TouchSocket.Core.Strings.FailedToStartMCPServerProcess);
             }
         }
         else
         {
-            this.m_process = this.m_options.Process ?? throw new InvalidOperationException("Either StartInfo or Process must be configured.");
+            this.m_process = this.m_options.Process ?? throw new InvalidOperationException(TouchSocket.Core.Strings.EitherStartInfoOrProcessMustBe);
         }
 
         this.StartReading(this.m_process.StandardOutput, cancellationToken);
@@ -200,11 +200,11 @@ public sealed class McpStdioClient : SetupConfigObject, IMcpClient, IDisposable
 
     private sealed class McpClientBaseImpl : McpClientBase
     {
-        private Func<ReadOnlyMemory<byte>, CancellationToken, Task> m_sendAction;
+        private Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> m_sendAction;
         private bool m_connected;
         private bool m_setup;
 
-        public void Bind(Func<ReadOnlyMemory<byte>, CancellationToken, Task> sendAction, McpClientOptions options)
+        public void Bind(Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> sendAction, McpClientOptions options)
         {
             this.m_sendAction = sendAction;
             this.SetOptions(options);
@@ -222,7 +222,7 @@ public sealed class McpStdioClient : SetupConfigObject, IMcpClient, IDisposable
             this.OnReceiveData(data, cancellationToken);
         }
 
-        protected override Task SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+        protected override ValueTask SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
         {
             return this.m_sendAction(data, cancellationToken);
         }
@@ -232,7 +232,7 @@ public sealed class McpStdioClient : SetupConfigObject, IMcpClient, IDisposable
             this.ThrowIfNotSetup();
             if (!this.m_connected)
             {
-                throw new InvalidOperationException("McpStdioClient has not connected.");
+                throw new InvalidOperationException(TouchSocket.Core.Strings.McpStdioClientHasNotConnected);
             }
         }
 
@@ -240,12 +240,15 @@ public sealed class McpStdioClient : SetupConfigObject, IMcpClient, IDisposable
         {
             if (!this.m_setup)
             {
-                throw new InvalidOperationException("McpStdioClient has not been setup.");
+                throw new InvalidOperationException(TouchSocket.Core.Strings.McpStdioClientHasNotBeenSetup);
             }
         }
     }
 
-    private async Task SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask SendDataAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
     {
         var line = Encoding.UTF8.GetString(data.ToArray());
 

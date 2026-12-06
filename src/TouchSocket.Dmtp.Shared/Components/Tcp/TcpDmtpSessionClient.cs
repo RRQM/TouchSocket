@@ -291,7 +291,7 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
         this.m_dmtpActor.MaxPackageSize = this.m_dmtpAdapter.MaxPackageSize;
     }
 
-    private Task ThisDmtpActorOutputSendAsync(DmtpActor actor, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+    private ValueTask ThisDmtpActorOutputSendAsync(DmtpActor actor, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         if (memory.Length > this.m_dmtpAdapter.MaxPackageSize)
         {
@@ -389,6 +389,9 @@ public abstract class TcpDmtpSessionClient : TcpSessionClientBase, ITcpDmtpSessi
     //}
 
     /// <inheritdoc/>
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     protected override async ValueTask<bool> OnTcpReceiving(IBytesReader reader)
     {
         if (await base.OnTcpReceiving(reader).ConfigureDefaultAwait())

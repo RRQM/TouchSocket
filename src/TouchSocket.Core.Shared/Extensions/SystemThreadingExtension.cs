@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //  此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
 //  源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
 //  CSDN博客：https://blog.csdn.net/qq_40374647
@@ -82,6 +82,9 @@ public static class SystemThreadingExtension
     /// <param name="semaphoreSlim">要等待的信号量。</param>  
     /// <param name="cancellationToken">用于取消操作的取消令牌。</param>  
     /// <returns>一个 <see cref="Result"/> 对象，表示操作的结果。</returns>  
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public static async ValueTask<Result> WaitResultAsync(this SemaphoreSlim semaphoreSlim, CancellationToken cancellationToken)
     {
         try
@@ -106,6 +109,19 @@ public static class SystemThreadingExtension
     #endregion SemaphoreSlim
 
     #region ValueTask
+    /// <summary>同步取得单次消费的异步结果；挂起时转换为可阻塞的任务。</summary>
+    public static T GetFalseAwaitResult<T>(this ValueTask<T> task)
+    {
+        return task.IsCompleted ? task.GetAwaiter().GetResult() : task.AsTask().ConfigureAwait(false).GetAwaiter().GetResult();
+    }
+
+    /// <summary>同步等待单次消费的异步操作；挂起时转换为可阻塞的任务。</summary>
+    public static void GetFalseAwaitResult(this ValueTask task)
+    {
+        if (task.IsCompleted) task.GetAwaiter().GetResult();
+        else task.AsTask().ConfigureAwait(false).GetAwaiter().GetResult();
+    }
+
     /// <summary>
     /// 配置ConfigureAwait为<see langword="false"/>。
     /// </summary>

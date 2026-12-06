@@ -22,7 +22,7 @@ public static class HsmsClientExtensions
     /// </summary>
     /// <param name="client">HSMS 客户端。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    public static Task<HsmsMessage> SendLinkTestAsync(this IHsmsClient client, CancellationToken cancellationToken = default)
+    public static ValueTask<HsmsMessage> SendLinkTestAsync(this IHsmsClient client, CancellationToken cancellationToken = default)
     {
         return client.SendHsmsMessageAsync(HsmsMessage.CreateLinkTestRequest(), cancellationToken);
     }
@@ -32,8 +32,11 @@ public static class HsmsClientExtensions
     /// </summary>
     /// <param name="client">HSMS 客户端。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    public static Task SendSeparateAsync(this IHsmsClient client, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public static async ValueTask SendSeparateAsync(this IHsmsClient client, CancellationToken cancellationToken = default)
     {
-        return client.SendHsmsMessageAsync(HsmsMessage.CreateSeparateRequest(), cancellationToken);
+        await client.SendHsmsMessageAsync(HsmsMessage.CreateSeparateRequest(), cancellationToken).ConfigureDefaultAwait();
     }
 }

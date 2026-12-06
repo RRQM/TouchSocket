@@ -80,7 +80,10 @@ public sealed class KcpSessionClient : IDisposable
     /// <summary>
     /// 将原始UDP数据喂入KCP并循环提取应用层消息。
     /// </summary>
-    internal async Task InputAsync(ReadOnlyMemory<byte> data)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    internal async ValueTask InputAsync(ReadOnlyMemory<byte> data)
     {
         if (this.m_kcp.Input(data.Span) < 0)
         {
@@ -116,10 +119,10 @@ public sealed class KcpSessionClient : IDisposable
     /// </summary>
     /// <param name="memory">要发送的数据。</param>
     /// <param name="cancellationToken">取消令牌（当前未使用，为接口兼容保留）。</param>
-    public Task SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         this.m_kcp.Send(memory.Span);
-        return EasyTask.CompletedTask;
+        return default;
     }
 
     /// <summary>
@@ -127,7 +130,7 @@ public sealed class KcpSessionClient : IDisposable
     /// </summary>
     /// <param name="sequence">要发送的只读分段字节序列。</param>
     /// <param name="cancellationToken">取消令牌（当前未使用，为接口兼容保留）。</param>
-    public Task SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         var memory = sequence.IsSingleSegment
             ? sequence.First

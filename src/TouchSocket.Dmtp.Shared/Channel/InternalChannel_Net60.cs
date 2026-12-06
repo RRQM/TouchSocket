@@ -37,6 +37,9 @@ internal sealed partial class InternalChannel : SafetyDisposableObject, IDmtpCha
         this.Metadata = metadata;
     }
 
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
     internal async ValueTask ReceivedDataAsync(ChannelPackage channelPackage)
     {
         this.m_lastOperationTime = DateTimeOffset.UtcNow;

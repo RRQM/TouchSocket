@@ -141,7 +141,10 @@ public class NamedPipeSessionClient : NamedPipeSessionClientBase, INamedPipeSess
     /// 处理已接收到的数据。
     /// <para>根据不同的数据处理适配器，会传递不同的数据</para>
     /// </summary>
-    protected override async Task OnNamedPipeReceived(ReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnNamedPipeReceived(ReceivedDataEventArgs e)
     {
         await this.m_onClientReceivedData(this, e).ConfigureDefaultAwait();
         if (e.Handled)
@@ -154,19 +157,19 @@ public class NamedPipeSessionClient : NamedPipeSessionClientBase, INamedPipeSess
     #region 异步发送
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(memory, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(sequence, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public virtual Task SendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken = default)
+    public virtual ValueTask SendAsync(IRequestInfo requestInfo, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(requestInfo, cancellationToken);
     }
@@ -175,19 +178,19 @@ public class NamedPipeSessionClient : NamedPipeSessionClientBase, INamedPipeSess
     #region Id发送
 
     /// <inheritdoc/>
-    public Task SendAsync(string id, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(string id, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return this.GetClientOrThrow(id).ProtectedSendAsync(memory, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(string id, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(string id, ReadOnlySequence<byte> sequence, CancellationToken cancellationToken = default)
     {
         return this.GetClientOrThrow(id).ProtectedSendAsync(sequence, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task SendAsync(string id, IRequestInfo requestInfo, CancellationToken cancellationToken = default)
+    public ValueTask SendAsync(string id, IRequestInfo requestInfo, CancellationToken cancellationToken = default)
     {
         return this.GetClientOrThrow(id).ProtectedSendAsync(requestInfo, cancellationToken);
     }

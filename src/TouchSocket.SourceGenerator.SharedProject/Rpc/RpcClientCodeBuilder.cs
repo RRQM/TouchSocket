@@ -161,7 +161,7 @@ internal abstract class RpcClientCodeBuilder : CodeBuilder
         if (this.IsInheritedInterface())
         {
             var interfaceNames1 = this.m_rpcApi.Interfaces
-           .Where(a => RpcUtils.IsRpcApiInterface(a))
+           .Where(a => RpcUtils.IsRpcApiInterface(a, this.RpcAttribute))
            .Select(a => $"I{this.GetInheritedClassName(a)}");
 
             var interfaceNames2 = this.m_rpcApi.Interfaces
@@ -581,7 +581,8 @@ internal abstract class RpcClientCodeBuilder : CodeBuilder
                 return $"{parameter.Type} {parameter.Name}={parameter.ExplicitDefaultValue.ToString()}";
             }
         }
-        return parameter.ToDisplayString();
+        return parameter.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithParameterOptions(
+            SymbolDisplayParameterOptions.IncludeType | SymbolDisplayParameterOptions.IncludeName | SymbolDisplayParameterOptions.IncludeParamsRefOut));
     }
 
     protected virtual string GetNamespace()

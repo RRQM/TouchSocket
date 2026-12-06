@@ -24,6 +24,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\McpHttpClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\McpHttpPlugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\McpHttpPluginOptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions\McpPluginsManagerExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpHttpRequestHandler.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\McpHttpOptions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\McpNamedPipeClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\McpNamedPipeService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\McpNamedPipeSessionClient.cs" />
@@ -32,7 +35,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\McpStdioServer.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\McpStdioServerOptions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\McpConfigExtension.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Extensions\McpPluginsManagerExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\IMcpCallContext.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\IMcpHttpCallContext.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\IMcpNamedPipeClient.cs" />

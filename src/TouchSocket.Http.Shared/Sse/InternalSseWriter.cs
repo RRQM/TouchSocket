@@ -22,7 +22,10 @@ internal class InternalSseWriter : SseWriter
         this.m_response = response;
     }
 
-    public override async Task WriteAsync(SseMessage message, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public override async ValueTask WriteAsync(SseMessage message, CancellationToken cancellationToken = default)
     {
         if (message == null)
         {

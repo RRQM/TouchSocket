@@ -18,13 +18,13 @@ namespace TouchSocket.Http.WebSockets;
 internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSocket
 {
     private readonly bool m_autoReceive;
-    private readonly HttpClientBase m_httpClientBase;
+    private readonly IHttpSession m_httpClientBase;
     private readonly IHttpSessionClient m_httpSocketClient;
     private readonly bool m_isServer;
     private readonly ITransport m_transport;
     private bool m_isCont;
 
-    public InternalWebSocket(HttpClientBase httpClientBase, ITransport transport, bool autoReceive)
+    public InternalWebSocket(IHttpSession httpClientBase, ITransport transport, bool autoReceive)
     {
         this.m_isServer = false;
         this.m_httpClientBase = httpClientBase;
@@ -41,7 +41,7 @@ internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSo
     }
 
     public IHttpSession Client => this.m_isServer ? this.m_httpSocketClient : this.m_httpClientBase;
-    public CancellationToken ClosedToken => this.m_isServer ? this.m_httpSocketClient.ClosedToken : this.m_httpClientBase.ClosedToken;
+    public CancellationToken ClosedToken => this.m_transport.ClosedToken;
     public WebSocketCloseStatus CloseStatus { get; set; }
     public bool IsClient => !this.m_isServer;
     public DateTimeOffset LastReceivedTime => this.Client.LastReceivedTime;
@@ -105,6 +105,9 @@ internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSo
         }
     }
 
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     public async ValueTask<WebSocketReceiveResult> InternalReadAsync(CancellationToken cancellationToken)
     {
         var transport = this.m_transport;
@@ -196,9 +199,10 @@ internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSo
                 var payloadSpan = frame.PayloadData.Span;
                 if (payloadSpan.Length >= 2)
                 {
-                    this.CloseStatus = (WebSocketCloseStatus)payloadSpan.ReadValue<ushort>(EndianType.Big);
+                    this.CloseStatus = (WebSocketCloseStatus)TouchSocketBitConverter.BigEndian.To<ushort>(payloadSpan);
                 }
-                var msg = payloadSpan.ToString(Encoding.UTF8);
+                var msg = payloadSpan.Slice(Math.Min(2, payloadSpan.Length)).ToString(Encoding.UTF8);
+                frame.Dispose();
                 return new WebSocketReceiveResult(null, msg, true);
             }
 
@@ -219,7 +223,10 @@ internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSo
         return this.InternalReadAsync(cancellationToken);
     }
 
-    public async Task SendAsync(WSDataFrame dataFrame, bool endOfMessage = true, CancellationToken cancellationToken = default)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    public async ValueTask SendAsync(WSDataFrame dataFrame, bool endOfMessage = true, CancellationToken cancellationToken = default)
     {
         var opcode = dataFrame.Opcode;
         var isControl = opcode == WSDataType.Close || opcode == WSDataType.Ping || opcode == WSDataType.Pong;

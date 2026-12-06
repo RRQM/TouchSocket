@@ -261,7 +261,10 @@ public class WebSocketDmtpSessionClient : ServiceProviderConfigObject, IWebSocke
         //this.m_sendBufferSize = TouchSocketCoreUtility.HitBufferLength(value);
     }
 
-    private async Task OnWebSocketReceived(System.Net.WebSockets.WebSocketReceiveResult result, ReadOnlySequence<byte> sequence)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask OnWebSocketReceived(System.Net.WebSockets.WebSocketReceiveResult result, ReadOnlySequence<byte> sequence)
     {
         try
         {
@@ -285,7 +288,10 @@ public class WebSocketDmtpSessionClient : ServiceProviderConfigObject, IWebSocke
         }
     }
 
-    private async Task PrivateHandleReceivedData(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask PrivateHandleReceivedData(ReadOnlyMemory<byte> memory, IRequestInfo requestInfo)
     {
         var message = (DmtpMessage)requestInfo;
         if (!await this.m_dmtpActor.InputReceivedData(message).ConfigureDefaultAwait())
@@ -395,7 +401,10 @@ public class WebSocketDmtpSessionClient : ServiceProviderConfigObject, IWebSocke
         return this.OnRouting(e);
     }
 
-    private async Task OnDmtpActorSendAsync(DmtpActor actor, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    private async ValueTask OnDmtpActorSendAsync(DmtpActor actor, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken)
     {
         await this.m_client.SendAsync(memory.GetArray(), WebSocketMessageType.Binary, true, cancellationToken).ConfigureDefaultAwait();
         this.m_sentCounter.Increment(memory.Length);

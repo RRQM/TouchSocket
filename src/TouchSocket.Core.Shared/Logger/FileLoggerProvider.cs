@@ -99,7 +99,7 @@ public sealed class FileLoggerProvider : ILoggerProvider, ISupportExternalScope
             this.ThrowIfDisposed();
             if (snapshot.BufferSize != this.m_options.BufferSize)
             {
-                throw new ArgumentException("管道容量只能在创建时配置。", nameof(options));
+                throw new ArgumentException(TouchSocket.Core.Strings.FileLogPipeCapacityImmutable, nameof(options));
             }
             this.m_options = snapshot;
             this.m_version = checked(this.m_version + 1);
@@ -140,7 +140,7 @@ public sealed class FileLoggerProvider : ILoggerProvider, ISupportExternalScope
             if (failures != this.m_reportedFailureCount)
             {
                 this.m_reportedFailureCount = failures;
-                throw new IOException("文件日志写入失败。", this.LastWriteException);
+                throw new IOException(TouchSocket.Core.Strings.FileLogWriteFailed, this.LastWriteException);
             }
         }
     }
@@ -190,7 +190,7 @@ public sealed class FileLoggerProvider : ILoggerProvider, ISupportExternalScope
             }
             if (this.m_inWrite)
             {
-                throw new InvalidOperationException("日志 formatter 不得递归写入同一文件提供器。 ");
+                throw new InvalidOperationException(TouchSocket.Core.Strings.FileLogFormatterReentrancy);
             }
             this.m_inWrite = true;
             try
@@ -370,7 +370,7 @@ public sealed class FileLoggerProvider : ILoggerProvider, ISupportExternalScope
                 {
                     if (!fullyConsumed)
                     {
-                        throw new InvalidDataException("日志管道中存在不完整的数据帧。 ");
+                        throw new InvalidDataException(TouchSocket.Core.Strings.FileLogFrameIncomplete);
                     }
                     break;
                 }
@@ -405,7 +405,7 @@ public sealed class FileLoggerProvider : ILoggerProvider, ISupportExternalScope
             var length = ReadHeader(header, 0);
             if (length < 0)
             {
-                throw new InvalidDataException("日志帧长度无效。 ");
+                throw new InvalidDataException(TouchSocket.Core.Strings.FileLogFrameLengthInvalid);
             }
 
             if (remaining.Length - HeaderSize < length)
@@ -434,7 +434,7 @@ public sealed class FileLoggerProvider : ILoggerProvider, ISupportExternalScope
 #else
                     if (!MemoryMarshal.TryGetArray(memory, out var segment))
                     {
-                        throw new InvalidOperationException("日志管道必须使用数组内存池。 ");
+                        throw new InvalidOperationException(TouchSocket.Core.Strings.FileLogRequiresArrayMemoryPool);
                     }
 
                     this.m_stream.Write(segment.Array, segment.Offset, segment.Count);

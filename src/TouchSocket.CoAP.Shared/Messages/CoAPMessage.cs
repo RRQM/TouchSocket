@@ -16,8 +16,11 @@ namespace TouchSocket.CoAP;
 /// CoAP 消息基类（RFC 7252 Section 3）。
 /// 包含消息头、Token、选项和有效载荷的序列化与反序列化逻辑。
 /// </summary>
-public abstract class CoAPMessage : IRequestInfo
+public abstract class CoAPMessage : IRequestInfo, IBytesBuilder
 {
+    /// <inheritdoc/>
+    public int MaxLength => checked(4 + this.Token.Length + this.Options.GetEncodedLength() + (this.Payload.IsEmpty ? 0 : 1 + this.Payload.Length));
+
     /// <summary>
     /// CoAP 协议版本，固定为 1。
     /// </summary>

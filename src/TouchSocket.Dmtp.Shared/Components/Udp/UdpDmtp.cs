@@ -61,7 +61,7 @@ public partial class UdpDmtp : UdpSessionBase, IUdpDmtp
         return await this.PrivateGetUdpDmtpClientAsync(endPoint).ConfigureDefaultAwait();
     }
 
-    internal Task InternalSendAsync(EndPoint m_endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
+    internal ValueTask InternalSendAsync(EndPoint m_endPoint, ReadOnlyMemory<byte> memory, CancellationToken cancellationToken = default)
     {
         return this.ProtectedSendAsync(m_endPoint, memory, cancellationToken);
     }
@@ -81,7 +81,10 @@ public partial class UdpDmtp : UdpSessionBase, IUdpDmtp
     }
 
     /// <inheritdoc/>
-    protected override async Task OnUdpReceived(UdpReceivedDataEventArgs e)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
+#endif
+    protected override async ValueTask OnUdpReceived(UdpReceivedDataEventArgs e)
     {
         var client = await this.PrivateGetUdpDmtpClientAsync(e.EndPoint).ConfigureDefaultAwait();
         if (client == null)

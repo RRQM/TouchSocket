@@ -1,0 +1,7 @@
+<Project>
+  <Import Project="../../Directory.Packages.props" />
+  <ItemGroup>
+    <!-- 直接属性配置和 KCP 通用传输使用此版本；其他示例沿用各自基线。 -->
+    <PackageVersion Update="TouchSocketPro" Version="5.0.0-beta.349" />
+  </ItemGroup>
+</Project>

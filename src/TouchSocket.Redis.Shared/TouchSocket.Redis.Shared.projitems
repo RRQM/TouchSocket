@@ -24,5 +24,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\IRedisReceivedPlugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RedisValue.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RedisValueKind.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IRedisCommandClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IRedisServerSession.cs" />
   </ItemGroup>
 </Project>

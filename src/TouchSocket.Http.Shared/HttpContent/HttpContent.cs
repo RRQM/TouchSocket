@@ -44,6 +44,11 @@ public abstract class HttpContent
         return this.WriteContent(writer, cancellationToken);
     }
 
+    internal virtual Func<HttpContent> CaptureReplay() => null;
+
+    internal virtual Task WriteHttp2ContentAsync(PipeWriter writer, CancellationToken cancellationToken)
+        => this.WriteContent(writer, cancellationToken);
+
     /// <summary>
     /// 抽象方法，由子类实现，用于构建HTTP响应的内容
     /// </summary>

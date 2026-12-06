@@ -46,6 +46,9 @@ public abstract partial class HttpClientBase
         this.m_http2Encoder = null!;
     }
 
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
     private async ValueTask<HttpResponseResult> Http2ProtectedRequestAsync(HttpRequest request, CancellationToken ct)
     {
         var body = ReadOnlyMemory<byte>.Empty;
@@ -182,7 +185,10 @@ public abstract partial class HttpClientBase
         }
     }
 
-    private async Task<Http2ResponseData> Http2ReadResponseAsync(int streamId, CancellationToken ct)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    private async ValueTask<Http2ResponseData> Http2ReadResponseAsync(int streamId, CancellationToken ct)
     {
         var reader = this.Transport.Reader;
         var responseHeaders = new List<Http2Header>(16);
@@ -276,7 +282,10 @@ public abstract partial class HttpClientBase
         return span.Slice(offset, span.Length - offset - padLength);
     }
 
-    private static async Task<Http2Frame> Http2ReadNextFrameAsync(PipeReader reader, CancellationToken ct)
+#if NET6_0_OR_GREATER
+    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+#endif
+    private static async ValueTask<Http2Frame> Http2ReadNextFrameAsync(PipeReader reader, CancellationToken ct)
     {
         while (true)
         {

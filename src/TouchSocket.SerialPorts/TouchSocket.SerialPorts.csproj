@@ -40,9 +40,5 @@
 	<ItemGroup>
 		<Using Include="TouchSocket.Sockets" />
 	</ItemGroup>
-
-	<ItemGroup>
-		<AdditionalFiles Include="..\TouchSocket.Sockets.Shared\Components\Tcp\TcpClientBase.cs" />
-	</ItemGroup>
   <Import Project="..\TouchSocket.SerialPorts.Shared\TouchSocket.SerialPorts.Shared.projitems" Label="Shared" />
 </Project>
