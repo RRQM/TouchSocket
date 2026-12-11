@@ -115,7 +115,10 @@ public static class LoggerContainerExtension
             this.m_providers = providers.ToArray();
             foreach (var provider in this.m_providers)
             {
-                if (provider is ISupportExternalScope scoped) scoped.SetScopeProvider(this.m_scopes);
+                if (provider is ISupportExternalScope scoped)
+                {
+                    scoped.SetScopeProvider(this.m_scopes);
+                }
             }
         }
 
@@ -147,7 +150,9 @@ public static class LoggerContainerExtension
                     for (var index = 0; index < this.m_loggers.Length; index++)
                     {
                         if (!(this.m_adapter.m_providers[index] is ISupportExternalScope))
+                        {
                             scopes.Add(this.m_loggers[index].BeginScope(state));
+                        }
                     }
                     return new ProviderScope(scopes);
                 }
@@ -160,17 +165,27 @@ public static class LoggerContainerExtension
 
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
             {
-                if (Volatile.Read(ref this.m_adapter.m_disposed) != 0) return;
+                if (Volatile.Read(ref this.m_adapter.m_disposed) != 0)
+                {
+                    return;
+                }
+
                 List<Exception> errors = null;
                 foreach (var logger in this.m_loggers)
                 {
                     try
                     {
-                        if (logger.IsEnabled(logLevel)) logger.Log(logLevel, eventId, state, exception, formatter);
+                        if (logger.IsEnabled(logLevel))
+                        {
+                            logger.Log(logLevel, eventId, state, exception, formatter);
+                        }
                     }
                     catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
                 }
-                if (errors != null) throw new AggregateException(TouchSocket.Core.Strings.LogProviderWriteFailed, errors);
+                if (errors != null)
+                {
+                    throw new AggregateException(TouchSocket.Core.Strings.LogProviderWriteFailed, errors);
+                }
             }
         }
 
@@ -181,8 +196,15 @@ public static class LoggerContainerExtension
             public void Dispose()
             {
                 var scopes = Interlocked.Exchange(ref this.m_scopes, null);
-                if (scopes == null) return;
-                for (var index = scopes.Count - 1; index >= 0; index--) scopes[index]?.Dispose();
+                if (scopes == null)
+                {
+                    return;
+                }
+
+                for (var index = scopes.Count - 1; index >= 0; index--)
+                {
+                    scopes[index]?.Dispose();
+                }
             }
         }
     }

@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <PackageReference Include="TouchSocket.Mcp" />
+    <PackageReference Include="TouchSocket.NamedPipe" />
+    <PackageReference Include="TouchSocket.Rpc" />
   </ItemGroup>
 
 </Project>

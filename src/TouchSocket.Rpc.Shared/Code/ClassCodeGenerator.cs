@@ -268,7 +268,7 @@ public class ClassCodeGenerator
         // 检查输入是否为<see langword="null"/>或空字符串
         if (string.IsNullOrEmpty(typeName))
         {
-            throw new ArgumentException("Type name cannot be null or empty.", nameof(typeName));
+            throw new ArgumentException(TouchSocket.Core.Strings.TypeNameCannotBeNullOrEmpty, nameof(typeName));
         }
 
         // 查找泛型参数开始的反引号位置

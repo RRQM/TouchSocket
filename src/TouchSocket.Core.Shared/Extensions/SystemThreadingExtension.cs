@@ -118,8 +118,14 @@ public static class SystemThreadingExtension
     /// <summary>同步等待单次消费的异步操作；挂起时转换为可阻塞的任务。</summary>
     public static void GetFalseAwaitResult(this ValueTask task)
     {
-        if (task.IsCompleted) task.GetAwaiter().GetResult();
-        else task.AsTask().ConfigureAwait(false).GetAwaiter().GetResult();
+        if (task.IsCompleted)
+        {
+            task.GetAwaiter().GetResult();
+        }
+        else
+        {
+            task.AsTask().ConfigureAwait(false).GetAwaiter().GetResult();
+        }
     }
 
     /// <summary>

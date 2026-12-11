@@ -9,8 +9,7 @@
 // 交流QQ群：234762506
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
-// Index and Range are provided by .NET Core 3+ / .NET Standard 2.1+.
-// Older targets need the same offset semantics for C# index and slice syntax.
+
 #if !NETCOREAPP3_0_OR_GREATER && !NETSTANDARD2_1_OR_GREATER
 namespace System
 {
@@ -21,7 +20,11 @@ namespace System
 
         public Index(int value, bool fromEnd = false)
         {
-            if (value < 0) throw new global::System.ArgumentOutOfRangeException(nameof(value));
+            if (value < 0)
+            {
+                throw new global::System.ArgumentOutOfRangeException(nameof(value));
+            }
+
             this.m_value = fromEnd ? ~value : value;
         }
 
@@ -58,7 +61,10 @@ namespace System
             var start = this.Start.GetOffset(length);
             var end = this.End.GetOffset(length);
             if (length < 0 || (uint)end > (uint)length || (uint)start > (uint)end)
+            {
                 throw new global::System.ArgumentOutOfRangeException(nameof(length));
+            }
+
             return (start, end - start);
         }
 

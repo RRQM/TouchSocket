@@ -161,9 +161,13 @@ internal sealed partial class HttpSession
             try
             {
                 if (this.ReceivedHttpRequest is { } handler)
+                {
                     await handler(httpContext).ConfigureDefaultAwait();
+                }
                 else
+                {
                     await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this.m_owner, eventArgs).ConfigureDefaultAwait();
+                }
 
                 if (!response.Responsed)
                 {

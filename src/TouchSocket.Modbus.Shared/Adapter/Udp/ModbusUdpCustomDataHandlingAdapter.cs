@@ -30,9 +30,17 @@ internal abstract class ModbusUdpCustomDataHandlingAdapter<TRequest> : UdpDataHa
 #endif
     protected override async ValueTask PreviewReceivedAsync(EndPoint remoteEndPoint, ReadOnlyMemory<byte> memory)
     {
-        if (memory.IsEmpty || memory.Length > this.MaxPackageSize) return;
+        if (memory.IsEmpty || memory.Length > this.MaxPackageSize)
+        {
+            return;
+        }
+
         var reader = new BytesReader(memory);
-        if (this.StrictFraming && this.HasMbapHeader) ModbusFrameValidation.VerifyHeader(ref reader);
+        if (this.StrictFraming && this.HasMbapHeader)
+        {
+            ModbusFrameValidation.VerifyHeader(ref reader);
+        }
+
         TRequest request = default;
 
         if (this.Filter(ref reader, ref request) == FilterResult.Success && reader.BytesRemaining == 0)

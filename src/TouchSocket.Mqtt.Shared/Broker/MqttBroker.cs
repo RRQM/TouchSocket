@@ -178,7 +178,11 @@ public class MqttBroker : DisposableObject
     {
         lock (this.m_sync)
         {
-            if (this.m_disposed) throw new ObjectDisposedException(nameof(MqttBroker));
+            if (this.m_disposed)
+            {
+                throw new ObjectDisposedException(nameof(MqttBroker));
+            }
+
             var present = this.m_sessions.TryGetValue(id, out var session);
             if (!present)
             {
@@ -189,7 +193,11 @@ public class MqttBroker : DisposableObject
                 this.m_sessions.Add(id, session);
                 this.m_routes.Clear();
             }
-            if (present) session.MakeSessionPresent();
+            if (present)
+            {
+                session.MakeSessionPresent();
+            }
+
             session.Reserve(id);
             return session;
         }
@@ -200,9 +208,16 @@ public class MqttBroker : DisposableObject
         MqttSessionActor session;
         lock (this.m_sync)
         {
-            if (!this.m_sessions.TryGetValue(id, out session)) return false;
+            if (!this.m_sessions.TryGetValue(id, out session))
+            {
+                return false;
+            }
+
             this.m_sessions.Remove(id);
-            foreach (var topic in this.GetAllTopics()) this.UnregisterActor(id, topic);
+            foreach (var topic in this.GetAllTopics())
+            {
+                this.UnregisterActor(id, topic);
+            }
         }
         session.Dispose();
         return true;
@@ -217,13 +232,23 @@ public class MqttBroker : DisposableObject
         IReadOnlyList<Route> routes;
         lock (this.m_sync)
         {
-            if (this.m_disposed) return 0;
+            if (this.m_disposed)
+            {
+                return 0;
+            }
+
             if (message.Retain)
             {
-                if (this.m_retained.TryGetValue(message.TopicName, out var old)) old.Dispose();
+                if (this.m_retained.TryGetValue(message.TopicName, out var old))
+                {
+                    old.Dispose();
+                }
+
                 this.m_retained.Remove(message.TopicName);
                 if (!message.Payload.IsEmpty)
+                {
                     this.m_retained.Add(message.TopicName, DistributeMessage.CopyFrom(message.TopicName, message.QosLevel, true, message.Payload));
+                }
             }
             var version = this.SubscriptionVersion;
             if (this.m_routeVersion != version)
@@ -234,15 +259,29 @@ public class MqttBroker : DisposableObject
             if (!this.m_routes.TryGetValue(message.TopicName, out routes))
             {
                 // 限制动态主题缓存；每次订阅变更都使旧快照失效。
-                if (this.m_routes.Count >= 1024) this.m_routes.Clear();
+                if (this.m_routes.Count >= 1024)
+                {
+                    this.m_routes.Clear();
+                }
+
                 var snapshot = new List<Route>();
                 foreach (var subscription in this.GetSubscribers(message.TopicName))
-                    if (this.m_sessions.TryGetValue(subscription.ClientId, out var target)) snapshot.Add(new Route(subscription, target));
+                {
+                    if (this.m_sessions.TryGetValue(subscription.ClientId, out var target))
+                    {
+                        snapshot.Add(new Route(subscription, target));
+                    }
+                }
+
                 routes = snapshot;
                 this.m_routes.Add(message.TopicName, routes);
             }
         }
-        if (routes.Count == 0) return 0;
+        if (routes.Count == 0)
+        {
+            return 0;
+        }
+
         var payload = new SharedPayload(message.Payload, routes.Count);
         var delivered = 0;
         var remaining = routes.Count;
@@ -257,7 +296,13 @@ public class MqttBroker : DisposableObject
             }
             return delivered;
         }
-        finally { while (remaining-- > 0) payload.Dispose(); }
+        finally
+        {
+            while (remaining-- > 0)
+            {
+                payload.Dispose();
+            }
+        }
     }
 
 #if NET6_0_OR_GREATER
@@ -276,10 +321,18 @@ public class MqttBroker : DisposableObject
                 ack.AddReturnCode(request.QosLevel);
                 if (session.Version == MqttProtocolVersion.V500 &&
                     request.RetainHandling != MqttRetainHandling.SendAtSubscribe &&
-                    (request.RetainHandling != MqttRetainHandling.SendAtSubscribeIfNewSubscriptionOnly || existed)) continue;
+                    (request.RetainHandling != MqttRetainHandling.SendAtSubscribeIfNewSubscriptionOnly || existed))
+                {
+                    continue;
+                }
+
                 foreach (var stored in this.m_retained.Values)
                 {
-                    if (!MqttExtension.IsTopicMatch(stored.TopicName, request.Topic)) continue;
+                    if (!MqttExtension.IsTopicMatch(stored.TopicName, request.Topic))
+                    {
+                        continue;
+                    }
+
                     retained.Add(new DistributeMessage(stored.TopicName, true, MqttExtension.MinQosLevel(request.QosLevel, stored.QosLevel), new SharedPayload(stored.Payload, 1)));
                 }
             }
@@ -295,12 +348,22 @@ public class MqttBroker : DisposableObject
                 await session.PostAsync(item).ConfigureDefaultAwait();
             }
         }
-        finally { foreach (var item in retained) item.Dispose(); }
+        finally
+        {
+            foreach (var item in retained)
+            {
+                item.Dispose();
+            }
+        }
     }
 
     internal ValueTask UnsubscribeAsync(MqttSessionActor session, MqttUnsubscribeMessage message, CancellationToken token)
     {
-        foreach (var topic in message.TopicFilters) this.UnregisterActor(session.Id, topic);
+        foreach (var topic in message.TopicFilters)
+        {
+            this.UnregisterActor(session.Id, topic);
+        }
+
         return session.SendMessageAsync(new MqttUnsubAckMessage { MessageId = message.MessageId }, token);
     }
 
@@ -315,7 +378,11 @@ public class MqttBroker : DisposableObject
     {
         lock (this.m_sync)
         {
-            foreach (var message in this.m_retained.Values) message.Dispose();
+            foreach (var message in this.m_retained.Values)
+            {
+                message.Dispose();
+            }
+
             this.m_retained.Clear();
             this.m_routes.Clear();
         }
@@ -339,11 +406,24 @@ public class MqttBroker : DisposableObject
     {
         lock (this.m_sync)
         {
-            if (this.m_disposed || this.SessionExpiry <= TimeSpan.Zero) return;
+            if (this.m_disposed || this.SessionExpiry <= TimeSpan.Zero)
+            {
+                return;
+            }
+
             var expired = new List<string>();
             foreach (var session in this.m_sessions.Values)
-                if (session.OfflineSince is { } since && DateTimeOffset.UtcNow - since >= this.SessionExpiry) expired.Add(session.Id);
-            foreach (var id in expired) this.Remove(id);
+            {
+                if (session.OfflineSince is { } since && DateTimeOffset.UtcNow - since >= this.SessionExpiry)
+                {
+                    expired.Add(session.Id);
+                }
+            }
+
+            foreach (var id in expired)
+            {
+                this.Remove(id);
+            }
         }
     }
 
@@ -351,7 +431,11 @@ public class MqttBroker : DisposableObject
     {
         this.Dispose();
         Task[] workers;
-        lock (this.m_sync) workers = this.m_workers.ToArray();
+        lock (this.m_sync)
+        {
+            workers = this.m_workers.ToArray();
+        }
+
         await Task.WhenAll(workers).ConfigureDefaultAwait();
     }
 
@@ -363,7 +447,11 @@ public class MqttBroker : DisposableObject
         {
             this.m_disposed = true;
             this.m_expiry?.Dispose();
-            foreach (var session in this.m_sessions.Values) session.Dispose();
+            foreach (var session in this.m_sessions.Values)
+            {
+                session.Dispose();
+            }
+
             this.m_sessions.Clear();
             this.ClearRetained();
         }

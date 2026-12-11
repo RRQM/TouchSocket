@@ -9,6 +9,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<AssemblyMetadata Include="TouchSocketVersion" Value="$(TouchSocketVersion)" />
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" Condition="'$(TargetFramework)'!='net10.0' And '$(TargetFramework)'!='net11.0'" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" Condition="'$(TargetFramework)'=='net10.0' Or '$(TargetFramework)'=='net11.0'" />

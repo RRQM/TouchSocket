@@ -27,7 +27,11 @@ public sealed class WSDataFrame : IRequestInfo, IBytesBuilder, IBigUnfixedHeader
     internal static WSDataFrame CreateClose(ushort status, string reason)
     {
         reason ??= string.Empty;
-        if (Encoding.UTF8.GetByteCount(reason) > 123) throw new ArgumentOutOfRangeException(nameof(reason));
+        if (Encoding.UTF8.GetByteCount(reason) > 123)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason));
+        }
+
         return new WSDataFrame { m_closeStatus = status, m_closeReason = reason, Opcode = WSDataType.Close, FIN = true };
     }
 

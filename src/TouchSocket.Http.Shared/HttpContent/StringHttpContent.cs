@@ -48,8 +48,15 @@ public sealed class Utf8StringHttpContent : HttpContent, IBytesBuilder
         var writer = new PipeBytesWriter(output);
         this.Build(ref writer);
         var result = await writer.FlushAsync(cancellationToken).ConfigureDefaultAwait();
-        if (result.IsCanceled) throw new OperationCanceledException(cancellationToken);
-        if (result.IsCompleted) throw new IOException(TouchSocket.Core.Strings.TransportPeerStoppedReceiving);
+        if (result.IsCanceled)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
+
+        if (result.IsCompleted)
+        {
+            throw new IOException(TouchSocket.Core.Strings.TransportPeerStoppedReceiving);
+        }
     }
 }
 

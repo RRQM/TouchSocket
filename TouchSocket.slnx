@@ -65,8 +65,6 @@
     <Project Path="Src/TouchSocket.XmlRpc.Shared/TouchSocket.XmlRpc.Shared.shproj" />
     <Project Path="Src/TouchSocket.XmlRpc.SourceGenerator.Shared/TouchSocket.XmlRpc.SourceGenerator.Shared.shproj" />
   </Folder>
-  <Folder Name="/示例/">
-  </Folder>
   <Folder Name="/配置/">
     <File Path="Src/Directory.Build.props" />
     <File Path="Src/Directory.Build.targets" />

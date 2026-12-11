@@ -15,7 +15,7 @@ namespace TouchSocket.Sockets;
 /// <summary>
 /// 表示可连接的服务器基类接口
 /// </summary>
-public interface IConnectableService : IServiceBase
+public interface IConnectableService : IServiceBase, ISetupConfigObject
 {
     /// <summary>
     /// 获取已连接的客户端数量

@@ -46,7 +46,7 @@ internal sealed class SwaggerPlugin : PluginBase, IServerStartedPlugin, IHttpPlu
             return;
         }
 
-        var openApiPlugin = sender.PluginManager.Plugins.OfType<OpenApiPlugin>().FirstOrDefault();
+        var openApiPlugin = (sender as IPluginObject)?.PluginManager.Plugins.OfType<OpenApiPlugin>().FirstOrDefault();
         if (openApiPlugin == null)
         {
             this.m_logger?.LogWarning(TouchSocket.Core.Strings.OpenApiPluginMissing(nameof(OpenApiPlugin)));

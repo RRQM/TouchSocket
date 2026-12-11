@@ -28,7 +28,11 @@ public sealed class WaitHandlePool<T> where T : class, IWaitHandle
     /// <summary>创建等待池，设置包含端点的签名范围。</summary>
     public WaitHandlePool(int minSign = 1, int maxSign = int.MaxValue)
     {
-        if (minSign > maxSign) throw new ArgumentOutOfRangeException(nameof(maxSign));
+        if (minSign > maxSign)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxSign));
+        }
+
         this.m_minSign = minSign;
         this.m_maxSign = maxSign;
         this.m_currentSign = minSign;
@@ -39,19 +43,36 @@ public sealed class WaitHandlePool<T> where T : class, IWaitHandle
     public void CancelAll()
     {
         lock (this.m_sync)
-            foreach (var wait in this.m_waitDic.Values) wait.SetCore(WaitDataStatus.Canceled, default);
+        {
+            foreach (var wait in this.m_waitDic.Values)
+            {
+                wait.SetCore(WaitDataStatus.Canceled, default);
+            }
+        }
     }
 
     /// <summary>登记请求，可自动分配签名或使用请求已有签名。</summary>
     /// <exception cref="InvalidOperationException">签名已占用或范围已耗尽。</exception>
     public AsyncWaitData<T> GetWaitDataAsync(T result, bool autoSign = true)
     {
-        if (result is null) throw new ArgumentNullException(nameof(result));
+        if (result is null)
+        {
+            throw new ArgumentNullException(nameof(result));
+        }
+
         lock (this.m_sync)
         {
             var sign = autoSign ? this.GetSign() : result.Sign;
-            if (this.m_waitDic.ContainsKey(sign)) throw new InvalidOperationException(Strings.SignIsAlreadyInUse(sign));
-            if (autoSign) result.Sign = sign;
+            if (this.m_waitDic.ContainsKey(sign))
+            {
+                throw new InvalidOperationException(Strings.SignIsAlreadyInUse(sign));
+            }
+
+            if (autoSign)
+            {
+                result.Sign = sign;
+            }
+
             return this.Rent(sign, result);
         }
     }
@@ -69,7 +90,11 @@ public sealed class WaitHandlePool<T> where T : class, IWaitHandle
     /// <summary>按响应签名完成等待。</summary>
     public bool Set(T result)
     {
-        if (result is null) throw new ArgumentNullException(nameof(result));
+        if (result is null)
+        {
+            throw new ArgumentNullException(nameof(result));
+        }
+
         return this.Set(result.Sign, result);
     }
 
@@ -77,14 +102,20 @@ public sealed class WaitHandlePool<T> where T : class, IWaitHandle
     public bool Set(int sign, T result)
     {
         lock (this.m_sync)
+        {
             return this.m_waitDic.TryGetValue(sign, out var wait) && wait.SetCore(WaitDataStatus.Success, result);
+        }
     }
 
     /// <summary>在同一次同步操作中检查请求状态并完成等待，防止阶段重置与确认交错。</summary>
     /// <remarks>match 必须是短时同步判断，不得等待其他线程或修改等待池。</remarks>
     public bool Set<TState>(int sign, T result, TState state, Func<T, TState, bool> match)
     {
-        if (match is null) throw new ArgumentNullException(nameof(match));
+        if (match is null)
+        {
+            throw new ArgumentNullException(nameof(match));
+        }
+
         lock (this.m_sync)
         {
             return this.m_waitDic.TryGetValue(sign, out var wait) && wait.Status == WaitDataStatus.Default &&
@@ -95,14 +126,33 @@ public sealed class WaitHandlePool<T> where T : class, IWaitHandle
     /// <summary>消费当前阶段的 ValueTask 后原位重置，保留签名、登记与取消注册。</summary>
     public void Rearm(AsyncWaitData<T> wait, T pendingData)
     {
-        if (wait is null) throw new ArgumentNullException(nameof(wait));
+        if (wait is null)
+        {
+            throw new ArgumentNullException(nameof(wait));
+        }
+
         lock (this.m_sync)
         {
             if (!this.m_waitDic.TryGetValue(wait.Sign, out var current) || !ReferenceEquals(current, wait))
-                throw new InvalidOperationException("The wait is not owned by this pool.");
-            if (wait.Status == WaitDataStatus.Canceled) throw new OperationCanceledException();
-            if (!wait.Consumed) throw new InvalidOperationException("Consume the previous wait before rearming it.");
-            if (pendingData != null) pendingData.Sign = wait.Sign;
+            {
+                throw new InvalidOperationException(Strings.TheWaitIsNotOwnedByThisPool);
+            }
+
+            if (wait.Status == WaitDataStatus.Canceled)
+            {
+                throw new OperationCanceledException();
+            }
+
+            if (!wait.Consumed)
+            {
+                throw new InvalidOperationException(Strings.ConsumeThePreviousWaitBeforeRearmingIt);
+            }
+
+            if (pendingData != null)
+            {
+                pendingData.Sign = wait.Sign;
+            }
+
             wait.RearmCore(pendingData);
         }
     }
@@ -110,7 +160,10 @@ public sealed class WaitHandlePool<T> where T : class, IWaitHandle
     /// <summary>查询仍由所有者持有的等待项，包括已完成或已取消的等待。</summary>
     public bool TryGetDataAsync(int sign, out AsyncWaitData<T> waitDataAsync)
     {
-        lock (this.m_sync) return this.m_waitDic.TryGetValue(sign, out waitDataAsync);
+        lock (this.m_sync)
+        {
+            return this.m_waitDic.TryGetValue(sign, out waitDataAsync);
+        }
     }
 
     private AsyncWaitData<T> Rent(int sign, T pending)
@@ -124,7 +177,10 @@ public sealed class WaitHandlePool<T> where T : class, IWaitHandle
     private int GetSign()
     {
         if (this.m_waitDic.Count >= (long)this.m_maxSign - this.m_minSign + 1)
-            throw new InvalidOperationException("All wait signatures are in use.");
+        {
+            throw new InvalidOperationException(Strings.AllWaitSignaturesAreInUse);
+        }
+
         do
         {
             this.m_currentSign = this.m_currentSign >= this.m_maxSign ? this.m_minSign : this.m_currentSign + 1;

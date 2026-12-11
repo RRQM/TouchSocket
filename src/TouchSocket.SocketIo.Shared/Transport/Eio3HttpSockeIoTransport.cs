@@ -106,7 +106,6 @@ internal class Eio3HttpSockeIoTransport : ISocketIoTransport
 
     private async Task ReceivedEngineIoMessage(EngineIoMessage engineIOMessage, CancellationToken cancellationToken)
     {
-        Console.WriteLine(engineIOMessage.MessageType);
         switch (engineIOMessage.MessageType)
         {
             case EngineIoMessageType.Open:

@@ -82,7 +82,7 @@ public abstract class RpcAttribute : Attribute
     public virtual string GetDescription(RpcMethod rpcMethod)
     {
         var description = rpcMethod.GetDescription();
-        return description.HasValue() ? this.ReplacePatterns(description) : "无注释信息";
+        return description.HasValue() ? this.ReplacePatterns(description) : TouchSocket.Core.Strings.NoCommentInformation;
     }
 
     /// <summary>

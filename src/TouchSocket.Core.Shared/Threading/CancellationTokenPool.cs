@@ -1,3 +1,15 @@
+// ------------------------------------------------------------------------------
+// 此代码版权（除特别声明或在XREF结尾的命名空间的代码）归作者本人若汝棋茗所有
+// 源代码使用协议遵循本仓库的开源协议及附加协议，若本仓库没有设置，则按MIT开源协议授权
+// CSDN博客：https://blog.csdn.net/qq_40374647
+// 哔哩哔哩视频：https://space.bilibili.com/94253567
+// Gitee源代码仓库：https://gitee.com/RRQM_Home
+// Github源代码仓库：https://github.com/RRQM
+// API首页：https://touchsocket.net/
+// 交流QQ群：234762506
+// 感谢您的下载和使用
+// ------------------------------------------------------------------------------
+
 namespace TouchSocket.Core;
 
 /// <summary>组合两个取消令牌与可选超时，复用操作期间独占的取消源。</summary>
@@ -14,7 +26,11 @@ public sealed class CancellationTokenPool : IDisposable
     /// <summary>创建取消池，指定最多保留的空闲取消源数量。</summary>
     public CancellationTokenPool(int capacity = 32)
     {
-        if (capacity < 0) throw new ArgumentOutOfRangeException(nameof(capacity));
+        if (capacity < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(capacity));
+        }
+
         this.m_capacity = capacity;
     }
 
@@ -25,13 +41,24 @@ public sealed class CancellationTokenPool : IDisposable
     /// <returns>操作完成后必须释放的租约。</returns>
     public Lease Rent(CancellationToken first = default, CancellationToken second = default, int millisecondsTimeout = Timeout.Infinite)
     {
-        if (millisecondsTimeout < Timeout.Infinite) throw new ArgumentOutOfRangeException(nameof(millisecondsTimeout));
+        if (millisecondsTimeout < Timeout.Infinite)
+        {
+            throw new ArgumentOutOfRangeException(nameof(millisecondsTimeout));
+        }
+
         Entry entry;
         lock (this.m_available)
         {
-            if (this.m_disposed) throw new ObjectDisposedException(nameof(CancellationTokenPool));
+            if (this.m_disposed)
+            {
+                throw new ObjectDisposedException(nameof(CancellationTokenPool));
+            }
+
             if (millisecondsTimeout == Timeout.Infinite && (!first.CanBeCanceled || !second.CanBeCanceled || first == second))
+            {
                 return new Lease(null, 0, first.CanBeCanceled ? first : second);
+            }
+
             entry = this.m_available.Count == 0 ? new Entry(this) : this.m_available.Pop();
             entry.Generation++;
             entry.Active = true;
@@ -50,7 +77,10 @@ public sealed class CancellationTokenPool : IDisposable
         lock (this.m_available)
         {
             this.m_disposed = true;
-            while (this.m_available.Count != 0) this.m_available.Pop().DisposeSource();
+            while (this.m_available.Count != 0)
+            {
+                this.m_available.Pop().DisposeSource();
+            }
         }
     }
 
@@ -76,8 +106,12 @@ public sealed class CancellationTokenPool : IDisposable
                 if (this.m_entry != null)
                 {
                     lock (this.m_entry.Owner.m_available)
+                    {
                         if (!this.m_entry.Active || this.m_entry.Generation != this.m_generation)
+                        {
                             throw new ObjectDisposedException(nameof(Lease));
+                        }
+                    }
                 }
                 return this.m_token;
             }
@@ -104,9 +138,20 @@ public sealed class CancellationTokenPool : IDisposable
         {
             this.Source ??= new CancellationTokenSource();
             this.m_timed = timeout != Timeout.Infinite;
-            if (first.CanBeCanceled) this.m_first = first.Register(this.m_cancel);
-            if (second.CanBeCanceled && second != first) this.m_second = second.Register(this.m_cancel);
-            if (this.m_timed) this.Source.CancelAfter(timeout);
+            if (first.CanBeCanceled)
+            {
+                this.m_first = first.Register(this.m_cancel);
+            }
+
+            if (second.CanBeCanceled && second != first)
+            {
+                this.m_second = second.Register(this.m_cancel);
+            }
+
+            if (this.m_timed)
+            {
+                this.Source.CancelAfter(timeout);
+            }
         }
 
         private void Cancel() => this.Source.Cancel();
@@ -115,7 +160,11 @@ public sealed class CancellationTokenPool : IDisposable
         {
             lock (this.Owner.m_available)
             {
-                if (!this.Active || this.Generation != generation) return;
+                if (!this.Active || this.Generation != generation)
+                {
+                    return;
+                }
+
                 this.Active = false;
             }
             // 回调可以访问池，不能持有池锁等待回调退出。
@@ -125,14 +174,23 @@ public sealed class CancellationTokenPool : IDisposable
             this.m_second = default;
 #if NET6_0_OR_GREATER
             // 有限超时的 CTS 不复用，隔离已经排队或正在执行的定时器回调。
-            if (this.m_timed || !this.Source.TryReset()) this.DisposeSource();
+            if (this.m_timed || !this.Source.TryReset())
+            {
+                this.DisposeSource();
+            }
 #else
             this.DisposeSource();
 #endif
             lock (this.Owner.m_available)
             {
-                if (this.Owner.m_disposed || this.Owner.m_available.Count >= this.Owner.m_capacity) this.DisposeSource();
-                else this.Owner.m_available.Push(this);
+                if (this.Owner.m_disposed || this.Owner.m_available.Count >= this.Owner.m_capacity)
+                {
+                    this.DisposeSource();
+                }
+                else
+                {
+                    this.Owner.m_available.Push(this);
+                }
             }
         }
 

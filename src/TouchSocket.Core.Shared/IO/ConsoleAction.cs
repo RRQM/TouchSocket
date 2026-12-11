@@ -17,7 +17,7 @@ namespace TouchSocket.Core;
 /// </summary>
 public sealed class ConsoleAction
 {
-    private readonly Dictionary<string, ConsoleActionInfo> m_actions = new Dictionary<string, ConsoleActionInfo>();
+    private readonly Dictionary<string, ConsoleActionInfo> m_actions = new Dictionary<string, ConsoleActionInfo>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// 构造函数
@@ -55,6 +55,11 @@ public sealed class ConsoleAction
     /// <param name="action">执行的操作。</param>
     public void Add(string order, string description, Action action)
     {
+        if (action == null)
+        {
+            throw new ArgumentNullException(nameof(action));
+        }
+
         Task Run()
         {
             action.Invoke();
@@ -71,39 +76,104 @@ public sealed class ConsoleAction
     /// <param name="action">执行的异步操作。</param>
     public void Add(string order, string description, Func<Task> action)
     {
-        var orders = order.ToLower().Split('|');
-        foreach (var item in orders)
-        {
-            this.m_actions.Add(item, new ConsoleActionInfo(description, order, action));
-        }
+        this.Add(order, new ConsoleActionInfo(description, order, action));
     }
 
     /// <summary>
-    /// 执行，返回值仅表示是否有这个指令，异常获取请使用<see cref="OnException"/>
+    /// 添加接收命令参数的操作。
     /// </summary>
-    public async Task<bool> RunAsync(string order)
+    /// <param name="order">指令，多个指令用"|"分割。</param>
+    /// <param name="description">描述。</param>
+    /// <param name="action">执行的操作，参数不包含指令本身。</param>
+    public void Add(string order, string description, Action<string[]> action)
     {
-        if (this.m_actions.TryGetValue(order.ToLower(), out var vAction))
+        if (action == null)
         {
-            try
-            {
-                await vAction.Action.Invoke().ConfigureDefaultAwait();
-            }
-            catch (Exception ex)
-            {
-                this.WriteError(TouchSocket.Core.Strings.FormatConsoleCommandExecutionFailed(ex.Message));
-                OnException?.Invoke(ex);
-            }
-            return true;
+            throw new ArgumentNullException(nameof(action));
         }
-        else
+
+        Task Run(string[] args)
         {
-            return false;
+            action.Invoke(args);
+            return EasyTask.CompletedTask;
         }
+
+        this.Add(order, description, Run);
     }
 
     /// <summary>
-    /// 运行
+    /// 添加接收命令参数的异步操作。
+    /// </summary>
+    /// <param name="order">指令，多个指令用"|"分割。</param>
+    /// <param name="description">描述。</param>
+    /// <param name="action">执行的异步操作，参数不包含指令本身。</param>
+    public void Add(string order, string description, Func<string[], Task> action)
+    {
+        this.Add(order, new ConsoleActionInfo(description, order, action));
+    }
+
+    /// <summary>
+    /// 执行命令行，返回值仅表示是否有这个指令，执行异常获取请使用<see cref="OnException"/>。
+    /// </summary>
+    /// <param name="order">指令及参数。空白分隔参数，单引号或双引号包围的内容作为一个参数。
+    /// 双引号前连续反斜杠按成对保留，剩余的一个用于转义双引号；单引号内的内容按原样保留。
+    /// 已注册的完整指令优先匹配，以兼容包含空白的旧指令。</param>
+    /// <exception cref="ArgumentNullException"><paramref name="order"/>为 null。</exception>
+    /// <exception cref="FormatException">参数中的引号未闭合。</exception>
+    public Task<bool> RunAsync(string order)
+    {
+        if (order == null)
+        {
+            throw new ArgumentNullException(nameof(order));
+        }
+
+        if (this.m_actions.TryGetValue(order, out var actionInfo))
+        {
+            return this.RunActionAsync(actionInfo, Array.Empty<string>());
+        }
+
+        return this.RunAsync(ParseCommandLine(order));
+    }
+
+    /// <summary>
+    /// 执行启动参数指定的命令，不重新解析或拼接参数。
+    /// 返回值仅表示是否有这个指令，执行异常获取请使用<see cref="OnException"/>。
+    /// </summary>
+    /// <param name="args">第一个元素是指令，其余元素原样传递给操作。可直接传入 Main 的 args。</param>
+    /// <returns>找到指令时为 true；参数数组为空或未找到指令时为 false。</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="args"/>为 null。</exception>
+    /// <exception cref="ArgumentException"><paramref name="args"/>包含 null 元素。</exception>
+    public Task<bool> RunAsync(string[] args)
+    {
+        if (args == null)
+        {
+            throw new ArgumentNullException(nameof(args));
+        }
+
+        foreach (var argument in args)
+        {
+            if (argument == null)
+            {
+                throw new ArgumentException(TouchSocket.Core.Strings.ConsoleCommandArgumentNull, nameof(args));
+            }
+        }
+
+        if (args.Length == 0 || !this.m_actions.TryGetValue(args[0], out var actionInfo))
+        {
+            return Task.FromResult(false);
+        }
+
+        var arguments = args.Length == 1 ? Array.Empty<string>() : new string[args.Length - 1];
+        if (arguments.Length > 0)
+        {
+            Array.Copy(args, 1, arguments, 0, arguments.Length);
+        }
+
+        return this.RunActionAsync(actionInfo, arguments);
+    }
+
+    /// <summary>
+    /// 交互运行。输入流结束时退出；格式错误通过<see cref="OnException"/>报告后继续读取。
     /// </summary>
     public async Task RunCommandLineAsync()
     {
@@ -111,16 +181,141 @@ public sealed class ConsoleAction
         {
             this.WritePrompt(TouchSocket.Core.Strings.ConsoleCommandPrompt);
             var str = Console.ReadLine();
+            if (str == null)
+            {
+                return;
+            }
+
             if (string.IsNullOrWhiteSpace(str))
             {
                 continue;
             }
 
-            if (!await this.RunAsync(str).ConfigureDefaultAwait())
+            Task<bool> runTask;
+            try
+            {
+                runTask = this.RunAsync(str);
+            }
+            catch (FormatException ex)
+            {
+                this.ReportException(ex);
+                continue;
+            }
+
+            if (!await runTask.ConfigureDefaultAwait())
             {
                 this.WriteWarning(TouchSocket.Core.Strings.FormatConsoleCommandNotFound(str, this.HelpOrder.Split('|')[0]));
             }
         }
+    }
+
+    private void Add(string order, ConsoleActionInfo actionInfo)
+    {
+        if (order == null)
+        {
+            throw new ArgumentNullException(nameof(order));
+        }
+
+        foreach (var item in order.Split('|'))
+        {
+            this.m_actions.Add(item, actionInfo);
+        }
+    }
+
+    private static string[] ParseCommandLine(string commandLine)
+    {
+        var arguments = new List<string>();
+        var argument = new StringBuilder();
+        var quote = '\0';
+        var started = false;
+        for (var i = 0; i < commandLine.Length; i++)
+        {
+            var character = commandLine[i];
+            if (quote != '\'' && character == '\\')
+            {
+                var start = i;
+                while (i < commandLine.Length && commandLine[i] == '\\')
+                {
+                    i++;
+                }
+
+                var count = i - start;
+                if (i < commandLine.Length && commandLine[i] == '"')
+                {
+                    argument.Append('\\', count / 2);
+                    if (count % 2 != 0)
+                    {
+                        argument.Append('"');
+                    }
+                    else
+                    {
+                        quote = quote == '"' ? '\0' : '"';
+                    }
+                }
+                else
+                {
+                    argument.Append('\\', count);
+                    i--;
+                }
+
+                started = true;
+            }
+            else if (quote != '\0' && character == quote)
+            {
+                quote = '\0';
+            }
+            else if (quote == '\0' && (character == '"' || character == '\''))
+            {
+                quote = character;
+                started = true;
+            }
+            else if (quote == '\0' && char.IsWhiteSpace(character))
+            {
+                if (started)
+                {
+                    arguments.Add(argument.ToString());
+                    argument.Clear();
+                    started = false;
+                }
+            }
+            else
+            {
+                argument.Append(character);
+                started = true;
+            }
+        }
+
+        if (quote != '\0')
+        {
+            throw new FormatException(TouchSocket.Core.Strings.ConsoleCommandUnterminatedQuote);
+        }
+
+        if (started)
+        {
+            arguments.Add(argument.ToString());
+        }
+
+        return arguments.ToArray();
+    }
+
+    private async Task<bool> RunActionAsync(ConsoleActionInfo actionInfo, string[] args)
+    {
+        try
+        {
+            await actionInfo.ActionWithArguments.Invoke(args).ConfigureDefaultAwait();
+        }
+        catch (Exception ex)
+        {
+            this.ReportException(ex);
+        }
+
+        return true;
+    }
+
+    private void ReportException(Exception exception)
+    {
+        this.WriteError(TouchSocket.Core.Strings.FormatConsoleCommandExecutionFailed(exception.Message));
+        this.OnException?.Invoke(exception);
     }
 
     /// <summary>
@@ -177,23 +372,23 @@ public sealed class ConsoleAction
 
         this.WriteInfo("     Author     : ");
         Console.ForegroundColor = ConsoleColor.White;
-        Console.WriteLine("若汝棋茗");
+        Console.WriteLine(TouchSocketMetadata.Author);
 
         this.WriteInfo("     Version    : ");
         Console.ForegroundColor = ConsoleColor.Green;
-        Console.WriteLine(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version);
+        Console.WriteLine(TouchSocketMetadata.Version);
 
         this.WriteInfo("     Gitee      : ");
         Console.ForegroundColor = ConsoleColor.Blue;
-        Console.WriteLine("https://gitee.com/rrqm_home");
+        Console.WriteLine(TouchSocketMetadata.Gitee);
 
         this.WriteInfo("     Github     : ");
         Console.ForegroundColor = ConsoleColor.Blue;
-        Console.WriteLine("https://github.com/rrqm");
+        Console.WriteLine(TouchSocketMetadata.Github);
 
         this.WriteInfo("     API        : ");
         Console.ForegroundColor = ConsoleColor.Blue;
-        Console.WriteLine("https://touchsocket.net/");
+        Console.WriteLine(TouchSocketMetadata.Website);
 
         Console.ForegroundColor = ConsoleColor.Gray;
         Console.WriteLine(" " + new string('─', 67));

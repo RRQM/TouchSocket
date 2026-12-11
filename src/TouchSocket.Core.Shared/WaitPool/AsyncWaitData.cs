@@ -64,12 +64,19 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
     /// <summary>设置状态及完成数据，忽略重复完成或已归还项。</summary>
     public void Set(WaitDataStatus status, T result)
     {
-        lock (this.m_sync) this.SetCore(status, result);
+        lock (this.m_sync)
+        {
+            this.SetCore(status, result);
+        }
     }
 
     internal bool SetCore(WaitDataStatus status, T result)
     {
-        if (this.m_disposed || this.m_completed) return false;
+        if (this.m_disposed || this.m_completed)
+        {
+            return false;
+        }
+
         this.m_completed = true;
         this.m_status = status;
         this.m_completedData = result;
@@ -88,7 +95,10 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
             this.CheckWait();
             lease = this.m_lease;
             if (!cancellationToken.CanBeCanceled || !this.m_registered || cancellationToken == this.m_cancellationToken || this.m_completed)
+            {
                 return this.IssueWait(cancellationToken);
+            }
+
             previous = this.m_registration;
             this.m_registration = default;
             this.m_registered = false;
@@ -97,7 +107,11 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
         previous.Dispose();
         lock (this.m_sync)
         {
-            if (this.m_lease != lease) throw new ObjectDisposedException(nameof(AsyncWaitData<T>));
+            if (this.m_lease != lease)
+            {
+                throw new ObjectDisposedException(nameof(AsyncWaitData<T>));
+            }
+
             this.CheckWait();
             return this.IssueWait(cancellationToken);
         }
@@ -105,8 +119,15 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
 
     private void CheckWait()
     {
-        if (this.m_disposed) throw new ObjectDisposedException(nameof(AsyncWaitData<T>));
-        if (this.m_waitIssued) throw new InvalidOperationException("Only one consumer may await each wait stage.");
+        if (this.m_disposed)
+        {
+            throw new ObjectDisposedException(nameof(AsyncWaitData<T>));
+        }
+
+        if (this.m_waitIssued)
+        {
+            throw new InvalidOperationException(Strings.OnlyOneConsumerMayAwaitEachWaitStage);
+        }
     }
 
     private ValueTask<WaitDataStatus> IssueWait(CancellationToken token)
@@ -128,9 +149,21 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
         int lease;
         lock (this.m_sync)
         {
-            if (this.m_remove != null) throw new InvalidOperationException("Use the owning pool to rearm this wait.");
-            if (this.m_disposed) throw new ObjectDisposedException(nameof(AsyncWaitData<T>));
-            if (this.m_waitIssued && !this.Consumed) throw new InvalidOperationException("Consume the previous wait before resetting it.");
+            if (this.m_remove != null)
+            {
+                throw new InvalidOperationException(Strings.UseTheOwningPoolToRearmThisWait);
+            }
+
+            if (this.m_disposed)
+            {
+                throw new ObjectDisposedException(nameof(AsyncWaitData<T>));
+            }
+
+            if (this.m_waitIssued && !this.Consumed)
+            {
+                throw new InvalidOperationException(Strings.ConsumeThePreviousWaitBeforeResettingIt);
+            }
+
             if (!this.m_registered)
             {
                 this.m_lease++;
@@ -145,7 +178,11 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
         previous.Dispose();
         lock (this.m_sync)
         {
-            if (this.m_lease != lease) throw new InvalidOperationException("The signal was reset concurrently.");
+            if (this.m_lease != lease)
+            {
+                throw new InvalidOperationException(Strings.TheSignalWasResetConcurrently);
+            }
+
             this.m_lease++;
             this.m_cancellationToken = default;
             this.RearmCore(pendingData);
@@ -154,8 +191,16 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
 
     internal void RearmCore(T pendingData)
     {
-        if (this.m_disposed) throw new ObjectDisposedException(nameof(AsyncWaitData<T>));
-        if (this.m_waitIssued && !this.Consumed) throw new InvalidOperationException("Consume the previous wait before resetting it.");
+        if (this.m_disposed)
+        {
+            throw new ObjectDisposedException(nameof(AsyncWaitData<T>));
+        }
+
+        if (this.m_waitIssued && !this.Consumed)
+        {
+            throw new InvalidOperationException(Strings.ConsumeThePreviousWaitBeforeResettingIt);
+        }
+
         this.m_core.Reset();
         this.m_completed = false;
         this.m_waitIssued = false;
@@ -164,7 +209,9 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
         this.m_completedData = default;
         this.m_pendingData = pendingData;
         if (this.m_registered && this.m_cancellationToken.IsCancellationRequested)
+        {
             this.SetCore(WaitDataStatus.Canceled, default);
+        }
     }
 
     internal void Initialize(int sign, T pending)
@@ -188,7 +235,11 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
         CancellationTokenRegistration registration;
         lock (this.m_sync)
         {
-            if (this.m_disposed) return;
+            if (this.m_disposed)
+            {
+                return;
+            }
+
             this.SetCore(WaitDataStatus.Disposed, default);
             this.m_disposed = true;
             if (!this.m_registered)
@@ -201,7 +252,10 @@ public sealed class AsyncWaitData<T> : IValueTaskSource<WaitDataStatus>, IDispos
             this.m_registered = false;
         }
         registration.Dispose();
-        lock (this.m_sync) this.ReturnCore();
+        lock (this.m_sync)
+        {
+            this.ReturnCore();
+        }
     }
 
     private void ReturnCore()

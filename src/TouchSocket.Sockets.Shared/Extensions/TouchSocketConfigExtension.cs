@@ -222,7 +222,7 @@ public static class TouchSocketConfigExtension
     /// <typeparam name="TService"></typeparam>
     /// <param name="config">配置对象。</param>
     /// <param name="cancellationToken">取消令牌。</param>
-    public static async Task<TService> BuildServiceAsync<TService>(this TouchSocketConfig config, CancellationToken cancellationToken = default) where TService : IServiceBase, new()
+    public static async Task<TService> BuildServiceAsync<TService>(this TouchSocketConfig config, CancellationToken cancellationToken = default) where TService : IServiceBase, ISetupConfigObject, new()
     {
         var service = new TService();
         await service.SetupAsync(config).ConfigureDefaultAwait();

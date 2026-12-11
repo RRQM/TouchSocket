@@ -97,7 +97,7 @@ internal static class RedisRespParser
         var spanWithCrlf = reader.GetSpan(byteLength + 2);
         if (spanWithCrlf[byteLength] != (byte)'\r' || spanWithCrlf[byteLength + 1] != (byte)'\n')
         {
-            ThrowHelper.ThrowException("Invalid Redis bulk string terminator.");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.InvalidRedisBulkStringTerminator);
         }
 
         var bytes = new byte[byteLength];
@@ -158,7 +158,7 @@ internal static class RedisRespParser
         var length = (int)index;
         if (!RedisValue.TryParseInt64(reader.GetSpan(length), out value))
         {
-            ThrowHelper.ThrowException("Invalid Redis integer value.");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.InvalidRedisIntegerValue);
         }
 
         reader.Advance(length + 2);

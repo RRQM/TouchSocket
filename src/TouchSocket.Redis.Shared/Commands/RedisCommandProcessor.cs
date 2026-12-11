@@ -28,7 +28,7 @@ public class RedisCommandProcessor
     {
         if (request.Kind != RedisValueKind.Array || request.Items.Count == 0)
         {
-            return RedisValue.Error("ERR Protocol error: expected array command");
+            return RedisValue.Error(TouchSocket.Core.Strings.RedisErrProtocolErrorExpectedArrayCommand);
         }
 
         try
@@ -40,7 +40,7 @@ public class RedisCommandProcessor
 
             if (option?.Password is not null && !session.IsAuthenticated)
             {
-                return RedisValue.Error("NOAUTH Authentication required.");
+                return RedisValue.Error(TouchSocket.Core.Strings.RedisNoAuthAuthenticationRequired);
             }
 
             if (request.ArgumentEquals(0, "PING"))
@@ -142,7 +142,7 @@ public class RedisCommandProcessor
             }
             if (request.ArgumentEquals(0, "SELECT"))
             {
-                return option?.AcceptSelectCommand != false ? RedisValue.Ok : RedisValue.Error("ERR SELECT is disabled");
+                return option?.AcceptSelectCommand != false ? RedisValue.Ok : RedisValue.Error(TouchSocket.Core.Strings.RedisErrSelectIsDisabled);
             }
             if (request.ArgumentEquals(0, "INFO"))
             {
@@ -165,7 +165,7 @@ public class RedisCommandProcessor
                 return RedisValue.Ok;
             }
 
-            return RedisValue.Error("ERR unknown command");
+            return RedisValue.Error(TouchSocket.Core.Strings.RedisErrUnknownCommand);
         }
         catch (Exception ex)
         {
@@ -184,7 +184,7 @@ public class RedisCommandProcessor
     {
         if (option?.Password is null)
         {
-            return RedisValue.Error("ERR AUTH called without any password configured for the default user.");
+            return RedisValue.Error(TouchSocket.Core.Strings.RedisErrAuthCalledWithoutPassword);
         }
 
         if (request.Items.Count == 2)
@@ -208,10 +208,10 @@ public class RedisCommandProcessor
         }
         else
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'auth' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("auth"));
         }
 
-        return RedisValue.Error("WRONGPASS invalid username-password pair or user is disabled.");
+        return RedisValue.Error(TouchSocket.Core.Strings.RedisWrongPassInvalidCredentials);
     }
 
     /// <summary>
@@ -224,7 +224,7 @@ public class RedisCommandProcessor
             return RedisValue.Pong;
         }
 
-        return request.TryGetBytesArgument(1, out var bytes) ? RedisValue.BulkString(bytes) : RedisValue.Error("ERR wrong number of arguments for 'ping' command");
+        return request.TryGetBytesArgument(1, out var bytes) ? RedisValue.BulkString(bytes) : RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("ping"));
     }
 
     /// <summary>
@@ -234,7 +234,7 @@ public class RedisCommandProcessor
     {
         return request.Items.Count == 2 && request.TryGetBytesArgument(1, out var bytes)
             ? RedisValue.BulkString(bytes)
-            : RedisValue.Error("ERR wrong number of arguments for 'echo' command");
+            : RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("echo"));
     }
 
     /// <summary>
@@ -244,7 +244,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count != 2 || !request.TryGetStringArgument(1, out var key))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'get' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("get"));
         }
 
         return database.TryGet(key, out var value) ? RedisValue.BulkString(value) : RedisValue.NullBulkString;
@@ -257,7 +257,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count < 3 || !request.TryGetStringArgument(1, out var key) || !request.TryGetBytesArgument(2, out var value))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'set' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("set"));
         }
 
         TimeSpan? expiry = null;
@@ -265,7 +265,7 @@ public class RedisCommandProcessor
         {
             if (request.Items.Count != 5)
             {
-                return RedisValue.Error("ERR syntax error");
+                return RedisValue.Error(TouchSocket.Core.Strings.RedisErrSyntaxError);
             }
 
             if (request.ArgumentEquals(3, "EX") && request.TryGetInt64Argument(4, out var seconds))
@@ -278,7 +278,7 @@ public class RedisCommandProcessor
             }
             else
             {
-                return RedisValue.Error("ERR syntax error");
+                return RedisValue.Error(TouchSocket.Core.Strings.RedisErrSyntaxError);
             }
         }
 
@@ -293,7 +293,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count < 2)
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'del' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("del"));
         }
 
         var keys = new List<string>(request.Items.Count - 1);
@@ -315,7 +315,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count < 2)
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'exists' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("exists"));
         }
 
         long count = 0;
@@ -337,7 +337,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count != 2 || !request.TryGetStringArgument(1, out var key))
         {
-            return RedisValue.Error("ERR wrong number of arguments for increment command");
+            return RedisValue.Error(TouchSocket.Core.Strings.RedisErrWrongNumberOfArgumentsForIncrement);
         }
 
         return RedisValue.IntegerValue(database.Increment(key, delta));
@@ -350,7 +350,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count != 3 || !request.TryGetStringArgument(1, out var key) || !request.TryGetInt64Argument(2, out var delta))
         {
-            return RedisValue.Error("ERR wrong number of arguments for increment command");
+            return RedisValue.Error(TouchSocket.Core.Strings.RedisErrWrongNumberOfArgumentsForIncrement);
         }
 
         return RedisValue.IntegerValue(database.Increment(key, delta * sign));
@@ -363,7 +363,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count < 2)
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'mget' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("mget"));
         }
 
         var values = new RedisValue[request.Items.Count - 1];
@@ -389,7 +389,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count < 3 || (request.Items.Count - 1) % 2 != 0)
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'mset' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("mset"));
         }
 
         for (var i = 1; i < request.Items.Count; i += 2)
@@ -410,7 +410,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count != 3 || !request.TryGetStringArgument(1, out var key) || !request.TryGetInt64Argument(2, out var seconds))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'expire' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("expire"));
         }
 
         return RedisValue.IntegerValue(database.Expire(key, seconds) ? 1 : 0);
@@ -423,7 +423,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count != 2 || !request.TryGetStringArgument(1, out var key))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'ttl' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("ttl"));
         }
 
         return RedisValue.IntegerValue(database.Ttl(key));
@@ -436,7 +436,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count != 2 || !request.TryGetStringArgument(1, out var pattern))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'keys' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("keys"));
         }
 
         var keys = database.Keys(pattern);
@@ -456,7 +456,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count < 3 || !request.TryGetStringArgument(1, out var key))
         {
-            return RedisValue.Error("ERR wrong number of arguments for list push command");
+            return RedisValue.Error(TouchSocket.Core.Strings.RedisErrWrongNumberOfArgumentsForListPush);
         }
 
         var values = new List<byte[]>(request.Items.Count - 2);
@@ -464,7 +464,7 @@ public class RedisCommandProcessor
         {
             if (!request.TryGetBytesArgument(i, out var value))
             {
-                return RedisValue.Error("ERR syntax error");
+                return RedisValue.Error(TouchSocket.Core.Strings.RedisErrSyntaxError);
             }
 
             values.Add(value);
@@ -480,7 +480,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count != 2 || !request.TryGetStringArgument(1, out var key))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'llen' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("llen"));
         }
 
         return RedisValue.IntegerValue(database.ListLength(key));
@@ -496,7 +496,7 @@ public class RedisCommandProcessor
             || !request.TryGetInt64Argument(2, out var start)
             || !request.TryGetInt64Argument(3, out var stop))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'lrange' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("lrange"));
         }
 
         var bytes = database.ListRange(key, (int)start, (int)stop);
@@ -516,7 +516,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count < 4 || (request.Items.Count - 2) % 2 != 0 || !request.TryGetStringArgument(1, out var key))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'zadd' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("zadd"));
         }
 
         long count = 0;
@@ -526,7 +526,7 @@ public class RedisCommandProcessor
                 || !double.TryParse(scoreText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var score)
                 || !request.TryGetStringArgument(i + 1, out var member))
             {
-                return RedisValue.Error("ERR syntax error");
+                return RedisValue.Error(TouchSocket.Core.Strings.RedisErrSyntaxError);
             }
 
             count += database.SortedSetAdd(key, member, score);
@@ -542,7 +542,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count != 2 || !request.TryGetStringArgument(1, out var key))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'zcard' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("zcard"));
         }
 
         return RedisValue.IntegerValue(database.SortedSetLength(key));
@@ -555,7 +555,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count < 3 || !request.TryGetStringArgument(1, out var key))
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'zrem' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("zrem"));
         }
 
         var members = new List<string>(request.Items.Count - 2);
@@ -577,7 +577,7 @@ public class RedisCommandProcessor
     {
         if (request.Items.Count > 2)
         {
-            return RedisValue.Error("ERR wrong number of arguments for 'info' command");
+            return RedisValue.Error(TouchSocket.Core.Strings.FormatRedisWrongNumberOfArguments("info"));
         }
 
         return RedisValue.BulkString("# Server\r\nredis_version:touchsocket\r\n");

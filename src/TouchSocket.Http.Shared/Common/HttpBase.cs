@@ -371,7 +371,7 @@ public abstract class HttpBase : IRequestInfo
         if (lineEnd == 0)
         {
             // 如果第一行就是空行，说明没有请求行，这是无效格式
-            ThrowHelper.ThrowException("Invalid HTTP header format.");
+            ThrowHelper.ThrowException(TouchSocket.Core.Strings.InvalidHttpHeaderFormat);
         }
 
         // 提取并处理请求行

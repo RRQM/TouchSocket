@@ -19,8 +19,4 @@ namespace TouchSocket.Redis;
 /// </summary>
 public interface IRedisClient : IRedisCommandClient, ITcpSession, IConnectableClient
 {
-    /// <summary>
-    /// 执行 Redis 命令并等待响应。
-    /// </summary>
-    new ValueTask<RedisValue> ExecuteAsync(RedisValue command, CancellationToken cancellationToken = default);
 }

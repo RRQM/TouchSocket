@@ -41,13 +41,21 @@ public abstract partial class MqttActor
             Func<MqttMessage, CancellationToken, ValueTask> valueOutput;
             lock (this.m_actor.m_protocolSync)
             {
-                if (this.m_closed || !ReferenceEquals(this.m_actor.m_protocol, this)) throw new OperationCanceledException(this.ClosedToken);
+                if (this.m_closed || !ReferenceEquals(this.m_actor.m_protocol, this))
+                {
+                    throw new OperationCanceledException(this.ClosedToken);
+                }
+
                 output = this.m_actor.m_outputSend;
                 valueOutput = this.m_actor.m_outputSendValue;
             }
             token.ThrowIfCancellationRequested();
             message.InternalSetVersion(this.Version);
-            if (valueOutput != null) return valueOutput(message, token);
+            if (valueOutput != null)
+            {
+                return valueOutput(message, token);
+            }
+
             return output != null ? output(this.m_actor, message, token)
                 : new ValueTask(Task.FromException(new IOException(TouchSocket.Core.Strings.MqttConnectionClosed)));
         }
@@ -63,7 +71,11 @@ public abstract partial class MqttActor
             try
             {
                 await this.SendMessageAsync(message, token).ConfigureDefaultAwait();
-                if (pending is null) return;
+                if (pending is null)
+                {
+                    return;
+                }
+
                 (await pending.WaitAsync(this.WaitToken(token)).ConfigureDefaultAwait()).ThrowIfNotRunning();
                 ThrowIfRejected(pending.CompletedData);
                 if (message.QosLevel == QosLevel.ExactlyOnce)
@@ -107,7 +119,11 @@ public abstract partial class MqttActor
                 AsyncWaitData<MqttIdentifierMessage> pending;
                 lock (this.m_sync)
                 {
-                    if (this.m_closed) throw new OperationCanceledException(this.ClosedToken);
+                    if (this.m_closed)
+                    {
+                        throw new OperationCanceledException(this.ClosedToken);
+                    }
+
                     pending = this.m_ping ??= new AsyncWaitData<MqttIdentifierMessage>();
                     pending.Reset();
                 }
@@ -138,7 +154,11 @@ public abstract partial class MqttActor
                 MqttMessageType.Disconnect => this.m_disconnect ??= new MqttDisconnectMessage(),
                 _ => throw new ArgumentOutOfRangeException(nameof(type))
             };
-            if (message is MqttUserPropertiesMessage properties) properties.ClearUserProperties();
+            if (message is MqttUserPropertiesMessage properties)
+            {
+                properties.ClearUserProperties();
+            }
+
             switch (message)
             {
                 case MqttPubAckMessage ack: ack.ReasonCode = MqttReasonCode.Success; ack.ReasonString = null; break;
@@ -151,14 +171,22 @@ public abstract partial class MqttActor
                     disconnect.SessionExpiryInterval = 0;
                     break;
             }
-            if (message is MqttIdentifierMessage identified) identified.MessageId = id;
+            if (message is MqttIdentifierMessage identified)
+            {
+                identified.MessageId = id;
+            }
+
             return this.SendMessageAsync(message, token);
         }
 
 
         internal bool TryAcknowledge(MqttMessageType type, ushort id, MqttMessage packet = null)
         {
-            if (type is not (MqttMessageType.PubAck or MqttMessageType.PubRec or MqttMessageType.PubComp or MqttMessageType.SubAck or MqttMessageType.UnsubAck)) return false;
+            if (type is not (MqttMessageType.PubAck or MqttMessageType.PubRec or MqttMessageType.PubComp or MqttMessageType.SubAck or MqttMessageType.UnsubAck))
+            {
+                return false;
+            }
+
             this.m_waitPool.Set(id, packet as MqttIdentifierMessage, type, s_match);
             return true;
         }
@@ -174,12 +202,16 @@ public abstract partial class MqttActor
                 _ => request is null || request.MessageType == type
             };
 
-    #if NET6_0_OR_GREATER
+#if NET6_0_OR_GREATER
         [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
-    #endif
+#endif
         internal async ValueTask InputAsync(MqttMessage message)
         {
-            if (this.TryAcknowledge(message)) return;
+            if (this.TryAcknowledge(message))
+            {
+                return;
+            }
+
             switch (message)
             {
                 case MqttPingReqMessage:
@@ -203,15 +235,23 @@ public abstract partial class MqttActor
                     else
                     {
                         if (this.m_actor.ShouldDeliverMessages)
+                        {
                             await this.m_actor.DeliverAsync(new MqttArrivedMessage(publish.TopicName, publish.QosLevel, publish.Retain, publish.Payload)).ConfigureDefaultAwait();
+                        }
+
                         if (publish.QosLevel == QosLevel.AtLeastOnce)
+                        {
                             await this.SendControlAsync(MqttMessageType.PubAck, publish.MessageId, this.ClosedToken).ConfigureDefaultAwait();
+                        }
                     }
                     break;
                 case MqttPubRelMessage release:
                     if (this.m_actor.m_incoming.Take(release.MessageId, out var arrived))
                     {
-                        using (arrived) await this.m_actor.DeliverAsync(arrived).ConfigureDefaultAwait();
+                        using (arrived)
+                        {
+                            await this.m_actor.DeliverAsync(arrived).ConfigureDefaultAwait();
+                        }
                     }
                     await this.SendControlAsync(MqttMessageType.PubComp, release.MessageId, this.ClosedToken).ConfigureDefaultAwait();
                     break;
@@ -224,7 +264,11 @@ public abstract partial class MqttActor
             token.ThrowIfCancellationRequested();
             lock (this.m_sync)
             {
-                if (this.m_closed) throw new OperationCanceledException(this.ClosedToken);
+                if (this.m_closed)
+                {
+                    throw new OperationCanceledException(this.ClosedToken);
+                }
+
                 return this.m_waitPool.GetWaitDataAsync(request);
             }
         }
@@ -233,7 +277,11 @@ public abstract partial class MqttActor
             token.ThrowIfCancellationRequested();
             lock (this.m_sync)
             {
-                if (this.m_closed) throw new OperationCanceledException(this.ClosedToken);
+                if (this.m_closed)
+                {
+                    throw new OperationCanceledException(this.ClosedToken);
+                }
+
                 this.m_waitPool.Rearm(wait, release);
             }
         }
@@ -256,7 +304,10 @@ public abstract partial class MqttActor
                 MqttPubCompMessage ack => ack.ReasonCode,
                 _ => MqttReasonCode.Success
             };
-            if ((int)reason >= 0x80) throw new IOException($"MQTT publish rejected: {reason}.");
+            if ((int)reason >= 0x80)
+            {
+                throw new IOException(TouchSocket.Core.Strings.FormatMqttPublishRejected(reason));
+            }
         }
     }
 }

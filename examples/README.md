@@ -42,4 +42,4 @@ dotnet run --project examples/Pro/Dmtp/DmtpTransportConsoleApp -c Debug --no-bui
 dotnet run --project examples/Pro/Dmtp/DmtpTransportConsoleApp -c Debug --no-build -- client
 ```
 
-Pro 的 Release 编译及未附加调试器的运行需要有效许可证，按各项目 README 在本机配置。`Examples-All.slnx` 仍只包含此前维护的有效项目；未纳入的历史工程保持原来的验证范围。`UpgradeReports` 保存历史迁移报告，不作为运行入口。
+Pro 的 Release 编译及未附加调试器的运行需要有效许可证，按各项目 README 在本机配置。`Examples-All.slnx` 覆盖 `OpenSource` 与 `Pro` 下的全部示例工程，统一使用 `Directory.Packages.props` 中的同一 TouchSocket 版本；未纳入解决方案的历史工程已删除。

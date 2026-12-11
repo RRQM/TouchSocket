@@ -4,6 +4,7 @@
     <SharedGUID>0e3d12e0-8bfd-4644-a124-984cba8152a3</SharedGUID>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Core\TouchSocketMetadata.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)AppMessage\AppMessageAttribute.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)AppMessage\AppMessenger.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)AppMessage\AppMessengerExtensions.cs" />

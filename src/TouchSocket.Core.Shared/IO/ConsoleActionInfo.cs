@@ -27,13 +27,33 @@ public readonly struct ConsoleActionInfo
     {
         this.FullOrder = fullOrder;
         this.Action = action ?? throw new ArgumentNullException(nameof(action));
+        this.ActionWithArguments = _ => action.Invoke();
         this.Description = description ?? throw new ArgumentNullException(nameof(description));
     }
 
     /// <summary>
-    /// 获取控制台行为对应的动作。
+    /// 初始化接收命令参数的<see cref="ConsoleActionInfo"/>结构体。
+    /// </summary>
+    /// <param name="description">行为描述。</param>
+    /// <param name="fullOrder">完整命令。</param>
+    /// <param name="action">执行的动作，参数不包含指令本身。</param>
+    public ConsoleActionInfo(string description, string fullOrder, Func<string[], Task> action)
+    {
+        this.FullOrder = fullOrder;
+        this.ActionWithArguments = action ?? throw new ArgumentNullException(nameof(action));
+        this.Action = () => action.Invoke(Array.Empty<string>());
+        this.Description = description ?? throw new ArgumentNullException(nameof(description));
+    }
+
+    /// <summary>
+    /// 获取控制台行为对应的无参动作。对于带参动作，以空参数数组执行。
     /// </summary>
     public Func<Task> Action { get; }
+
+    /// <summary>
+    /// 获取控制台行为对应的带参动作，参数不包含指令本身。
+    /// </summary>
+    public Func<string[], Task> ActionWithArguments { get; }
 
     /// <summary>
     /// 获取控制台行为描述。

@@ -55,7 +55,7 @@ public class MqttSessionActor : MqttActor
     /// <summary>会话所属消息代理。</summary>
     public MqttBroker MqttBroker => this.m_mqttBroker;
     /// <summary>离线时间。</summary>
-    public DateTimeOffset? OfflineSince { get { lock (this.m_sync) return this.m_offlineSince; } }
+    public DateTimeOffset? OfflineSince { get { lock (this.m_sync) { return this.m_offlineSince; } } }
     /// <summary>是否恢复已有会话。</summary>
     public bool SessionPresent => this.m_sessionPresent;
     internal Task Completion { get; }
@@ -66,7 +66,11 @@ public class MqttSessionActor : MqttActor
     {
         lock (this.m_sync)
         {
-            if (!ReferenceEquals(this.CallbackOwner, owner)) return;
+            if (!ReferenceEquals(this.CallbackOwner, owner))
+            {
+                return;
+            }
+
             this.CallbackOwner = null;
             this.BeginPublish = null;
             this.EndPublish = null;
@@ -91,7 +95,11 @@ public class MqttSessionActor : MqttActor
         DistributeMessage old;
         lock (this.m_sync)
         {
-            if (this.m_disposed) throw new ObjectDisposedException(nameof(MqttSessionActor));
+            if (this.m_disposed)
+            {
+                throw new ObjectDisposedException(nameof(MqttSessionActor));
+            }
+
             this.Id = connect.ClientId;
             old = this.m_will;
             this.m_will = connect.WillFlag ? DistributeMessage.CopyFrom(connect.WillTopic, connect.WillQos, connect.WillRetain, new ReadOnlySequence<byte>(connect.WillPayload)) : null;
@@ -120,7 +128,13 @@ public class MqttSessionActor : MqttActor
             this.m_will = null;
         }
         this.ReleaseConnection();
-        using (will) if (will != null) await this.m_mqttBroker.ForwardMessageAsync(will).ConfigureDefaultAwait();
+        using (will)
+        {
+            if (will != null)
+            {
+                await this.m_mqttBroker.ForwardMessageAsync(will).ConfigureDefaultAwait();
+            }
+        }
     }
     internal ValueTask PostDistributeMessageAsync(DistributeMessage message) => this.PostAsync(message);
 #if NET6_0_OR_GREATER
@@ -138,13 +152,22 @@ public class MqttSessionActor : MqttActor
             callback = this.MessageDiscarded;
             if (this.m_queue.Count >= Math.Max(1, this.MessageCapacity))
             {
-                if (this.QueueOverflowPolicy == QueueOverflowPolicy.DropNewest) discard = message;
-                else discard = this.m_queue.Dequeue();
+                if (this.QueueOverflowPolicy == QueueOverflowPolicy.DropNewest)
+                {
+                    discard = message;
+                }
+                else
+                {
+                    discard = this.m_queue.Dequeue();
+                }
             }
             if (!ReferenceEquals(discard, message))
             {
                 this.m_queue.Enqueue(message);
-                if (this.Online && this.m_active && this.m_waiters.Count != 0) this.m_waiters.Dequeue().Signal.Set(true);
+                if (this.Online && this.m_active && this.m_waiters.Count != 0)
+                {
+                    this.m_waiters.Dequeue().Signal.Set(true);
+                }
             }
             if (discard != null && callback != null)
             {
@@ -164,7 +187,11 @@ public class MqttSessionActor : MqttActor
 #endif
     private async ValueTask NotifyDiscardedAsync(Func<MqttSessionActor, MqttMessageDiscardedEventArgs, Task> callback, DistributeMessage message, DiscardReason reason, object owner)
     {
-        if (callback is null) return;
+        if (callback is null)
+        {
+            return;
+        }
+
         var previous = s_discardCallback.Value;
         s_discardCallback.Value = new DiscardCallback(this, owner);
         try { await callback(this, new MqttMessageDiscardedEventArgs(this.Id, message, reason)).ConfigureDefaultAwait(); }
@@ -176,7 +203,13 @@ public class MqttSessionActor : MqttActor
         internal MqttSessionActor Actor { get; }
         internal object Owner { get; }
     }
-    private void WakeAll() { while (this.m_waiters.Count != 0) this.m_waiters.Dequeue().Signal.Set(true); }
+    private void WakeAll()
+    {
+        while (this.m_waiters.Count != 0)
+        {
+            this.m_waiters.Dequeue().Signal.Set(true);
+        }
+    }
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
@@ -185,7 +218,11 @@ public class MqttSessionActor : MqttActor
             lock (this.m_sync)
             {
                 this.m_disposed = true;
-                while (this.m_queue.Count != 0) this.m_queue.Dequeue().Dispose();
+                while (this.m_queue.Count != 0)
+                {
+                    this.m_queue.Dequeue().Dispose();
+                }
+
                 this.WakeAll();
             }
             this.ClearWillMessage();
@@ -233,8 +270,14 @@ public class MqttSessionActor : MqttActor
         this.Online = true;
 
         if (this.Connected != null)
+        {
             _ = EasyTask.SafeRun(this.ProtectedMqttOnConnected, new MqttConnectedEventArgs(message, mqttConnAckMessage));
-        lock (this.m_sync) this.WakeAll();
+        }
+
+        lock (this.m_sync)
+        {
+            this.WakeAll();
+        }
     }
 
 
@@ -275,7 +318,11 @@ public class MqttSessionActor : MqttActor
                 ValueTask<WaitDataStatus> wait = default;
                 lock (this.m_state.m_sync)
                 {
-                    if (this.m_state.m_disposed) return;
+                    if (this.m_state.m_disposed)
+                    {
+                        return;
+                    }
+
                     protocol = this.m_state.Online && this.m_state.m_active ? this.m_state.CurrentProtocol : null;
                     client = this.m_state.CallbackOwner;
                     endPublish = this.m_state.EndPublish;
@@ -297,7 +344,9 @@ public class MqttSessionActor : MqttActor
                 try
                 {
                     if (this.m_state.MessageExpiry > TimeSpan.Zero && DateTimeOffset.UtcNow - message.ReceivedTime > this.m_state.MessageExpiry)
+                    {
                         await this.m_state.NotifyDiscardedAsync(discarded, message, DiscardReason.Expired, client).ConfigureDefaultAwait();
+                    }
                     else
                     {
                         AsyncWaitData<MqttIdentifierMessage> pending = null;
@@ -305,7 +354,11 @@ public class MqttSessionActor : MqttActor
                         {
                             var qos = message.QosLevel;
                             this.m_publish.SetPublishData(message.TopicName, message.Retain, qos, message.Payload);
-                            if (qos != QosLevel.AtMostOnce) pending = protocol.Rent(this.m_publish, protocol.ClosedToken);
+                            if (qos != QosLevel.AtMostOnce)
+                            {
+                                pending = protocol.Rent(this.m_publish, protocol.ClosedToken);
+                            }
+
                             await protocol.SendMessageAsync(this.m_publish, protocol.ClosedToken).ConfigureDefaultAwait();
                             if (pending != null)
                             {

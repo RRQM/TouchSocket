@@ -190,7 +190,11 @@ internal sealed class Http2FrameWriter
             {
                 var length = (int)Math.Min(headerBlock.Length, maxFrameSize);
                 var flags = headerBlock.Length == length ? Http2Flags.EndHeaders : Http2Flags.None;
-                if (first && endStream) flags |= Http2Flags.EndStreamOrAck;
+                if (first && endStream)
+                {
+                    flags |= Http2Flags.EndStreamOrAck;
+                }
+
                 this.WriteFrameHeader(length, first ? Http2FrameType.Headers : Http2FrameType.Continuation, flags, streamId);
                 foreach (var segment in headerBlock.Slice(0, length))
                 {

@@ -492,8 +492,14 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
             var adapter = JsonBufferWriter<TWriter>.Rent(writer);
             try
             {
-                if (method != null) actor.m_jsonRpcConverter.WriteRequest(adapter, method, id, parameters, actor.SerializerOptions);
-                else actor.m_jsonRpcConverter.WriteResponse(adapter, id, result, errorCode, errorMessage, actor.SerializerOptions);
+                if (method != null)
+                {
+                    actor.m_jsonRpcConverter.WriteRequest(adapter, method, id, parameters, actor.SerializerOptions);
+                }
+                else
+                {
+                    actor.m_jsonRpcConverter.WriteResponse(adapter, id, result, errorCode, errorMessage, actor.SerializerOptions);
+                }
             }
             finally { writer = adapter.Writer; adapter.Return(); }
         }

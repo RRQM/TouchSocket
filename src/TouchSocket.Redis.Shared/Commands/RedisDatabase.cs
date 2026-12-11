@@ -116,7 +116,7 @@ public sealed class RedisDatabase
 
             if (!RedisValue.TryParseInt64(bytes, out var current))
             {
-                ThrowHelper.ThrowException("ERR value is not an integer or out of range");
+                ThrowHelper.ThrowException(TouchSocket.Core.Strings.RedisValueIsNotAnInteger);
             }
 
             var next = current + delta;
@@ -435,7 +435,7 @@ public sealed class RedisDatabase
 
     private static void ThrowWrongType()
     {
-        ThrowHelper.ThrowException("WRONGTYPE Operation against a key holding the wrong kind of value");
+        ThrowHelper.ThrowException(TouchSocket.Core.Strings.RedisWrongTypeOperation);
     }
 
     private enum RedisEntryKind

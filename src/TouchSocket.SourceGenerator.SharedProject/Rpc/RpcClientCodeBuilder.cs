@@ -474,7 +474,7 @@ internal abstract class RpcClientCodeBuilder : CodeBuilder
         var desattribute = method.GetAttributes().FirstOrDefault(a => a.AttributeClass.ToDisplayString() == typeof(DescriptionAttribute).FullName);
         if (desattribute is null || desattribute.ConstructorArguments.Length == 0)
         {
-            return "无注释信息";
+            return "No comment information.";
         }
 
         return desattribute.ConstructorArguments[0].Value?.ToString();

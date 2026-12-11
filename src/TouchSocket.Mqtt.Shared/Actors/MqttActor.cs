@@ -34,12 +34,30 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
     /// <summary>当前 Actor 的统一请求与协议确认等待池。</summary>
     public WaitHandlePool<MqttIdentifierMessage> WaitHandlePool
     {
-        get { lock (this.m_protocolSync) return this.m_waitHandlePool ??= new(1, ushort.MaxValue); }
+        get
+        {
+            lock (this.m_protocolSync)
+            {
+                return this.m_waitHandlePool ??= new(1, ushort.MaxValue);
+            }
+        }
     }
     internal Func<MqttMessage, CancellationToken, ValueTask> OutputSendValueTaskAsync
     {
-        get { lock (this.m_protocolSync) return this.m_outputSendValue; }
-        set { lock (this.m_protocolSync) this.m_outputSendValue = value; }
+        get
+        {
+            lock (this.m_protocolSync)
+            {
+                return this.m_outputSendValue;
+            }
+        }
+        set
+        {
+            lock (this.m_protocolSync)
+            {
+                this.m_outputSendValue = value;
+            }
+        }
     }
     internal CancellationToken ConnectionClosedToken { get; set; }
     internal ProtocolState CurrentProtocol
@@ -47,7 +65,11 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
         get
         {
             var protocol = Volatile.Read(ref this.m_protocol);
-            if (protocol != null) return protocol;
+            if (protocol != null)
+            {
+                return protocol;
+            }
+
             lock (this.m_protocolSync)
             {
                 this.ThrowIfDisposed();
@@ -94,14 +116,26 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
     internal bool TryHandleAcknowledgement(MqttMessageType type, ushort id) => this.CurrentProtocol.TryAcknowledge(type, id);
     internal bool TryHandleAcknowledgement(MqttMessage message)
     {
-        if (message.MessageType is not (MqttMessageType.PubAck or MqttMessageType.PubRec or MqttMessageType.PubComp or MqttMessageType.SubAck or MqttMessageType.UnsubAck)) return false;
-        if (!this.CurrentProtocol.TryAcknowledge(message)) return false;
+        if (message.MessageType is not (MqttMessageType.PubAck or MqttMessageType.PubRec or MqttMessageType.PubComp or MqttMessageType.SubAck or MqttMessageType.UnsubAck))
+        {
+            return false;
+        }
+
+        if (!this.CurrentProtocol.TryAcknowledge(message))
+        {
+            return false;
+        }
+
         return true;
     }
     /// <summary>处理一条完整的 MQTT 消息。</summary>
     public ValueTask InputMqttMessageAsync(MqttMessage message, CancellationToken cancellationToken)
     {
-        if (this.TryHandleAcknowledgement(message)) return default;
+        if (this.TryHandleAcknowledgement(message))
+        {
+            return default;
+        }
+
         switch (message)
         {
             case MqttConnectMessage connect:
@@ -130,9 +164,17 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (this.DisposedValue) return;
+        if (this.DisposedValue)
+        {
+            return;
+        }
+
         base.Dispose(disposing);
-        if (!disposing) return;
+        if (!disposing)
+        {
+            return;
+        }
+
         this.m_tokenSource.SafeCancel();
         this.CancelPendingOperations();
         this.m_incoming.Dispose();
@@ -221,16 +263,26 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
         {
             lock (this.m_sync)
             {
-                if (this.m_disposed) throw new ObjectDisposedException(nameof(MqttActor));
+                if (this.m_disposed)
+                {
+                    throw new ObjectDisposedException(nameof(MqttActor));
+                }
+
                 if (!this.m_messages.ContainsKey(message.MessageId))
+                {
                     this.m_messages.Add(message.MessageId, DistributeMessage.CopyFrom(message.TopicName, message.QosLevel, message.Retain, message.Payload));
+                }
             }
         }
         internal bool Take(ushort id, out DistributeMessage message)
         {
             lock (this.m_sync)
             {
-                if (!this.m_messages.TryGetValue(id, out message)) return false;
+                if (!this.m_messages.TryGetValue(id, out message))
+                {
+                    return false;
+                }
+
                 this.m_messages.Remove(id);
                 return true;
             }
@@ -240,7 +292,11 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
             lock (this.m_sync)
             {
                 this.m_disposed = true;
-                foreach (var message in this.m_messages.Values) message.Dispose();
+                foreach (var message in this.m_messages.Values)
+                {
+                    message.Dispose();
+                }
+
                 this.m_messages.Clear();
             }
         }

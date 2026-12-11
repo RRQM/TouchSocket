@@ -73,10 +73,18 @@ public abstract class SingleStreamDataHandlingAdapter : DataHandlingAdapter
         this.m_needReset = false;
         if (this.m_hasCache && (resetRequested || (this.CacheTimeoutEnable && this.LastCacheTime + this.CacheTimeout <= DateTimeOffset.UtcNow)))
         {
-            if (this.m_cacheSize > reader.BytesRemaining) throw new IOException(TouchSocket.Core.Strings.SingleStreamInputMissingPartialPacket);
+            if (this.m_cacheSize > reader.BytesRemaining)
+            {
+                throw new IOException(TouchSocket.Core.Strings.SingleStreamInputMissingPartialPacket);
+            }
+
             reader.Advance((int)this.m_cacheSize);
             // 超时也要重置派生适配器缓存的请求对象或已解析头部状态。
-            if (!resetRequested) this.Reset();
+            if (!resetRequested)
+            {
+                this.Reset();
+            }
+
             this.m_needReset = false;
             this.m_cacheSize = 0;
             this.m_hasCache = false;
@@ -89,7 +97,11 @@ public abstract class SingleStreamDataHandlingAdapter : DataHandlingAdapter
     /// <summary>记录未消费缓存，供接收回调和主动解析共用。</summary>
     protected void UpdateCache(long length, bool hasCache, bool refreshTime = false)
     {
-        if (refreshTime || !hasCache || !this.m_hasCache || length != this.m_cacheSize) this.LastCacheTime = DateTimeOffset.UtcNow;
+        if (refreshTime || !hasCache || !this.m_hasCache || length != this.m_cacheSize)
+        {
+            this.LastCacheTime = DateTimeOffset.UtcNow;
+        }
+
         this.m_cacheSize = length;
         this.m_hasCache = hasCache;
     }

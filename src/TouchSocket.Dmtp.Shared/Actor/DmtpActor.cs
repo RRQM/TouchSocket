@@ -1248,8 +1248,15 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                 var writer = new PipeBytesWriter(transport.Writer);
                 message.Build(ref writer);
                 var result = await writer.FlushAsync(token).ConfigureDefaultAwait();
-                if (result.IsCanceled) throw new OperationCanceledException(token);
-                if (result.IsCompleted) throw new IOException(TouchSocket.Core.Strings.TransportPeerStoppedReceiving);
+                if (result.IsCanceled)
+                {
+                    throw new OperationCanceledException(token);
+                }
+
+                if (result.IsCompleted)
+                {
+                    throw new IOException(TouchSocket.Core.Strings.TransportPeerStoppedReceiving);
+                }
             }
             finally { transport.WriteLocker.Release(); }
             return;
@@ -1273,8 +1280,15 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                     var output = new PipeBytesWriter(transport.Writer);
                     output.Write(owner.Memory.Span);
                     var result = await output.FlushAsync(token).ConfigureDefaultAwait();
-                    if (result.IsCanceled) throw new OperationCanceledException(token);
-                    if (result.IsCompleted) throw new IOException(TouchSocket.Core.Strings.TransportPeerStoppedReceiving);
+                    if (result.IsCanceled)
+                    {
+                        throw new OperationCanceledException(token);
+                    }
+
+                    if (result.IsCompleted)
+                    {
+                        throw new IOException(TouchSocket.Core.Strings.TransportPeerStoppedReceiving);
+                    }
                 }
                 finally { transport.WriteLocker.Release(); }
             }

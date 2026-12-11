@@ -65,6 +65,7 @@
     <Project Path="OpenSource/Dmtp/CustomDmtpActorConsoleApp/CustomDmtpActorConsoleApp.csproj" />
   </Folder>
   <Folder Name="/OpenSource/Dmtp/">
+    <Project Path="OpenSource/Dmtp/CreateDmtpConsoleApp/CreateDmtpConsoleApp.csproj" />
     <Project Path="OpenSource/Dmtp/DmtpConsoleApp/DmtpConsoleApp.csproj" />
     <Project Path="OpenSource/Dmtp/DmtpRpcClientApp/DmtpRpcClientApp.csproj" />
     <Project Path="OpenSource/Dmtp/GeneratorRpcProxyConsoleApp/GeneratorRpcProxyConsoleApp.csproj" />
@@ -302,6 +303,17 @@
     
   </Folder>
   <Folder Name="/Pro/S7/">
+    
+  </Folder>
+  <Folder Name="/Pro/Scenarios/">
+    
+    
+    
+    
+    
+    
+    
+    
     
   </Folder>
   <Folder Name="/Pro/Smb/">

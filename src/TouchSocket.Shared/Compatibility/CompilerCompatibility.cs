@@ -9,8 +9,7 @@
 // 交流QQ群：234762506
 // 感谢您的下载和使用
 // ------------------------------------------------------------------------------
-// These markers have no runtime behavior. Keep them internal to each compilation
-// so consuming projects do not acquire public framework types from TouchSocket.
+
 #if !NET5_0_OR_GREATER
 namespace System.Runtime.CompilerServices
 {

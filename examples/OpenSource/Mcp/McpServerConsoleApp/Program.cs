@@ -36,6 +36,11 @@ internal class Program
             await CreateStdioMcpServerAsync();
             return;
         }
+        if (args.Length > 0 && args[0].Equals("named-pipe", StringComparison.OrdinalIgnoreCase))
+        {
+            await McpNamedPipeExamples.RunAsync();
+            return;
+        }
         await CreateHttpMcpServiceAsync();
         Console.ReadKey();
     }

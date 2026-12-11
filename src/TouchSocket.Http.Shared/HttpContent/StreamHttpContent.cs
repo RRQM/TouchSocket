@@ -97,7 +97,11 @@ public class StreamHttpContent : HttpContent
 
     internal override Func<HttpContent> CaptureReplay()
     {
-        if (!this.m_stream.CanSeek) return null;
+        if (!this.m_stream.CanSeek)
+        {
+            return null;
+        }
+
         var position = this.m_stream.Position;
         return () =>
         {
@@ -109,13 +113,21 @@ public class StreamHttpContent : HttpContent
     internal override async Task WriteHttp2ContentAsync(PipeWriter writer, CancellationToken cancellationToken)
     {
         using var memory = MemoryPool<byte>.Shared.Rent(this.m_flowOperator.BlockSize);
-        if (this.TryComputeLength(out var length)) this.m_flowOperator.SetLength(length);
+        if (this.TryComputeLength(out var length))
+        {
+            this.m_flowOperator.SetLength(length);
+        }
+
         try
         {
             while (true)
             {
                 var read = await this.m_stream.ReadAsync(memory.Memory, cancellationToken).ConfigureDefaultAwait();
-                if (read == 0) break;
+                if (read == 0)
+                {
+                    break;
+                }
+
                 await writer.WriteAsync(memory.Memory.Slice(0, read), cancellationToken).ConfigureDefaultAwait();
                 await this.m_flowOperator.AddFlowAsync(read).ConfigureDefaultAwait();
             }
