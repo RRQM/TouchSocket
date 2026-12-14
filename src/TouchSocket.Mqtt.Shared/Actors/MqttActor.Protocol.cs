@@ -24,7 +24,7 @@ public abstract partial class MqttActor
         private readonly WaitHandlePool<MqttIdentifierMessage> m_waitPool;
         private readonly SemaphoreSlim m_pingGate = new(1, 1);
         private AsyncWaitData<MqttIdentifierMessage> m_ping;
-        /// <summary>可选的独立重放队列只属于创建它的物理连接。</summary>
+        /// <summary>按首个重放请求创建的队列只属于当前物理连接。</summary>
         private MqttRetainedReplayQueue m_retainedReplay;
         private volatile bool m_closed;
         private static readonly Func<MqttIdentifierMessage, MqttMessageType, bool> s_match = MatchesAcknowledgement;

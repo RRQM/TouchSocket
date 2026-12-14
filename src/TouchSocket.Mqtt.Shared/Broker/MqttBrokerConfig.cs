@@ -63,7 +63,4 @@ public sealed class MqttBrokerOption
     /// 已经排队的重放继续持有其正文版本。
     /// </remarks>
     public IMqttRetainedStore RetainedStore { get; set; }
-
-    /// <summary>每条连接等待发送的保留重放订阅批数。正值启用独立批次队列，零沿用普通消息队列。</summary>
-    public int RetainedReplayCapacity { get; set; }
 }

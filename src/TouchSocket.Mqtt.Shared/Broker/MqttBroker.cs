@@ -21,8 +21,6 @@ public class MqttBroker : DisposableObject
     private Dictionary<string, DistributeMessage> m_retained = new(StringComparer.Ordinal);
     /// <summary>由宿主提供正文存储，空值表示使用内存。</summary>
     private IMqttRetainedStore m_retainedStore;
-    /// <summary>每连接重放队列的待处理订阅批次上限。</summary>
-    private int m_retainedReplayCapacity;
     /// <summary>只为正在写入外部存储的主题记录提交次序。</summary>
     private Dictionary<string, RetainedWrite> m_retainedWrites;
     /// <summary>代理关停时取消现有外部正文写入，并阻止后续写入。</summary>
@@ -77,9 +75,14 @@ public class MqttBroker : DisposableObject
     /// <param name="topic">主题名称。</param>
     /// <param name="subscriber">订阅者实例。</param>
     public void AddSubscriber(string topic, Subscription subscriber)
+        => this.RegisterSubscriber(topic, subscriber);
+
+    /// <summary>登记订阅并更新路由版本，返回该客户端是否首次登记此过滤器。</summary>
+    private bool RegisterSubscriber(string topic, Subscription subscriber)
     {
-        this.m_topicToActors.AddSubscriber(topic, subscriber);
+        var isNew = this.m_topicToActors.AddSubscriber(topic, subscriber);
         Interlocked.Increment(ref this.m_subscriptionVersion);
+        return isNew;
     }
 
     /// <summary>
@@ -147,7 +150,6 @@ public class MqttBroker : DisposableObject
         this.QueueOverflowPolicy = option.QueueOverflowPolicy;
         this.MessageExpiry = option.MessageExpiry;
         this.PublishConcurrency = option.PublishConcurrency;
-        this.m_retainedReplayCapacity = option.RetainedReplayCapacity;
 
         Dictionary<string, DistributeMessage> retained;
         lock (this.m_sync)
@@ -525,28 +527,26 @@ public class MqttBroker : DisposableObject
                     return;
                 }
 
-                var requests = message.SubscribeRequests;
                 var version5 = session.Version == MqttProtocolVersion.V500;
-                var matches = this.FindRetainedMatches(session, requests, version5);
-                var replayCapacity = this.m_retainedReplayCapacity;
-                if (matches != null && replayCapacity > 0)
+                var hasRetained = this.m_retained.Count != 0;
+                Dictionary<DistributeMessage, QosLevel> matches = null;
+                foreach (var request in message.SubscribeRequests)
                 {
-                    replayQueue = session.CurrentProtocol.GetRetainedReplayQueue(session);
-                    if (replayQueue.IsFull(replayCapacity))
-                    {
-                        throw new IOException("The MQTT retained-message replay queue is full.");
-                    }
-                }
-
-                foreach (var request in requests)
-                {
-                    this.AddSubscriber(request.Topic, new Subscription(session.Id, request.QosLevel,
+                    var isNew = this.RegisterSubscriber(request.Topic, new Subscription(session.Id, request.QosLevel,
                         version5 && request.RetainAsPublished));
                     ack.AddReturnCode(request.QosLevel);
+
+                    if (hasRetained && (!version5
+                        || request.RetainHandling == MqttRetainHandling.SendAtSubscribe
+                        || (isNew && request.RetainHandling == MqttRetainHandling.SendAtSubscribeIfNewSubscriptionOnly)))
+                    {
+                        this.MatchRetained(request.Topic, request.QosLevel, ref matches);
+                    }
                 }
 
                 if (matches != null)
                 {
+                    replayQueue = session.CurrentProtocol.GetRetainedReplayQueue(session);
                     retained = new List<DistributeMessage>(matches.Count);
                     foreach (var match in matches)
                     {
@@ -559,26 +559,9 @@ public class MqttBroker : DisposableObject
             }
 
             await session.SendMessageAsync(ack, token).ConfigureDefaultAwait();
-            if (retained == null)
+            if (retained != null && replayQueue.TryEnqueue(retained))
             {
-                return;
-            }
-
-            if (replayQueue != null)
-            {
-                if (replayQueue.TryEnqueue(retained))
-                {
-                    retained = null;
-                }
-                return;
-            }
-
-            while (retained.Count != 0)
-            {
-                var last = retained.Count - 1;
-                var item = retained[last];
-                retained.RemoveAt(last);
-                await session.PostAsync(item).ConfigureDefaultAwait();
+                retained = null;
             }
         }
         finally
@@ -593,46 +576,25 @@ public class MqttBroker : DisposableObject
         }
     }
 
-    /// <summary>在登记订阅前确定要重放的保留消息，同一报文中较早的过滤器视为已订阅。</summary>
-    private Dictionary<DistributeMessage, QosLevel> FindRetainedMatches(MqttSessionActor session,
-        IReadOnlyList<SubscribeRequest> requests, bool version5)
+    /// <summary>用当前过滤器匹配保留消息，精确主题直接从索引查找。</summary>
+    private void MatchRetained(string topicFilter, QosLevel qosLevel, ref Dictionary<DistributeMessage, QosLevel> matches)
     {
-        if (this.m_retained.Count == 0)
+        if (topicFilter.AsSpan().IndexOfAny('+', '#') < 0)
         {
-            return null;
+            if (this.m_retained.TryGetValue(topicFilter, out var stored))
+            {
+                AddRetainedMatch(ref matches, stored, qosLevel);
+            }
+            return;
         }
 
-        var seen = version5 && requests.Count > 1 ? new HashSet<string>(StringComparer.Ordinal) : null;
-        Dictionary<DistributeMessage, QosLevel> matches = null;
-        foreach (var request in requests)
+        foreach (var stored in this.m_retained.Values)
         {
-            var topic = request.Topic;
-            var firstInPacket = seen == null || seen.Add(topic);
-            if (version5 && request.RetainHandling != MqttRetainHandling.SendAtSubscribe
-                && (request.RetainHandling != MqttRetainHandling.SendAtSubscribeIfNewSubscriptionOnly
-                    || !firstInPacket || this.ContainsSubscriber(topic, new Subscription(session.Id))))
+            if (MqttExtension.IsTopicMatch(stored.TopicName, topicFilter))
             {
-                continue;
-            }
-
-            if (topic.AsSpan().IndexOfAny('+', '#') < 0)
-            {
-                if (this.m_retained.TryGetValue(topic, out var stored))
-                {
-                    AddRetainedMatch(ref matches, stored, request.QosLevel);
-                }
-                continue;
-            }
-
-            foreach (var stored in this.m_retained.Values)
-            {
-                if (MqttExtension.IsTopicMatch(stored.TopicName, topic))
-                {
-                    AddRetainedMatch(ref matches, stored, request.QosLevel);
-                }
+                AddRetainedMatch(ref matches, stored, qosLevel);
             }
         }
-        return matches;
     }
 
     /// <summary>同一订阅批次中匹配同一正文的过滤器合并，使用匹配项中最高的有效发布 QoS。</summary>

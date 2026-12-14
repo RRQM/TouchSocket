@@ -16,15 +16,6 @@ internal sealed class MqttRetainedReplayQueue(MqttActor.ProtocolState protocol, 
     /// <summary>固定发送失败所归属的连接。</summary>
     private readonly object m_owner = session.CallbackOwner;
 
-    /// <summary>订阅接收循环在登记订阅前检查待重放批次上限。</summary>
-    internal bool IsFull(int capacity)
-    {
-        lock (this.m_sync)
-        {
-            return this.m_pending?.Count >= capacity;
-        }
-    }
-
     /// <summary>确认包发出后接管批次和正文引用，关闭的连接拒绝接管。</summary>
     internal bool TryEnqueue(List<DistributeMessage> batch)
     {
@@ -34,14 +25,8 @@ internal sealed class MqttRetainedReplayQueue(MqttActor.ProtocolState protocol, 
             {
                 return false;
             }
-            if (this.m_drain == null)
-            {
-                this.m_drain = Task.Run(() => this.SendBatchesAsync(batch));
-            }
-            else
-            {
-                this.m_pending.Enqueue(batch);
-            }
+            this.m_pending.Enqueue(batch);
+            this.m_drain ??= Task.Run(this.SendBatchesAsync);
         }
         return true;
     }
@@ -82,13 +67,24 @@ internal sealed class MqttRetainedReplayQueue(MqttActor.ProtocolState protocol, 
         }
     }
 
-    /// <summary>一个批次落入发送循环后释放待处理槽位，每条消息完成自身 QoS 后再处理下一条。</summary>
-    private async Task SendBatchesAsync(List<DistributeMessage> batch)
+    /// <summary>按入队顺序发送批次，每条消息完成自身 QoS 后再处理下一条。</summary>
+    private async Task SendBatchesAsync()
     {
         var token = this.m_lifetime.Token;
         var publish = new MqttPublishMessage();
         while (true)
         {
+            List<DistributeMessage> batch;
+            lock (this.m_sync)
+            {
+                if (this.m_pending == null || this.m_pending.Count == 0)
+                {
+                    this.m_drain = null;
+                    return;
+                }
+                batch = this.m_pending.Dequeue();
+            }
+
             foreach (var message in batch)
             {
                 var payload = message.Payload;
@@ -127,16 +123,6 @@ internal sealed class MqttRetainedReplayQueue(MqttActor.ProtocolState protocol, 
                     lease.SafeDispose();
                     message.SafeDispose();
                 }
-            }
-
-            lock (this.m_sync)
-            {
-                if (this.m_pending == null || this.m_pending.Count == 0)
-                {
-                    this.m_drain = null;
-                    return;
-                }
-                batch = this.m_pending.Dequeue();
             }
         }
     }
