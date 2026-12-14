@@ -38,6 +38,7 @@ public class MqttMessageDiscardedEventArgs : PluginEventArgs
     /// <summary>
     /// 获取被丢弃的消息。
     /// </summary>
+    /// <remarks>外部存储的保留消息在正文读取前被丢弃时，仅提供主题、QoS 和保留标记。</remarks>
     public MqttArrivedMessage Message { get; }
 
     /// <summary>

@@ -81,6 +81,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IIdClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IOnlineClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IPipeTcpClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IReceiveClosedClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISender\IClientSender.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISender\IIdRequestInfoSender.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISender\IIdSender.cs" />

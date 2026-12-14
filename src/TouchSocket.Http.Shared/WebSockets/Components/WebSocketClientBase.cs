@@ -212,6 +212,11 @@ public abstract class WebSocketClientBase : HttpClientBase, IWebSocket
                 {
                     await this.OnWebSocketReceived(eventArgs).ConfigureDefaultAwait();
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested
+                    || transport is IReceiveClosedClient { ReceiveClosedToken.IsCancellationRequested: true })
+                {
+                    return;
+                }
                 catch (Exception ex)
                 {
                     this.Logger?.LogError(ex, ex.Message);

@@ -27,4 +27,25 @@ public class MqttTcpService : MqttTcpServiceBase
         base.LoadConfig(config);
         this.m_mqttBroker.LoadConfig(config.GetValue(MqttConfigExtension.MqttBrokerOptionProperty) ?? new MqttBrokerOption());
     }
+
+    /// <summary>等待连接退出前取消外部保留写入，连接退出后释放代理。</summary>
+    protected override void SafetyDispose(bool disposing)
+    {
+        try
+        {
+            if (disposing)
+            {
+                this.m_mqttBroker.CancelRetainedWrites();
+            }
+
+            base.SafetyDispose(disposing);
+        }
+        finally
+        {
+            if (disposing)
+            {
+                this.m_mqttBroker.Dispose();
+            }
+        }
+    }
 }

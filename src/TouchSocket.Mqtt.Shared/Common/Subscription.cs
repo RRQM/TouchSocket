@@ -22,18 +22,23 @@ public readonly struct Subscription : IEquatable<Subscription>
     /// </summary>
     /// <param name="clientId">订阅者的客户端标识。</param>
     /// <param name="qosLevel">订阅的服务质量等级，参见 <see cref="QosLevel"/>。</param>
-    public Subscription(string clientId, QosLevel qosLevel) : this(clientId)
+    public Subscription(string clientId, QosLevel qosLevel) : this(clientId, qosLevel, false)
     {
-        this.QosLevel = qosLevel;
     }
     /// <summary>
     /// 使用指定的客户端标识初始化一个新的 <see cref="Subscription"/> 实例。
     /// </summary>
     /// <param name="clientId">订阅者的客户端标识。</param>
-    public Subscription(string clientId)
+    public Subscription(string clientId) : this(clientId, default)
+    {
+    }
+
+    /// <summary>保存 MQTT 5 订阅请求的服务质量和实时转发选项。</summary>
+    internal Subscription(string clientId, QosLevel qosLevel, bool retainAsPublished)
     {
         this.ClientId = clientId ?? throw new ArgumentNullException(nameof(clientId));
-        this.QosLevel = default;
+        this.QosLevel = qosLevel;
+        this.RetainAsPublished = retainAsPublished;
     }
     /// <summary>
     /// 获取订阅者的客户端标识。
@@ -44,6 +49,9 @@ public readonly struct Subscription : IEquatable<Subscription>
     /// 获取订阅的服务质量等级。
     /// </summary>
     public QosLevel QosLevel { get; }
+
+    /// <summary>客户端是否要求实时转发保留发布报文的 RETAIN 位。</summary>
+    internal bool RetainAsPublished { get; }
 
     /// <inheritdoc/>
     public static bool operator !=(Subscription left, Subscription right)

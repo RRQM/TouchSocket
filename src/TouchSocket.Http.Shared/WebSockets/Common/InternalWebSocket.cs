@@ -15,7 +15,7 @@ using TouchSocket.Sockets;
 
 namespace TouchSocket.Http.WebSockets;
 
-internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSocket
+internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSocket, IReceiveClosedClient
 {
     private readonly bool m_autoReceive;
     private readonly IHttpSession m_httpClientBase;
@@ -49,6 +49,8 @@ internal sealed partial class InternalWebSocket : SafetyDisposableObject, IWebSo
     public ILogger Logger => this.Client.Logger;
     public bool Online { get; set; }
     public Protocol Protocol => Protocol.WebSocket;
+    /// <inheritdoc/>
+    public CancellationToken ReceiveClosedToken => (this.m_transport as IReceiveClosedClient)?.ReceiveClosedToken ?? CancellationToken.None;
     public IServiceProvider ServiceProvider => this.m_isServer ? this.m_httpSocketClient.ServiceProvider : this.m_httpClientBase.ServiceProvider;
     public string Version { get; set; }
 

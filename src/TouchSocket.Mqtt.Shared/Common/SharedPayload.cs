@@ -17,7 +17,7 @@ namespace TouchSocket.Mqtt;
 /// <summary>
 /// 表示一个共享的、支持引用计数的 Payload。
 /// </summary>
-internal sealed class SharedPayload : IDisposable
+internal class SharedPayload : IDisposable
 {
     private readonly ReadOnlySequence<byte> m_payload;
     private readonly byte[] m_payloadBuffer;
@@ -49,15 +49,24 @@ internal sealed class SharedPayload : IDisposable
     /// </summary>
     public ReadOnlySequence<byte> Payload => this.m_payload;
 
+    /// <summary>从仍然持有正文的索引中为一个队列条目取得引用。</summary>
+    internal void AddReference() => Interlocked.Increment(ref this.m_referenceCount);
+
     /// <inheritdoc/>
     public void Dispose()
     {
         if (Interlocked.Decrement(ref this.m_referenceCount) == 0)
         {
-            if (this.m_payloadBuffer != null)
-            {
-                ArrayPool<byte>.Shared.Return(this.m_payloadBuffer);
-            }
+            this.Release();
+        }
+    }
+
+    /// <summary>最后一个消费者退出时归还正文占用的资源。</summary>
+    protected virtual void Release()
+    {
+        if (this.m_payloadBuffer != null)
+        {
+            ArrayPool<byte>.Shared.Return(this.m_payloadBuffer);
         }
     }
 }

@@ -230,12 +230,20 @@ internal sealed partial class HttpSession
                 {
                     await (this.WebSocketReceived?.Invoke(this.m_webSocket, this.m_wsDataFrameEventArgs) ?? this.OnWebSocketReceived(this.m_webSocket, this.m_wsDataFrameEventArgs)).ConfigureDefaultAwait();
                 }
+                catch (OperationCanceledException) when (closedToken.IsCancellationRequested
+                    || transport is IReceiveClosedClient { ReceiveClosedToken.IsCancellationRequested: true })
+                {
+                    return;
+                }
                 catch (Exception ex)
                 {
                     this.Logger?.LogError(ex, ex.Message);
                     return;
                 }
             }
+        }
+        catch (OperationCanceledException) when (closedToken.IsCancellationRequested)
+        {
         }
         finally
         {

@@ -37,4 +37,12 @@ public class HttpContext
     /// Http响应
     /// </summary>
     public HttpResponse Response { get; }
+
+    /// <summary>
+    /// 获取 HTTP/2 服务端连接结束时取消的令牌。同一连接上的请求共用此令牌。
+    /// </summary>
+    /// <remarks>
+    /// HTTP/2 会话先取消此令牌，再等待在途请求完成。其他上下文返回 <see cref="CancellationToken.None"/>。
+    /// </remarks>
+    public CancellationToken ConnectionAborted { get; internal init; }
 }
