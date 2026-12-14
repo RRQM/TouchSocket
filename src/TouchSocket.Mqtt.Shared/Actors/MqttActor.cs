@@ -144,7 +144,12 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
             case MqttConnAckMessage ack: return new ValueTask(this.InputMqttConnAckMessageAsync(ack, cancellationToken));
             case MqttSubscribeMessage subscribe: return this.InputMqttSubscribeMessageAsync(subscribe, cancellationToken);
             case MqttUnsubscribeMessage unsubscribe: return this.InputMqttUnsubscribeMessageAsync(unsubscribe, cancellationToken);
-            case MqttDisconnectMessage disconnect: return new ValueTask(this.ProtectedMqttOnClosing(disconnect));
+            case MqttDisconnectMessage disconnect:
+                if (this is MqttSessionActor session && disconnect.ReasonCode != MqttReasonCode.DisconnectWithWillMessage)
+                {
+                    session.ClearWillMessage();
+                }
+                return new ValueTask(this.ProtectedMqttOnClosing(disconnect));
             case MqttPingRespMessage ping: return this.InputMqttPingRespMessageAsync(ping, cancellationToken);
             default: return this.CurrentProtocol.InputAsync(message);
         }
@@ -274,6 +279,19 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
                 }
             }
         }
+        internal bool TryRestore(ushort id, DistributeMessage message)
+        {
+            lock (this.m_sync)
+            {
+                if (this.m_disposed || this.m_messages.ContainsKey(id))
+                {
+                    return false;
+                }
+                this.m_messages.Add(id, message);
+                return true;
+            }
+        }
+
         internal bool Take(ushort id, out DistributeMessage message)
         {
             lock (this.m_sync)
@@ -287,22 +305,6 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
                 return true;
             }
         }
-
-        /// <summary>存储失败时将 QoS 2 正文还给仍存活的会话，以供重发 PUBREL 时处理。</summary>
-        internal bool TryRestore(ushort id, DistributeMessage message)
-        {
-            lock (this.m_sync)
-            {
-                if (this.m_disposed || this.m_messages.ContainsKey(id))
-                {
-                    return false;
-                }
-
-                this.m_messages.Add(id, message);
-                return true;
-            }
-        }
-
         public void Dispose()
         {
             lock (this.m_sync)

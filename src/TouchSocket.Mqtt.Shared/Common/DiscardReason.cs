@@ -30,5 +30,8 @@ public enum DiscardReason
     /// <summary>
     /// 消息发布失败。
     /// </summary>
-    PublishFailed
+    PublishFailed,
+
+    /// <summary>保留正文读取失败。丢弃通知仅携带主题和 QoS，正文为空。</summary>
+    RetainedReadFailed
 }

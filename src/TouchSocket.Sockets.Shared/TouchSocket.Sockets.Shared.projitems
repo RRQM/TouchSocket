@@ -73,6 +73,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\TouchSocketConfigExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IClientCollection.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IReceiveClosed.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IClosableClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IConnectableClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IConnectableService.cs" />
@@ -81,7 +82,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IIdClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IOnlineClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IPipeTcpClient.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IReceiveClosedClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISender\IClientSender.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISender\IIdRequestInfoSender.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISender\IIdSender.cs" />

@@ -19,7 +19,7 @@ namespace TouchSocket.Sockets;
 /// TcpClientBase 抽象基类，封装了TCP客户端的核心功能，包括连接、断开、数据收发、适配器设置、事件触发等。
 /// 该类实现了 ITcpSession 接口，并继承自 SetupConfigObject。
 /// </summary>
-public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IReceiveClosedClient
+public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IReceiveClosed
 {
     /// <summary>
     /// 构造函数用于初始化TcpClientBase类的实例。
@@ -174,10 +174,10 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
     #region 属性
 
     /// <inheritdoc/>
-    public CancellationToken ClosedToken => this.Transport?.ClosedToken ?? new CancellationToken(true);
+    public CancellationToken ReceiveClosedToken => (this.Transport as IReceiveClosed)?.ReceiveClosedToken ?? default;
 
     /// <inheritdoc/>
-    public CancellationToken ReceiveClosedToken => (this.Transport as IReceiveClosedClient)?.ReceiveClosedToken ?? CancellationToken.None;
+    public CancellationToken ClosedToken => this.Transport?.ClosedToken ?? new CancellationToken(true);
 
     /// <inheritdoc/>
     public SingleStreamDataHandlingAdapter DataHandlingAdapter => this.m_dataHandlingAdapter;
@@ -464,8 +464,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
 
                     reader.Clear();
                 }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested
-                    || transport is IReceiveClosedClient { ReceiveClosedToken.IsCancellationRequested: true })
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || this.ReceiveClosedToken.IsCancellationRequested)
                 {
                     return;
                 }

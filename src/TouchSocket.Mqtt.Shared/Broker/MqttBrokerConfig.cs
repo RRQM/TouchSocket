@@ -17,11 +17,18 @@ namespace TouchSocket.Mqtt;
 /// </summary>
 public sealed class MqttBrokerOption
 {
+    /// <summary>启动前配置的独占存储。空值使用内存，外部存储由调用方管理。</summary>
+    public IMqttRetainedStore RetainedStore { get; set; }
+
+    /// <summary>单次保留消息读写（含排队）的超时，默认 30 秒。存储必须响应取消。</summary>
+    public TimeSpan RetainedStoreTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
     private int m_messageCapacity = 1000;
     private QueueOverflowPolicy m_queueOverflowPolicy = QueueOverflowPolicy.DropNewest;
 
     /// <summary>
-    /// 获取或设置消息队列的最大容量。达到上限时，新消息将被丢弃。默认值为 1000。
+    /// 每个会话的实时消息上限，也是待处理保留重放批次的独立上限，默认 1000。
+    /// 实时消息按 QueueOverflowPolicy 处理。重放批次满时通过 SUBACK 拒绝需要重放的订阅。
     /// </summary>
     public int MessageCapacity
     {
@@ -54,13 +61,4 @@ public sealed class MqttBrokerOption
     /// 设置为 <see cref="TimeSpan.Zero"/> 时禁用自动清除。
     /// </summary>
     public TimeSpan SessionExpiry { get; set; }
-
-    /// <summary>
-    /// 获取或设置保留消息的正文存储。空值使用内置内存存储。
-    /// </summary>
-    /// <remarks>
-    /// 调用方管理存储实例的生命周期，Broker 管理返回的正文句柄。加载不同的存储实例会清空当前保留索引，
-    /// 已经排队的重放继续持有其正文版本。
-    /// </remarks>
-    public IMqttRetainedStore RetainedStore { get; set; }
 }

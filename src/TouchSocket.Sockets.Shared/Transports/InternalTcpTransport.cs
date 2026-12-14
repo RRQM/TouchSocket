@@ -17,17 +17,19 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace TouchSocket.Sockets;
 
-internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
+internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosed
 {
+    private ReceiveClosedSignal m_receiveClosed;
+
+    /// <inheritdoc/>
+    public CancellationToken ReceiveClosedToken => this.m_receiveClosed.Token;
+
     private readonly bool m_bufferOnDemand;
     private readonly object m_closeTaskLock = new object();
+    private Socket m_socket;
     private readonly TcpCore m_tcpCore;
     private PipeReader m_reader;
-    /// <summary>缓存按需创建的接收令牌，调用方可在连接关闭后继续使用它。</summary>
-    private CancellationToken m_receiveClosedToken;
     private Task m_shutdownTask;
-    /// <summary>待关闭的套接字，由取得引用的调用方负责释放。</summary>
-    private Socket m_socket;
     private PipeWriter m_writer;
 
     public InternalTcpTransport(TcpCore tcpCore, TransportOption option) : base(option)
@@ -43,34 +45,6 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
     /// 获取用于读取数据的管道读取器
     /// </summary>
     public override PipeReader Reader => this.m_reader ?? base.Reader;
-
-    /// <inheritdoc/>
-    /// <remarks>在线程池执行取消回调，使套接字收发任务可以独立退出。</remarks>
-    public CancellationToken ReceiveClosedToken
-    {
-        get
-        {
-            lock (this.m_closeTaskLock)
-            {
-                if (this.m_receiveClosedToken.CanBeCanceled)
-                {
-                    return this.m_receiveClosedToken;
-                }
-
-                var receiveTask = this.ReceiveTask;
-                if (receiveTask.IsCompleted)
-                {
-                    return new CancellationToken(canceled: true);
-                }
-
-                var source = new CancellationTokenSource();
-                this.m_receiveClosedToken = source.Token;
-                _ = receiveTask.ContinueWith(static (_, state) => { ((CancellationTokenSource)state).SafeCancel(); },
-                    source, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-                return this.m_receiveClosedToken;
-            }
-        }
-    }
 
     /// <summary>
     /// 获取是否使用SSL
@@ -165,31 +139,33 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
         this.UseSsl = true;
     }
 
-    /// <summary>停止底层收发并唤醒明文和 TLS 的挂起读写。传输故障可中止正在排空的主动关闭。</summary>
-    /// <param name="error">传输故障。正常关闭时发送 FIN 并给剩余数据留出发送时间。</param>
-    private void StopTransport(Exception error = null)
+    // 故障不能等待发送管道排空，另一方向可能正阻塞在套接字上。
+    private void Abort(Exception error)
     {
-        if (error != null)
-        {
-            var message = error is SocketException ? TouchSocket.Core.Strings.RemoteEndpointDisconnected : error.Message;
-            this.TrySetClosedEventArgs(new ClosedEventArgs(message, error));
-        }
+        this.TrySetClosedEventArgs(new ClosedEventArgs(error.Message, error));
+        Interlocked.Exchange(ref this.m_socket, null).SafeDispose();
+        this.SignalClose();
+        this.m_reader?.CancelPendingRead();
+        this.m_writer?.CancelPendingFlush();
+    }
 
-        var socket = Interlocked.Exchange(ref this.m_socket, null);
-        if (socket == null)
-        {
-            return;
-        }
-
+    /// <summary>
+    /// 同步关闭连接
+    /// </summary>
+    /// <returns>操作结果</returns>
+    public Result Close()
+    {
         try
         {
-            this.SignalClose();
-        }
-        finally
-        {
+            var socket = Interlocked.Exchange(ref this.m_socket, null);
+            if (socket == null)
+            {
+                return Result.Success;
+            }
+
             try
             {
-                if (error == null && socket.Connected)
+                if (socket.Connected)
                 {
                     socket.LingerState = new LingerOption(true, 1);
                     socket.Shutdown(SocketShutdown.Send);
@@ -201,14 +177,17 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
 
             try
             {
-                socket.Close(error == null ? 1000 : 0);
+                socket.Close(1000);
+                return Result.Success;
             }
-            catch
+            catch (Exception ex)
             {
+                return Result.FromException(ex);
             }
-
-            this.m_reader?.CancelPendingRead();
-            this.m_writer?.CancelPendingFlush();
+        }
+        catch (Exception ex)
+        {
+            return Result.FromException(ex);
         }
     }
 
@@ -217,7 +196,8 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
     {
         try
         {
-            if (this.TryBeginClose(msg) && Volatile.Read(ref this.m_socket) != null)
+            var began = this.TryBeginClose(msg);
+            if (began && Volatile.Read(ref this.m_socket) != null)
             {
                 try
                 {
@@ -238,7 +218,10 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
                 }
                 finally
                 {
-                    this.StopTransport();
+                    this.SignalClose();
+                    this.Close();
+                    this.m_reader?.CancelPendingRead();
+                    this.m_writer?.CancelPendingFlush();
                 }
             }
 
@@ -259,24 +242,29 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
     }
 
     /// <summary>
-    /// 运行底层接收循环。远端 FIN 完成接收方向，收发故障终止整条连接。
+    /// 运行接收循环，优化了ValueTask的快速路径处理
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     protected override async Task RunReceive(CancellationToken cancellationToken)
     {
+
         var pipeWriter = this.m_pipeReceive.Writer;
         Exception error = null;
+        var loopCount = 0;
 
         try
         {
             while (!cancellationToken.IsCancellationRequested)
             {
+                loopCount++;
+
                 if (this.m_bufferOnDemand)
                 {
                     var waitResult = await this.m_tcpCore.WaitForDataAsync().ConfigureDefaultAwait();
 
                     if (waitResult.SocketError != SocketError.Success)
                     {
+                        this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
                         error = new SocketException((int)waitResult.SocketError);
                         break;
                     }
@@ -298,37 +286,54 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
                     result = await receiveTask.ConfigureDefaultAwait();
                 }
 
-                if (result.SocketError != SocketError.Success)
+                if (result.SocketError == SocketError.Success)
                 {
-                    error = new SocketException((int)result.SocketError);
-                    break;
-                }
+                    if (result.BytesTransferred == 0)
+                    {
+                        // 远程连接已断开（收到 FIN）
+                        this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
+                        break;
+                    }
 
-                if (result.BytesTransferred == 0)
+                    // 更新接收计数器
+                    this.m_receiveCounter.Increment(result.BytesTransferred);
+
+                    // 推进缓冲区指针
+                    pipeWriter.Advance(result.BytesTransferred);
+
+                    // 刷新数据到管道
+                    var flushTask = pipeWriter.FlushAsync(cancellationToken);
+
+                    FlushResult flushResult;
+
+                    // 快速路径：如果刷新同步完成
+                    if (flushTask.IsCompleted)
+                    {
+                        flushResult = flushTask.Result;
+                    }
+                    else
+                    {
+                        // 慢速路径：异步等待刷新
+                        flushResult = await flushTask.ConfigureDefaultAwait();
+                    }
+
+                    if (flushResult.IsCompleted || flushResult.IsCanceled)
+                    {
+                        break;
+                    }
+                }
+                else
                 {
-                    // 远程连接已断开（收到 FIN）
+                    // 处理接收失败的情况
                     this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
-                    break;
-                }
-
-                // 更新接收计数器
-                this.m_receiveCounter.Increment(result.BytesTransferred);
-
-                // 推进缓冲区指针
-                pipeWriter.Advance(result.BytesTransferred);
-
-                var flushTask = pipeWriter.FlushAsync(cancellationToken);
-                var flushResult = flushTask.IsCompleted
-                    ? flushTask.Result
-                    : await flushTask.ConfigureDefaultAwait();
-                if (flushResult.IsCompleted || flushResult.IsCanceled)
-                {
+                    error = new SocketException((int)result.SocketError);
                     break;
                 }
             }
         }
         catch (Exception ex)
         {
+            this.TrySetClosedEventArgs(new ClosedEventArgs(ex.Message, ex));
             error = ex;
         }
         finally
@@ -337,22 +342,19 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
             // 这确保 ReceiveLoopAsync 中的 ReadAsync(CancellationToken.None) 不会永久阻塞：
             // 当 FlushAsync 因 CancelPendingFlush() 返回 IsCanceled=true 而 break 退出时，
             // 若不在此处 Complete，而 CancelPendingRead() 标志已被消费，则 ReceiveLoopAsync 将死锁。
-            try
+            this.m_receiveClosed.Complete();
+            if (error != null && !cancellationToken.IsCancellationRequested)
             {
-                if (error != null && !cancellationToken.IsCancellationRequested)
-                {
-                    this.StopTransport(error);
-                }
+                this.Abort(error);
             }
-            finally
-            {
-                await pipeWriter.CompleteAsync(error).ConfigureDefaultAwait();
-            }
+            await CompleteReceivePipeAsync(pipeWriter, error).ConfigureDefaultAwait();
+
+            // 收到 FIN 后仍允许上层处理剩余请求并发送响应，由会话结束时关闭传输层。
         }
     }
 
     /// <summary>
-    /// 运行发送循环，写入失败时通知连接关闭。
+    /// 运行发送循环，优化了ValueTask的快速路径处理
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     protected override async Task RunSend(CancellationToken cancellationToken)
@@ -390,27 +392,21 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
                     break;
                 }
 
-                // 发送数据
                 await this.m_tcpCore.SendAsync(readResult.Buffer).ConfigureDefaultAwait();
-
-                // 推进读取位置
-                pipeReader.AdvanceTo(readResult.Buffer.End);
-
-                // 更新发送计数器
                 this.m_sentCounter.Increment(readResult.Buffer.Length);
-
+                pipeReader.AdvanceTo(readResult.Buffer.End);
                 if (readResult.IsCompleted)
                 {
                     break;
                 }
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
-            error = ex;
             if (!cancellationToken.IsCancellationRequested)
             {
-                this.StopTransport(ex);
+                error = ex;
+                this.Abort(ex);
             }
         }
         finally
@@ -423,6 +419,23 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
             // 发送循环退出时取消接收管道的挂起 Flush，
             // 确保 RunReceive 在背压场景（消费方慢导致 FlushAsync 阻塞）下也能立即解除阻塞。
             this.m_pipeReceive.Writer.CancelPendingFlush();
+        }
+    }
+
+    /// <summary>
+    /// 完成接收管道的辅助方法，优化异常处理路径
+    /// </summary>
+    /// <param name="pipeWriter">管道写入器</param>
+    /// <param name="exception">可选的异常</param>
+    private static async ValueTask CompleteReceivePipeAsync(PipeWriter pipeWriter, Exception exception)
+    {
+        if (exception == null)
+        {
+            await pipeWriter.CompleteAsync().ConfigureDefaultAwait();
+        }
+        else
+        {
+            await pipeWriter.CompleteAsync(exception).ConfigureDefaultAwait();
         }
     }
 

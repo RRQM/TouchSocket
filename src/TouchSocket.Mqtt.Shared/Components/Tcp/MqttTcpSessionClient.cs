@@ -112,7 +112,7 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
         var mqttActor = this.m_mqttActor;
         if (mqttActor is not null)
         {
-            await mqttActor.CloseConnectionAsync(this.CleanSession, this.Logger).ConfigureDefaultAwait();
+            await mqttActor.CloseConnectionAsync(this, this.CleanSession, this.Logger).ConfigureDefaultAwait();
             await this.PluginManager.RaiseIMqttClosedPluginAsync(this.ServiceProvider, this, new MqttClosedEventArgs(e.Message)).ConfigureDefaultAwait();
         }
         await base.OnTcpClosed(e).ConfigureDefaultAwait();
@@ -144,8 +144,8 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
                 this.m_cleanSession = mqttConnectMessage.CleanSession;
                 var actor = this.m_mqttBroker.GetOrCreateMqttSessionActor(mqttConnectMessage.ClientId);
                 actor.ReleaseConnection();
+                actor.CallbackOwner = this;
                 actor.ConnectionClosedToken = this.ClosedToken;
-                actor.PublisherConnection = this;
 
                 actor.OutputSendAsync = this.PrivateMqttOnSend;
                 actor.OutputSendValueTaskAsync = this.PrivateMqttOnSendValueAsync;

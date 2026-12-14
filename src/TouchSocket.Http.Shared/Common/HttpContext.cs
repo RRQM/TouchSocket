@@ -38,11 +38,10 @@ public class HttpContext
     /// </summary>
     public HttpResponse Response { get; }
 
-    /// <summary>
-    /// 获取 HTTP/2 服务端连接结束时取消的令牌。同一连接上的请求共用此令牌。
-    /// </summary>
-    /// <remarks>
-    /// HTTP/2 会话先取消此令牌，再等待在途请求完成。其他上下文返回 <see cref="CancellationToken.None"/>。
-    /// </remarks>
-    public CancellationToken ConnectionAborted { get; internal init; }
+    /// <summary>服务端连接终止时取消。同一 HTTP/2 连接上的请求共享此令牌。</summary>
+    public CancellationToken ConnectionAborted { get; internal set; }
+
+    /// <summary>请求终止时取消，包含 HTTP/2 流重置。没有独立请求信号时与连接令牌相同。</summary>
+    /// <remarks>HTTP/1 对端停止发送仍允许返回响应。如需监听半关闭，可通过客户端的 IReceiveClosed 获取接收结束令牌。</remarks>
+    public CancellationToken RequestAborted { get; internal set; }
 }

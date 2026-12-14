@@ -36,6 +36,8 @@ internal sealed partial class HttpSession
     private bool m_http2GoAwaySent;
     private CancellationToken m_http2ClosedToken;
     private PipeReader m_http2ServerReader = null!;
+    // 已分发的流仍可收到 RST_STREAM，读帧与请求结束并发访问此表。
+    private readonly Dictionary<int, CancellationTokenSource> m_http2ActiveStreams = new();
     private readonly List<Task> m_http2Requests = new();
     private readonly SemaphoreSlim m_http2ResponseLock = new(1, 1);
 
@@ -157,17 +159,15 @@ internal sealed partial class HttpSession
             var response = new Http2HttpResponse(streamId, this, closedToken);
             var httpContext = new HttpContext(request, response)
             {
-                ConnectionAborted = closedToken
+                ConnectionAborted = this.m_http2ClosedToken,
+                RequestAborted = closedToken
             };
 
             try
             {
-                var handling = this.ReceivedHttpRequest is { } handler
-                    ? handler(httpContext)
-                    : this.OnReceivedHttpRequest(httpContext);
-                await handling.ConfigureDefaultAwait();
-
-                if (!response.Responsed)
+                closedToken.ThrowIfCancellationRequested();
+                await (this.ReceivedHttpRequest?.Invoke(httpContext) ?? this.OnReceivedHttpRequest(httpContext)).ConfigureDefaultAwait();
+                if (!response.Responsed && !closedToken.IsCancellationRequested)
                 {
                     await this.Http2SendResponseAsync(streamId,
                         new[] { new Http2Header(":status", "200") },
@@ -181,7 +181,7 @@ internal sealed partial class HttpSession
             catch (Exception ex)
             {
                 this.Logger?.LogError(ex, ex.Message);
-                if (!response.Responsed)
+                if (!response.Responsed && !closedToken.IsCancellationRequested)
                 {
                     try
                     {
@@ -464,6 +464,12 @@ internal sealed partial class HttpSession
             this.m_http2Streams.Remove(header.StreamId);
             state.Dispose();
         }
+        CancellationTokenSource active;
+        lock (this.m_http2ActiveStreams)
+        {
+            this.m_http2ActiveStreams.TryGetValue(header.StreamId, out active);
+        }
+        active?.SafeCancel();
     }
 
     private void Http2TryDispatch(int streamId, ServerStreamState state)
@@ -473,10 +479,28 @@ internal sealed partial class HttpSession
             return;
         }
 
-        var closedToken = this.m_http2ClosedToken;
-        this.m_http2Requests.RemoveAll(task => task.IsCompleted);
-        this.m_http2Requests.Add(Task.Run(() => this.HandleHttp2RequestAsync(streamId, state, closedToken)));
+        var aborted = CancellationTokenSource.CreateLinkedTokenSource(this.m_http2ClosedToken);
+        lock (this.m_http2ActiveStreams)
+        {
+            this.m_http2ActiveStreams.Add(streamId, aborted);
+        }
         this.m_http2Streams.Remove(streamId);
+        this.m_http2Requests.RemoveAll(static task => task.IsCompleted);
+        this.m_http2Requests.Add(Task.Run(async () =>
+        {
+            try
+            {
+                await this.HandleHttp2RequestAsync(streamId, state, aborted.Token).ConfigureDefaultAwait();
+            }
+            finally
+            {
+                lock (this.m_http2ActiveStreams)
+                {
+                    this.m_http2ActiveStreams.Remove(streamId);
+                }
+                aborted.Dispose();
+            }
+        }));
     }
 
     private static ReadOnlyMemory<byte> Http2ExtractServerHeaderFragment(Http2FrameHeader header, ReadOnlyMemory<byte> payload)

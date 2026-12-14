@@ -29,7 +29,7 @@ namespace TouchSocket.Sockets;
 /// <seealso cref="IClient"/>
 /// <seealso cref="IIdClient"/>
 [DebuggerDisplay("Id={Id},IP={IP},Port={Port}")]
-public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject, ITcpSession, ITcpListenableClient, IIdClient, IReceiveClosedClient
+public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject, ITcpSession, ITcpListenableClient, IIdClient, IReceiveClosed
 {
     /// <summary>
     /// TcpSessionClientBase 类的构造函数。
@@ -64,6 +64,9 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
     #endregion 变量
 
     #region 属性
+
+    /// <inheritdoc/>
+    public CancellationToken ReceiveClosedToken => (this.m_transport as IReceiveClosed)?.ReceiveClosedToken ?? default;
 
     /// <inheritdoc/>
     public CancellationToken ClosedToken => this.m_transport == null ? new CancellationToken(true) : this.m_transport.ClosedToken;
@@ -106,9 +109,6 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
 
     /// <inheritdoc/>
     public Protocol Protocol { get; protected set; }
-
-    /// <inheritdoc/>
-    public CancellationToken ReceiveClosedToken => this.m_transport?.ReceiveClosedToken ?? CancellationToken.None;
 
     /// <inheritdoc/>
     public EndPoint RemoteEndPoint => this.m_remoteEndPoint;
@@ -601,8 +601,7 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
 
                     reader.Clear();
                 }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested
-                    || transport is IReceiveClosedClient { ReceiveClosedToken.IsCancellationRequested: true })
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || this.ReceiveClosedToken.IsCancellationRequested)
                 {
                     return;
                 }

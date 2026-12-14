@@ -7,23 +7,20 @@
     <Compile Include="$(MSBuildThisFileDirectory)Actors\MqttActor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actors\MqttActor.Protocol.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actors\MqttClientActor.cs" />
-    <!-- 独立重放队列与 MQTT 会话一起编译。 -->
-    <Compile Include="$(MSBuildThisFileDirectory)Actors\MqttRetainedReplayQueue.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actors\MqttSessionActor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Adapter\MqttAdapter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Adapter\MqttWebSocketAdapter.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Broker\IMqttRetainedPayload.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Broker\FileMqttRetainedStore.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Broker\IMqttRetainedStore.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Broker\MqttBroker.Retained.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Broker\MqttBroker.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Broker\MqttBrokerConfig.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Broker\MqttRetainedWriteException.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\DiscardReason.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\DistributeMessage.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\MqttArrivedMessage.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\MqttUtility.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\QueueOverflowPolicy.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\SharedPayload.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Common\StoredRetainedPayload.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\SubscribeRequest.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\Subscription.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\ThreadSafeTopicSubscriptions.cs" />

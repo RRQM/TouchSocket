@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 
 using System.Buffers;
-using TouchSocket.Sockets;
 
 namespace TouchSocket.Mqtt;
 
@@ -23,7 +22,9 @@ public class MqttSessionActor : MqttActor
     internal static object CurrentOwner => s_discardCallback.Value?.Owner ?? s_currentWorker.Value?.CurrentClient;
     internal static MqttBroker CurrentBroker => s_discardCallback.Value?.Actor.MqttBroker ?? s_currentWorker.Value?.Options;
     private readonly object m_sync = new();
-    private Queue<DistributeMessage> m_queue = new();
+    private readonly Queue<DistributeMessage> m_queue = new();
+    private readonly Queue<MqttBroker.Replay> m_replays = new();
+    private bool m_preferLive;
     private readonly Queue<Worker> m_waiters = new();
     private readonly MqttBroker m_mqttBroker;
     private int m_messageCapacity = 1000;
@@ -60,11 +61,37 @@ public class MqttSessionActor : MqttActor
     /// <summary>是否恢复已有会话。</summary>
     public bool SessionPresent => this.m_sessionPresent;
     internal Task Completion { get; }
+
+    // 每条连接串行处理 SUBSCRIBE，只有投递工作线程消费游标。
+    internal bool HasReplayCapacity
+    {
+        get { lock (this.m_sync) { return this.m_replays.Count < this.MessageCapacity; } }
+    }
+
+    internal void EnqueueReplay(MqttBroker.Replay replay)
+    {
+        lock (this.m_sync)
+        {
+            if (!this.m_disposed && this.Online && ReferenceEquals(replay.Protocol, this.CurrentProtocol))
+            {
+                this.m_replays.Enqueue(replay);
+                this.WakeAll();
+            }
+        }
+    }
+
+    private void ReleaseReplay(MqttBroker.Replay replay, bool finished)
+    {
+        lock (this.m_sync)
+        {
+            replay.Busy = false;
+            if (finished && this.m_replays.Count > 0 && this.m_replays.Peek() == replay)
+            {
+                this.m_replays.Dequeue();
+            }
+        }
+    }
     internal object CallbackOwner { get; set; }
-
-    /// <summary>当前发布连接，用于外部保留写入按需观察接收结束。</summary>
-    internal IClosableClient PublisherConnection { get; set; }
-
     internal Action BeginPublish { get; set; }
     internal Action EndPublish { get; set; }
     internal void ClearConnectionCallbacks(object owner)
@@ -121,74 +148,55 @@ public class MqttSessionActor : MqttActor
         will?.Dispose();
     }
     /// <summary>断开当前连接，保留订阅和入站 QoS 2 状态。</summary>
-    public async Task Deactivate()
+    public Task Deactivate() => this.DetachAsync(false, default);
+
+    internal async Task CloseConnectionAsync(object owner, bool cleanSession, ILogger logger, CancellationToken stopping = default)
     {
-        using var will = this.DetachConnection();
-        if (will != null)
-        {
-            await this.m_mqttBroker.ForwardMessageAsync(will).ConfigureDefaultAwait();
-        }
-    }
-
-    /// <summary>解除传输回调并清理临时会话，然后尝试发布遗嘱。</summary>
-    internal async Task CloseConnectionAsync(bool cleanSession, ILogger logger)
-    {
-        this.CancelPendingOperations();
-        this.OutputSendAsync = null;
-        this.OutputSendValueTaskAsync = null;
-        this.Connecting = null;
-        this.Connected = null;
-        this.MessageArrived = null;
-        this.MessageDiscarded = null;
-        this.Closing = null;
-
-        using var will = this.DetachConnection();
-        if (cleanSession)
-        {
-            this.m_mqttBroker.RemoveMqttSessionActor(this);
-        }
-
-        if (will == null)
+        if (!ReferenceEquals(this.CallbackOwner, owner))
         {
             return;
         }
-
+        this.CancelPendingOperations();
+        this.ClearConnectionCallbacks(owner);
         try
         {
-            await this.m_mqttBroker.ForwardMessageAsync(will).ConfigureDefaultAwait();
+            await this.DetachAsync(cleanSession, stopping).ConfigureDefaultAwait();
         }
-        catch (OperationCanceledException ex) when (ex.CancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
         }
         catch (Exception ex)
         {
-            logger?.LogError(ex, "Failed to publish the MQTT will message for client {ClientId}.", this.Id);
+            logger?.LogError(ex, "Failed to publish the MQTT will for {ClientId}.", this.Id);
         }
     }
 
-    /// <summary>标记会话离线并移交遗嘱，由断开方完成发布和释放。</summary>
-    private DistributeMessage DetachConnection()
+    private async Task DetachAsync(bool cleanSession, CancellationToken stopping)
     {
         DistributeMessage will;
         lock (this.m_sync)
         {
             this.m_active = false;
+            this.m_replays.Clear();
             this.Online = false;
-            this.PublisherConnection = null;
             this.m_offlineSince = DateTimeOffset.UtcNow;
             will = this.m_will;
             this.m_will = null;
         }
         this.ReleaseConnection();
-        return will;
+        using (will)
+        {
+            if (cleanSession)
+            {
+                this.m_mqttBroker.Remove(this.Id, this);
+            }
+            if (will != null)
+            {
+                await this.m_mqttBroker.ForwardAsync(will, this.Id, stopping).ConfigureDefaultAwait();
+            }
+        }
     }
     internal ValueTask PostDistributeMessageAsync(DistributeMessage message) => this.PostAsync(message);
-
-    /// <summary>仅在重放所属连接仍有效时，用会话的现有丢弃通知返回发送失败。</summary>
-    internal ValueTask ReportRetainedReplayFailureAsync(DistributeMessage message, object owner, ReadOnlySequence<byte> payload)
-        => ReferenceEquals(this.CallbackOwner, owner)
-            ? this.NotifyDiscardedAsync(this.MessageDiscarded, message, DiscardReason.PublishFailed, owner, payload)
-            : default;
 #if NET6_0_OR_GREATER
     [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
 #endif
@@ -197,34 +205,35 @@ public class MqttSessionActor : MqttActor
         DistributeMessage discard = null;
         object owner = null;
         Action endPublish = null;
-        Func<MqttSessionActor, MqttMessageDiscardedEventArgs, Task> callback = null;
+        Func<MqttSessionActor, MqttMessageDiscardedEventArgs, Task> callback;
         lock (this.m_sync)
         {
-            if (this.m_disposed)
+            if (this.m_disposed) { message.Dispose(); return; }
+            callback = this.MessageDiscarded;
+            if (this.m_queue.Count >= Math.Max(1, this.MessageCapacity))
             {
-                discard = message;
+                if (this.QueueOverflowPolicy == QueueOverflowPolicy.DropNewest)
+                {
+                    discard = message;
+                }
+                else
+                {
+                    discard = this.m_queue.Dequeue();
+                }
             }
-            else
+            if (!ReferenceEquals(discard, message))
             {
-                callback = this.MessageDiscarded;
-                if (this.m_queue.Count >= Math.Max(1, this.MessageCapacity))
+                this.m_queue.Enqueue(message);
+                if (this.Online && this.m_active && this.m_waiters.Count != 0)
                 {
-                    discard = this.QueueOverflowPolicy == QueueOverflowPolicy.DropNewest ? message : this.m_queue.Dequeue();
+                    this.m_waiters.Dequeue().Signal.Set(true);
                 }
-                if (!ReferenceEquals(discard, message))
-                {
-                    this.m_queue.Enqueue(message);
-                    if (this.Online && this.m_active && this.m_waiters.Count != 0)
-                    {
-                        this.m_waiters.Dequeue().Signal.Set(true);
-                    }
-                }
-                if (discard != null && callback != null)
-                {
-                    owner = this.CallbackOwner;
-                    this.BeginPublish?.Invoke();
-                    endPublish = this.EndPublish;
-                }
+            }
+            if (discard != null && callback != null)
+            {
+                owner = this.CallbackOwner;
+                this.BeginPublish?.Invoke();
+                endPublish = this.EndPublish;
             }
         }
         if (discard != null)
@@ -236,19 +245,16 @@ public class MqttSessionActor : MqttActor
 #if NET6_0_OR_GREATER
     [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
 #endif
-    private async ValueTask NotifyDiscardedAsync(Func<MqttSessionActor, MqttMessageDiscardedEventArgs, Task> callback,
-        DistributeMessage message, DiscardReason reason, object owner, ReadOnlySequence<byte> storedPayload = default)
+    private async ValueTask NotifyDiscardedAsync(Func<MqttSessionActor, MqttMessageDiscardedEventArgs, Task> callback, MqttArrivedMessage message, DiscardReason reason, object owner)
     {
         if (callback is null)
         {
             return;
         }
 
-        var discarded = storedPayload.IsEmpty ? message :
-            new MqttArrivedMessage(message.TopicName, message.QosLevel, message.Retain, storedPayload);
         var previous = s_discardCallback.Value;
         s_discardCallback.Value = new DiscardCallback(this, owner);
-        try { await callback(this, new MqttMessageDiscardedEventArgs(this.Id, discarded, reason)).ConfigureDefaultAwait(); }
+        try { await callback(this, new MqttMessageDiscardedEventArgs(this.Id, message, reason)).ConfigureDefaultAwait(); }
         finally { s_discardCallback.Value = previous; }
     }
     private sealed class DiscardCallback
@@ -269,23 +275,17 @@ public class MqttSessionActor : MqttActor
     {
         if (disposing)
         {
-            Queue<DistributeMessage> queued;
             lock (this.m_sync)
             {
                 this.m_disposed = true;
-                queued = this.m_queue;
-                this.m_queue = null;
+                this.m_replays.Clear();
+                while (this.m_queue.Count != 0)
+                {
+                    this.m_queue.Dequeue().Dispose();
+                }
+
                 this.WakeAll();
             }
-
-            if (queued != null)
-            {
-                while (queued.Count != 0)
-                {
-                    queued.Dequeue().Dispose();
-                }
-            }
-
             this.ClearWillMessage();
         }
         base.Dispose(disposing);
@@ -354,8 +354,7 @@ public class MqttSessionActor : MqttActor
 #endif
     protected override async ValueTask PublishMessageArrivedAsync(MqttArrivedMessage message)
     {
-        await this.m_mqttBroker.ForwardMessageAsync(message, this.PublisherConnection,
-            retryOnStorageFailure: message.QosLevel == QosLevel.ExactlyOnce).ConfigureDefaultAwait();
+        await this.m_mqttBroker.ForwardAsync(message, this.Id, this.ConnectionClosedToken).ConfigureDefaultAwait();
         await base.PublishMessageArrivedAsync(message).ConfigureDefaultAwait();
     }
     private sealed class Worker
@@ -373,6 +372,8 @@ public class MqttSessionActor : MqttActor
             while (true)
             {
                 DistributeMessage message = null;
+                MqttBroker.Replay replay = null;
+                var replayFinished = false;
                 ProtocolState protocol;
                 object client;
                 Action endPublish;
@@ -389,8 +390,17 @@ public class MqttSessionActor : MqttActor
                     client = this.m_state.CallbackOwner;
                     endPublish = this.m_state.EndPublish;
                     discarded = this.m_state.MessageDiscarded;
-                    if (protocol != null && this.m_state.m_queue.Count != 0)
+                    if (protocol != null && this.m_state.m_replays.Count > 0 &&
+                        !this.m_state.m_replays.Peek().Busy && (!this.m_state.m_preferLive || this.m_state.m_queue.Count == 0))
                     {
+                        replay = this.m_state.m_replays.Peek();
+                        replay.Busy = true;
+                        this.m_state.m_preferLive = true;
+                        this.m_state.BeginPublish?.Invoke();
+                    }
+                    else if (protocol != null && this.m_state.m_queue.Count != 0)
+                    {
+                        this.m_state.m_preferLive = false;
                         message = this.m_state.m_queue.Dequeue();
                         this.m_state.BeginPublish?.Invoke();
                     }
@@ -401,70 +411,66 @@ public class MqttSessionActor : MqttActor
                         this.m_state.m_waiters.Enqueue(this);
                     }
                 }
-                if (message is null) { await wait.ConfigureDefaultAwait(); continue; }
+                if (message is null && replay is null) { await wait.ConfigureDefaultAwait(); continue; }
                 this.CurrentClient = client;
-                IMemoryOwner<byte> storedBuffer = null;
                 try
                 {
+                    if (replay != null)
+                    {
+                        replayFinished = true;
+                        if (replay.Protocol != protocol)
+                        {
+                            continue;
+                        }
+                        replay.Reading = default;
+                        try
+                        {
+                            message = await this.Options.NextReplayAsync(replay, this.m_state.Id).ConfigureDefaultAwait();
+                        }
+                        catch (OperationCanceledException) when (protocol.ClosedToken.IsCancellationRequested)
+                        {
+                            continue;
+                        }
+                        catch (Exception) when (replay.Reading.Topic != null)
+                        {
+                            // 当前主题无法读取时报告元数据，不能让整批剩余主题静默丢失。
+                            replayFinished = replay.Position >= replay.Last;
+                            var failed = new MqttArrivedMessage(replay.Reading.Topic, replay.Reading.QosLevel, true, ReadOnlyMemory<byte>.Empty);
+                            await this.m_state.NotifyDiscardedAsync(discarded, failed, DiscardReason.RetainedReadFailed, client).ConfigureDefaultAwait();
+                            continue;
+                        }
+                        if (message == null)
+                        {
+                            continue;
+                        }
+                        replayFinished = replay.Position >= replay.Last;
+                    }
                     if (this.m_state.MessageExpiry > TimeSpan.Zero && DateTimeOffset.UtcNow - message.ReceivedTime > this.m_state.MessageExpiry)
                     {
                         await this.m_state.NotifyDiscardedAsync(discarded, message, DiscardReason.Expired, client).ConfigureDefaultAwait();
                     }
                     else
                     {
-                        AsyncWaitData<MqttIdentifierMessage> pending = null;
-                        ReadOnlySequence<byte> storedPayload = default;
                         try
                         {
-                            if (message.SharedPayload is StoredRetainedPayload stored)
-                            {
-                                var sessionToken = this.m_state.TokenSource.Token;
-                                using var closed = protocol.ClosedToken == sessionToken
-                                    ? null
-                                    : CancellationTokenSource.CreateLinkedTokenSource(protocol.ClosedToken, sessionToken);
-                                var readToken = closed?.Token ?? sessionToken;
-                                readToken.ThrowIfCancellationRequested();
-                                storedBuffer = await stored.Storage.ReadAsync(readToken).ConfigureDefaultAwait();
-                                storedPayload = new ReadOnlySequence<byte>(storedBuffer.Memory.Slice(0, stored.Length));
-                            }
-
-                            var qos = message.QosLevel;
-                            this.m_publish.SetPublishData(message.TopicName, message.Retain, qos,
-                                storedBuffer != null ? storedPayload : message.Payload);
-                            if (qos != QosLevel.AtMostOnce)
-                            {
-                                pending = protocol.Rent(this.m_publish, protocol.ClosedToken);
-                            }
-
-                            await protocol.SendMessageAsync(this.m_publish, protocol.ClosedToken).ConfigureDefaultAwait();
-                            if (pending != null)
-                            {
-                                (await pending.WaitAsync().ConfigureDefaultAwait()).ThrowIfNotRunning();
-                                ProtocolState.ThrowIfRejected(pending.CompletedData);
-                                if (qos == QosLevel.ExactlyOnce)
-                                {
-                                    var release = this.m_publish.GetReleaseMessage();
-                                    protocol.Rearm(pending, release, protocol.ClosedToken);
-                                    await protocol.SendMessageAsync(release, protocol.ClosedToken).ConfigureDefaultAwait();
-                                    (await pending.WaitAsync().ConfigureDefaultAwait()).ThrowIfNotRunning();
-                                    ProtocolState.ThrowIfRejected(pending.CompletedData);
-                                }
-                            }
+                            this.m_publish.SetPublishData(message.TopicName, message.Retain, message.QosLevel, message.Payload);
+                            await protocol.PublishAsync(this.m_publish, protocol.ClosedToken).ConfigureDefaultAwait();
                         }
                         catch (Exception)
                         {
-                            await this.m_state.NotifyDiscardedAsync(discarded, message, DiscardReason.PublishFailed,
-                                client, storedPayload).ConfigureDefaultAwait();
+                            await this.m_state.NotifyDiscardedAsync(discarded, message, DiscardReason.PublishFailed, client).ConfigureDefaultAwait();
                         }
-                        finally { pending?.Dispose(); }
                     }
                 }
                 catch { /* 回调异常不应终止其余队列消息。 */ }
                 finally
                 {
                     this.m_publish.SetPublishData(null, false, QosLevel.AtMostOnce, ReadOnlySequence<byte>.Empty);
-                    storedBuffer?.Dispose();
-                    message.Dispose();
+                    if (replay != null)
+                    {
+                        this.m_state.ReleaseReplay(replay, replayFinished);
+                    }
+                    message?.Dispose();
                     endPublish?.Invoke();
                     this.CurrentClient = null;
                 }

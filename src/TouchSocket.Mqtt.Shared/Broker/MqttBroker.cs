@@ -9,23 +9,17 @@
 //  交流QQ群：234762506
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
-using TouchSocket.Sockets;
+
+
 
 namespace TouchSocket.Mqtt;
 
 /// <summary>MQTT 共享消息代理、订阅快照路由和持久会话管理。</summary>
-public class MqttBroker : DisposableObject
+public partial class MqttBroker : DisposableObject
 {
     private readonly object m_sync = new();
     private readonly Dictionary<string, MqttSessionActor> m_sessions = new(StringComparer.Ordinal);
-    private Dictionary<string, DistributeMessage> m_retained = new(StringComparer.Ordinal);
-    /// <summary>由宿主提供正文存储，空值表示使用内存。</summary>
-    private IMqttRetainedStore m_retainedStore;
-    /// <summary>只为正在写入外部存储的主题记录提交次序。</summary>
-    private Dictionary<string, RetainedWrite> m_retainedWrites;
-    /// <summary>代理关停时取消现有外部正文写入，并阻止后续写入。</summary>
-    private readonly CancellationTokenSource m_retainedWriteShutdown = new();
-    private readonly Dictionary<string, List<Route>> m_routes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<Route>> m_routes = new(StringComparer.Ordinal);
     private long m_routeVersion = -1;
     private Timer m_expiry;
     private bool m_disposed;
@@ -75,31 +69,31 @@ public class MqttBroker : DisposableObject
     /// <param name="topic">主题名称。</param>
     /// <param name="subscriber">订阅者实例。</param>
     public void AddSubscriber(string topic, Subscription subscriber)
-        => this.RegisterSubscriber(topic, subscriber);
-
-    /// <summary>登记订阅并更新路由版本，返回该客户端是否首次登记此过滤器。</summary>
-    private bool RegisterSubscriber(string topic, Subscription subscriber)
     {
-        var isNew = this.m_topicToActors.AddSubscriber(topic, subscriber);
+        this.m_topicToActors.AddSubscriber(topic, subscriber);
         Interlocked.Increment(ref this.m_subscriptionVersion);
-        return isNew;
     }
 
     /// <summary>
-    /// 清空所有主题、订阅者和保留消息。
+    /// 清空所有主题、订阅者和保留消息（包括已配置的外部存储）。
     /// </summary>
     public void Clear()
     {
-        Dictionary<string, DistributeMessage> retained;
-        lock (this.m_sync)
+        this.m_storeGate.Wait();
+        try
         {
-            this.m_topicToActors.Clear();
-            Interlocked.Increment(ref this.m_subscriptionVersion);
-            this.m_routes.Clear();
-            retained = this.DetachRetained();
+            this.m_store?.Clear();
+            lock (this.m_sync)
+            {
+                this.m_topicToActors.Clear();
+                Interlocked.Increment(ref this.m_subscriptionVersion);
+                this.ClearRetained();
+            }
         }
-
-        DisposeRetained(retained);
+        finally
+        {
+            this.m_storeGate.Release();
+        }
     }
 
     /// <summary>
@@ -127,10 +121,6 @@ public class MqttBroker : DisposableObject
     public IReadOnlyList<string> GetAllTopics() => this.m_topicToActors.GetAllTopics();
     /// <summary>移除会话并清除其订阅。</summary>
     public bool RemoveMqttSessionActor(string clientId) => this.Remove(clientId);
-
-    /// <summary>只清理当前断开的会话实例，保留同一 ID 后续建立的会话。</summary>
-    internal void RemoveMqttSessionActor(MqttSessionActor session) => this.Remove(session.Id, session);
-
     /// <summary>
     /// 获取与指定主题匹配的订阅者（支持通配符匹配）。
     /// </summary>
@@ -145,25 +135,12 @@ public class MqttBroker : DisposableObject
     /// <param name="option">配置选项。</param>
     public void LoadConfig(MqttBrokerOption option)
     {
+        this.ConfigureRetainedStore(option);
         this.SessionExpiry = option.SessionExpiry;
         this.MessageCapacity = option.MessageCapacity;
         this.QueueOverflowPolicy = option.QueueOverflowPolicy;
         this.MessageExpiry = option.MessageExpiry;
         this.PublishConcurrency = option.PublishConcurrency;
-
-        Dictionary<string, DistributeMessage> retained;
-        lock (this.m_sync)
-        {
-            if (this.m_disposed || ReferenceEquals(this.m_retainedStore, option.RetainedStore))
-            {
-                return;
-            }
-
-            this.m_retainedStore = option.RetainedStore;
-            retained = this.DetachRetained();
-        }
-
-        DisposeRetained(retained);
     }
 
     /// <summary>
@@ -173,7 +150,12 @@ public class MqttBroker : DisposableObject
     /// <param name="topic">主题。</param>
     /// <param name="qosLevel">服务质量等级。</param>
     public void RegisterActor(string clientId, string topic, QosLevel qosLevel)
-        => this.AddSubscriber(topic, new Subscription(clientId, qosLevel));
+    {
+        var subscription = new Subscription(clientId, qosLevel);
+
+        this.m_topicToActors.AddSubscriber(topic, subscription);
+        Interlocked.Increment(ref this.m_subscriptionVersion);
+    }
 
     /// <summary>
     /// 从指定主题移除订阅者。
@@ -233,7 +215,7 @@ public class MqttBroker : DisposableObject
         }
     }
 
-    private bool Remove(string id, MqttSessionActor expected = null)
+    internal bool Remove(string id, MqttSessionActor expected = null)
     {
         MqttSessionActor session;
         lock (this.m_sync)
@@ -243,127 +225,62 @@ public class MqttBroker : DisposableObject
                 return false;
             }
 
-            this.DetachSession(id);
+            this.m_sessions.Remove(id);
+            foreach (var topic in this.GetAllTopics())
+            {
+                this.UnregisterActor(id, topic);
+            }
         }
         session.Dispose();
         return true;
     }
 
-    /// <summary>持有代理锁时移除会话及其路由，调用方在锁外释放发送队列。</summary>
-    private void DetachSession(string id)
-    {
-        this.m_sessions.Remove(id);
-        foreach (var topic in this.GetAllTopics())
-        {
-            this.UnregisterActor(id, topic);
-        }
-    }
-
-    /// <summary>向匹配主题的所有会话转发消息。</summary>
+    /// <summary>向匹配主题的会话转发消息。</summary>
     public ValueTask<int> ForwardMessageAsync(MqttArrivedMessage message)
-        => this.ForwardMessageAsync(message, null);
+        => this.ForwardMessageAsync(message, CancellationToken.None);
 
-    /// <summary>在调用方请求仍有效时转发消息，并将取消传递给外部保留正文写入。</summary>
+    /// <summary>在提交前可取消保留写入。提交后继续向实时订阅者转发。</summary>
     public ValueTask<int> ForwardMessageAsync(MqttArrivedMessage message, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return this.ForwardMessageAsync(message, null, cancellationToken: cancellationToken);
-    }
+        => this.ForwardAsync(message, null, cancellationToken);
 
-    /// <summary>普通发布在没有匹配路由时同步返回，保留发布进入正文存储流程。</summary>
-    internal ValueTask<int> ForwardMessageAsync(MqttArrivedMessage message, IClosableClient publisher,
-        bool retryOnStorageFailure = false, CancellationToken cancellationToken = default)
-    {
-        if (message.Retain)
-        {
-            return this.ForwardRetainedMessageAsync(message, publisher, retryOnStorageFailure, cancellationToken);
-        }
-
-        List<Route> routes;
-        lock (this.m_sync)
-        {
-            if (this.m_disposed)
-            {
-                return default;
-            }
-
-            routes = this.GetRoutes(message.TopicName);
-        }
-
-        return routes.Count == 0 ? default : ForwardToRoutesAsync(message, routes);
-    }
-
-    /// <summary>更新内存索引，或登记一次受发布连接生命周期约束的外部写入。</summary>
-    private ValueTask<int> ForwardRetainedMessageAsync(MqttArrivedMessage message, IClosableClient publisher,
-        bool retryOnStorageFailure, CancellationToken cancellationToken)
-    {
-        List<Route> routes;
-        IMqttRetainedStore store = null;
-        RetainedWrite write = null;
-        long writeId = 0;
-        CancellationToken shutdown = default;
-        DistributeMessage previous = null;
-        SharedPayload payload = null;
-        lock (this.m_sync)
-        {
-            if (this.m_disposed)
-            {
-                return default;
-            }
-
-            if (!message.Payload.IsEmpty && (store = this.m_retainedStore) != null)
-            {
-                this.m_retainedWrites ??= new(StringComparer.Ordinal);
-                if (!this.m_retainedWrites.TryGetValue(message.TopicName, out write))
-                {
-                    write = new RetainedWrite();
-                    this.m_retainedWrites.Add(message.TopicName, write);
-                }
-
-                write.Pending++;
-                writeId = ++write.Requested;
-                shutdown = this.m_retainedWriteShutdown.Token;
-                routes = null;
-            }
-            else
-            {
-                if (message.Payload.IsEmpty && this.m_retainedWrites != null &&
-                    this.m_retainedWrites.TryGetValue(message.TopicName, out var pending))
-                {
-                    pending.Committed = ++pending.Requested;
-                }
-
-                routes = this.GetRoutes(message.TopicName);
-                DistributeMessage retained = null;
-                if (!message.Payload.IsEmpty)
-                {
-                    payload = new SharedPayload(message.Payload, routes.Count + 1);
-                    retained = new DistributeMessage(message.TopicName, true, message.QosLevel, payload);
-                }
-                previous = this.ReplaceRetained(message.TopicName, retained);
-            }
-        }
-
-        if (store != null)
-        {
-            return this.StoreAndForwardAsync(message, store, write, writeId, shutdown, publisher,
-                retryOnStorageFailure, cancellationToken);
-        }
-
-        previous?.Dispose();
-        return routes.Count == 0 ? default : ForwardToRoutesAsync(message, routes, payload);
-    }
-
-    /// <summary>为命中的会话共享一次实时发布的正文，并转交发送队列。</summary>
-    /// <param name="message">向既有订阅实时转发的发布。</param>
-    /// <param name="routes">发布时已匹配的会话快照。</param>
-    /// <param name="payload">内存保留索引已为每条路由预留的正文引用。</param>
 #if NET6_0_OR_GREATER
     [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
 #endif
-    private static async ValueTask<int> ForwardToRoutesAsync(MqttArrivedMessage message, List<Route> routes,
-        SharedPayload payload = null)
+    internal async ValueTask<int> ForwardAsync(MqttArrivedMessage message, string publisherId, CancellationToken token)
     {
+        if (publisherId == null)
+        {
+            token.ThrowIfCancellationRequested();
+        }
+        IReadOnlyList<Route> routes;
+        SharedPayload payload = null;
+        if (message.Retain)
+        {
+            try
+            {
+                (routes, payload) = await this.RetainAsync(message, publisherId, token).ConfigureDefaultAwait();
+            }
+            catch (Exception ex) when (message.QosLevel == QosLevel.ExactlyOnce && publisherId != null && this.m_store != null)
+            {
+                throw new MqttRetainedWriteException(ex);
+            }
+        }
+        else
+        {
+            lock (this.m_sync)
+            {
+                if (this.m_disposed)
+                {
+                    return 0;
+                }
+                routes = this.GetRoutes(message.TopicName);
+            }
+        }
+        if (routes == null || routes.Count == 0)
+        {
+            return 0;
+        }
+
         payload ??= new SharedPayload(message.Payload, routes.Count);
         var delivered = 0;
         var remaining = routes.Count;
@@ -371,9 +288,14 @@ public class MqttBroker : DisposableObject
         {
             foreach (var route in routes)
             {
-                var retain = message.Retain && route.Subscription.RetainAsPublished;
-                var envelope = new DistributeMessage(message.TopicName, retain, MqttExtension.MinQosLevel(route.Subscription.QosLevel, message.QosLevel), payload);
-                remaining--; // PostAsync 始终接管此引用，包括丢弃回调抛出异常的情况。
+                var subscription = route.Subscription;
+                if (subscription.NoLocal && subscription.ClientId == publisherId)
+                {
+                    continue;
+                }
+                var envelope = new DistributeMessage(message.TopicName, message.Retain && subscription.RetainAsPublished,
+                    MqttExtension.MinQosLevel(subscription.QosLevel, message.QosLevel), payload);
+                remaining--;
                 await route.Session.PostAsync(envelope).ConfigureDefaultAwait();
                 delivered++;
             }
@@ -388,224 +310,35 @@ public class MqttBroker : DisposableObject
         }
     }
 
-    /// <summary>提交外部正文版本，取得同一时点的路由快照后向会话转发。</summary>
-#if NET6_0_OR_GREATER
-    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
-#endif
-    private async ValueTask<int> StoreAndForwardAsync(MqttArrivedMessage message,
-        IMqttRetainedStore store, RetainedWrite write, long writeId, CancellationToken shutdown, IClosableClient publisher,
-        bool retryOnStorageFailure, CancellationToken cancellationToken)
-    {
-        var topic = message.TopicName;
-        StoredRetainedPayload stored = null;
-        DistributeMessage previous = null;
-        List<Route> routes;
-        try
-        {
-            try
-            {
-                shutdown.ThrowIfCancellationRequested();
-                var receiveClosed = (publisher as IReceiveClosedClient)?.ReceiveClosedToken ?? default;
-                var publishToken = receiveClosed.CanBeCanceled ? receiveClosed : publisher?.ClosedToken ?? cancellationToken;
-                using var linked = publishToken.CanBeCanceled
-                    ? CancellationTokenSource.CreateLinkedTokenSource(shutdown, publishToken)
-                    : null;
-                var token = linked?.Token ?? shutdown;
-                token.ThrowIfCancellationRequested();
-                var length = checked((int)message.Payload.Length);
-                var handle = await store.StoreAsync(topic, message.QosLevel, message.Payload, token).ConfigureDefaultAwait();
-                stored = new StoredRetainedPayload(handle, length);
-                token.ThrowIfCancellationRequested();
-            }
-            catch (Exception ex) when (retryOnStorageFailure)
-            {
-                throw new MqttRetainedWriteException(ex);
-            }
-
-            lock (this.m_sync)
-            {
-                if (this.m_disposed)
-                {
-                    return 0;
-                }
-
-                if (writeId > write.Committed && this.m_retainedWrites.TryGetValue(topic, out var current) &&
-                    ReferenceEquals(write, current))
-                {
-                    previous = this.ReplaceRetained(topic, new DistributeMessage(topic, true, message.QosLevel, stored));
-                    stored = null;
-                    write.Committed = writeId;
-                }
-
-                routes = this.GetRoutes(topic);
-            }
-        }
-        finally
-        {
-            lock (this.m_sync)
-            {
-                if (--write.Pending == 0 && this.m_retainedWrites.TryGetValue(topic, out var current) &&
-                    ReferenceEquals(write, current))
-                {
-                    this.m_retainedWrites.Remove(topic);
-                }
-            }
-
-            previous?.Dispose();
-            stored?.Dispose();
-        }
-
-        return routes.Count == 0 ? 0 : await ForwardToRoutesAsync(message, routes).ConfigureDefaultAwait();
-    }
-
-    /// <summary>持有代理锁时替换或移除主题索引，并转交旧版本的引用。</summary>
-    private DistributeMessage ReplaceRetained(string topic, DistributeMessage retained)
-    {
-        this.m_retained.TryGetValue(topic, out var previous);
-        if (retained != null)
-        {
-            this.m_retained[topic] = retained;
-        }
-        else
-        {
-            this.m_retained.Remove(topic);
-        }
-
-        return previous;
-    }
-
-    /// <summary>持有代理锁时重用当前订阅版本的实时路由快照。</summary>
-    private List<Route> GetRoutes(string topic)
+    private IReadOnlyList<Route> GetRoutes(string topic)
     {
         var version = this.SubscriptionVersion;
-        return this.m_routeVersion == version && this.m_routes.TryGetValue(topic, out var routes)
-            ? routes
-            : this.CreateRoutes(topic, version);
-    }
-
-    /// <summary>订阅版本变动或主题未命中缓存时构建稳定的会话快照。</summary>
-    private List<Route> CreateRoutes(string topic, long version)
-    {
         if (this.m_routeVersion != version)
         {
             this.m_routes.Clear();
             this.m_routeVersion = version;
         }
-
-        if (this.m_routes.Count >= 1024)
+        if (!this.m_routes.TryGetValue(topic, out var routes))
         {
-            this.m_routes.Clear();
-        }
-
-        var snapshot = new List<Route>();
-        foreach (var subscription in this.GetSubscribers(topic))
-        {
-            if (this.m_sessions.TryGetValue(subscription.ClientId, out var target))
+            // 限制动态主题缓存；每次订阅变更都使旧快照失效。
+            if (this.m_routes.Count >= 1024)
             {
-                snapshot.Add(new Route(subscription, target));
+                this.m_routes.Clear();
             }
-        }
 
-        this.m_routes.Add(topic, snapshot);
-        return snapshot;
-    }
-
-#if NET6_0_OR_GREATER
-    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder))]
-#endif
-    internal async ValueTask SubscribeAsync(MqttSessionActor session, MqttSubscribeMessage message, CancellationToken token)
-    {
-        List<DistributeMessage> retained = null;
-        MqttRetainedReplayQueue replayQueue = null;
-        var ack = new MqttSubAckMessage { MessageId = message.MessageId };
-        try
-        {
-            lock (this.m_sync)
+            var snapshot = new List<Route>();
+            foreach (var subscription in this.GetSubscribers(topic))
             {
-                if (this.m_disposed)
+                if (this.m_sessions.TryGetValue(subscription.ClientId, out var target))
                 {
-                    return;
-                }
-
-                var version5 = session.Version == MqttProtocolVersion.V500;
-                var hasRetained = this.m_retained.Count != 0;
-                Dictionary<DistributeMessage, QosLevel> matches = null;
-                foreach (var request in message.SubscribeRequests)
-                {
-                    var isNew = this.RegisterSubscriber(request.Topic, new Subscription(session.Id, request.QosLevel,
-                        version5 && request.RetainAsPublished));
-                    ack.AddReturnCode(request.QosLevel);
-
-                    if (hasRetained && (!version5
-                        || request.RetainHandling == MqttRetainHandling.SendAtSubscribe
-                        || (isNew && request.RetainHandling == MqttRetainHandling.SendAtSubscribeIfNewSubscriptionOnly)))
-                    {
-                        this.MatchRetained(request.Topic, request.QosLevel, ref matches);
-                    }
-                }
-
-                if (matches != null)
-                {
-                    replayQueue = session.CurrentProtocol.GetRetainedReplayQueue(session);
-                    retained = new List<DistributeMessage>(matches.Count);
-                    foreach (var match in matches)
-                    {
-                        var stored = match.Key;
-                        var payload = stored.SharedPayload;
-                        retained.Add(new DistributeMessage(stored.TopicName, true, match.Value, payload));
-                        payload.AddReference();
-                    }
+                    snapshot.Add(new Route(subscription, target));
                 }
             }
 
-            await session.SendMessageAsync(ack, token).ConfigureDefaultAwait();
-            if (retained != null && replayQueue.TryEnqueue(retained))
-            {
-                retained = null;
-            }
+            routes = snapshot;
+            this.m_routes.Add(topic, routes);
         }
-        finally
-        {
-            if (retained != null)
-            {
-                foreach (var item in retained)
-                {
-                    item.Dispose();
-                }
-            }
-        }
-    }
-
-    /// <summary>用当前过滤器匹配保留消息，精确主题直接从索引查找。</summary>
-    private void MatchRetained(string topicFilter, QosLevel qosLevel, ref Dictionary<DistributeMessage, QosLevel> matches)
-    {
-        if (topicFilter.AsSpan().IndexOfAny('+', '#') < 0)
-        {
-            if (this.m_retained.TryGetValue(topicFilter, out var stored))
-            {
-                AddRetainedMatch(ref matches, stored, qosLevel);
-            }
-            return;
-        }
-
-        foreach (var stored in this.m_retained.Values)
-        {
-            if (MqttExtension.IsTopicMatch(stored.TopicName, topicFilter))
-            {
-                AddRetainedMatch(ref matches, stored, qosLevel);
-            }
-        }
-    }
-
-    /// <summary>同一订阅批次中匹配同一正文的过滤器合并，使用匹配项中最高的有效发布 QoS。</summary>
-    private static void AddRetainedMatch(ref Dictionary<DistributeMessage, QosLevel> matches, DistributeMessage stored, QosLevel subscribeQos)
-    {
-        matches ??= new Dictionary<DistributeMessage, QosLevel>();
-        var qos = MqttExtension.MinQosLevel(subscribeQos, stored.QosLevel);
-        if (!matches.TryGetValue(stored, out var previous) || qos > previous)
-        {
-            matches[stored] = qos;
-        }
+        return routes;
     }
 
     internal ValueTask UnsubscribeAsync(MqttSessionActor session, MqttUnsubscribeMessage message, CancellationToken token)
@@ -625,42 +358,18 @@ public class MqttBroker : DisposableObject
         internal MqttSessionActor Session { get; }
     }
 
-    /// <summary>记录同主题写入的进入次序，使主题索引保留最新的成功提交。</summary>
-    private sealed class RetainedWrite
+    private void ClearRetained()
     {
-        /// <summary>该主题最后登记的操作编号。</summary>
-        internal long Requested;
-
-        /// <summary>该主题最后生效的写入或删除编号。</summary>
-        internal long Committed;
-
-        /// <summary>尚待收尾的外部写入数量。</summary>
-        internal int Pending;
-    }
-
-    /// <summary>持有代理锁时摘除索引和在途写入登记，使迟到的写入无法重新加入索引。</summary>
-    private Dictionary<string, DistributeMessage> DetachRetained()
-    {
-        this.m_retainedWrites?.Clear();
-        if (this.m_retained.Count == 0)
+        lock (this.m_sync)
         {
-            return null;
-        }
-
-        var retained = this.m_retained;
-        this.m_retained = new(StringComparer.Ordinal);
-        return retained;
-    }
-
-    /// <summary>在代理锁外释放索引对正文版本的引用。</summary>
-    private static void DisposeRetained(Dictionary<string, DistributeMessage> retained)
-    {
-        if (retained != null)
-        {
-            foreach (var message in retained.Values)
+            foreach (var message in this.m_retained.Values)
             {
-                message.Dispose();
+                message.Payload?.Dispose();
             }
+
+            this.m_retained.Clear();
+            this.m_order.Clear();
+            this.m_routes.Clear();
         }
     }
 
@@ -680,7 +389,6 @@ public class MqttBroker : DisposableObject
 
     private void Cleanup(object state)
     {
-        List<MqttSessionActor> expired = null;
         lock (this.m_sync)
         {
             if (this.m_disposed || this.SessionExpiry <= TimeSpan.Zero)
@@ -688,30 +396,23 @@ public class MqttBroker : DisposableObject
                 return;
             }
 
+            var expired = new List<string>();
             foreach (var session in this.m_sessions.Values)
             {
                 if (session.OfflineSince is { } since && DateTimeOffset.UtcNow - since >= this.SessionExpiry)
                 {
-                    (expired ??= new()).Add(session);
+                    expired.Add(session.Id);
                 }
             }
 
-            if (expired == null)
+            foreach (var id in expired)
             {
-                return;
+                this.Remove(id);
             }
-
-            foreach (var session in expired)
-            {
-                this.DetachSession(session.Id);
-            }
-        }
-
-        foreach (var session in expired)
-        {
-            session.Dispose();
         }
     }
+
+    internal void CancelStorage() => this.m_shutdown.SafeCancel();
 
     internal async ValueTask DisposeAsync()
     {
@@ -725,34 +426,23 @@ public class MqttBroker : DisposableObject
         await Task.WhenAll(workers).ConfigureDefaultAwait();
     }
 
-    /// <summary>在宿主等待会话退出之前发出外部存储的关停信号。</summary>
-    internal void CancelRetainedWrites() => this.m_retainedWriteShutdown.SafeCancel();
-
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
         if (!disposing) { base.Dispose(disposing); return; }
-        Dictionary<string, DistributeMessage> retained;
-        MqttSessionActor[] sessions;
+        this.m_shutdown.SafeCancel();
         lock (this.m_sync)
         {
             this.m_disposed = true;
             this.m_expiry?.Dispose();
-            sessions = this.m_sessions.Values.ToArray();
+            foreach (var session in this.m_sessions.Values)
+            {
+                session.Dispose();
+            }
+
             this.m_sessions.Clear();
-            this.m_retainedStore = null;
-            retained = this.DetachRetained();
-            this.m_routes.Clear();
+            this.ClearRetained();
         }
-
-        this.CancelRetainedWrites();
-        this.m_retainedWriteShutdown.SafeDispose();
-        foreach (var session in sessions)
-        {
-            session.Dispose();
-        }
-
-        DisposeRetained(retained);
         base.Dispose(disposing);
     }
 }

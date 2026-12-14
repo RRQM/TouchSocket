@@ -62,13 +62,13 @@ internal sealed partial class HttpSession
     /// <summary>
     /// 通过当前连接的作用域分发 HTTP 请求。
     /// </summary>
-    /// <remarks>并发处理的 HTTP/2 请求各自持有事件参数及插件执行状态。</remarks>
     internal async Task OnReceivedHttpRequest(HttpContext httpContext)
     {
-        var eventArgs = ReferenceEquals(httpContext, this.m_httpContext)
+        // 仅串行的 HTTP/1 请求复用参数。并发请求各自持有插件执行状态。
+        var args = ReferenceEquals(httpContext, this.m_httpContext)
             ? this.m_httpContextEventArgs.Reset(httpContext)
             : new HttpContextEventArgs(httpContext);
-        await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this.m_owner, eventArgs).ConfigureDefaultAwait();
+        await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this.m_owner, args).ConfigureDefaultAwait();
     }
 
     /// <inheritdoc/>
@@ -111,6 +111,9 @@ internal sealed partial class HttpSession
     private async Task HttpPipelineLoopAsync(ITransport transport, CancellationToken closedToken)
     {
         var reader = transport.Reader;
+
+        this.m_httpContext.ConnectionAborted = closedToken;
+        this.m_httpContext.RequestAborted = closedToken;
 
         // 检测是否为 HTTP/2 明文连接（h2c）
         if (await this.TryHandleHttp2ConnectionAsync(reader, closedToken).ConfigureDefaultAwait())
