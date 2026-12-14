@@ -49,8 +49,7 @@ public readonly record struct SubscribeRequest
     /// <param name="retainHandling">保留消息的处理方式。</param>
     public SubscribeRequest(string topic, QosLevel qosLevel, bool noLocal, bool retainAsPublished, MqttRetainHandling retainHandling) : this(topic, qosLevel)
     {
-        this.m_options.SetBit(2, noLocal);
-        this.m_options.SetBit(3, retainAsPublished);
+        this.m_options = this.m_options.SetBit(2, noLocal).SetBit(3, retainAsPublished);
         this.m_options.SetRetainHandling(4, retainHandling);
     }
 
