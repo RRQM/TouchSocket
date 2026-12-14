@@ -31,7 +31,8 @@ class ThreadSafeTopicSubscriptions
     /// </summary>
     /// <param name="topic">主题名称（非空）</param>
     /// <param name="subscriber">订阅者实例（非空）</param>
-    public void AddSubscriber(string topic, Subscription subscriber)
+    /// <returns>首次登记该客户端与主题的订阅时返回 <see langword="true"/>。</returns>
+    public bool AddSubscriber(string topic, Subscription subscriber)
     {
         ValidateTopic(topic);
 
@@ -45,9 +46,9 @@ class ThreadSafeTopicSubscriptions
                 this.m_topicToSubscribers[topic] = subscribers;
             }
 
-            subscribers.Remove(subscriber);
-            // 添加新的订阅者（若已存在会被自动去重，但此处因已提前移除，必然添加成功）
+            var isNew = !subscribers.Remove(subscriber);
             subscribers.Add(subscriber);
+            return isNew;
         }
         finally
         {

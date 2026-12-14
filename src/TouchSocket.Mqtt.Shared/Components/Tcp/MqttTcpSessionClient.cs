@@ -112,19 +112,7 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
         var mqttActor = this.m_mqttActor;
         if (mqttActor is not null)
         {
-            mqttActor.CancelPendingOperations();
-            mqttActor.OutputSendAsync = null;
-            mqttActor.OutputSendValueTaskAsync = null;
-            mqttActor.Connecting = null;
-            mqttActor.Connected = null;
-            mqttActor.MessageArrived = null;
-            mqttActor.MessageDiscarded = null;
-            mqttActor.Closing = null;
-            await mqttActor.Deactivate().ConfigureDefaultAwait();
-            if (this.CleanSession)
-            {
-                this.m_mqttBroker.RemoveMqttSessionActor(mqttActor.Id);
-            }
+            await mqttActor.CloseConnectionAsync(this.CleanSession, this.Logger).ConfigureDefaultAwait();
             await this.PluginManager.RaiseIMqttClosedPluginAsync(this.ServiceProvider, this, new MqttClosedEventArgs(e.Message)).ConfigureDefaultAwait();
         }
         await base.OnTcpClosed(e).ConfigureDefaultAwait();
@@ -156,6 +144,8 @@ public class MqttTcpSessionClient : TcpSessionClientBase, IMqttTcpSessionClient
                 this.m_cleanSession = mqttConnectMessage.CleanSession;
                 var actor = this.m_mqttBroker.GetOrCreateMqttSessionActor(mqttConnectMessage.ClientId);
                 actor.ReleaseConnection();
+                actor.ConnectionClosedToken = this.ClosedToken;
+                actor.PublisherConnection = this;
 
                 actor.OutputSendAsync = this.PrivateMqttOnSend;
                 actor.OutputSendValueTaskAsync = this.PrivateMqttOnSendValueAsync;

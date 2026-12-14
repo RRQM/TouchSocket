@@ -29,7 +29,7 @@ namespace TouchSocket.Sockets;
 /// <seealso cref="IClient"/>
 /// <seealso cref="IIdClient"/>
 [DebuggerDisplay("Id={Id},IP={IP},Port={Port}")]
-public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject, ITcpSession, ITcpListenableClient, IIdClient
+public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject, ITcpSession, ITcpListenableClient, IIdClient, IReceiveClosedClient
 {
     /// <summary>
     /// TcpSessionClientBase 类的构造函数。
@@ -106,6 +106,9 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
 
     /// <inheritdoc/>
     public Protocol Protocol { get; protected set; }
+
+    /// <inheritdoc/>
+    public CancellationToken ReceiveClosedToken => this.m_transport?.ReceiveClosedToken ?? CancellationToken.None;
 
     /// <inheritdoc/>
     public EndPoint RemoteEndPoint => this.m_remoteEndPoint;
@@ -597,6 +600,11 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
                     }
 
                     reader.Clear();
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested
+                    || transport is IReceiveClosedClient { ReceiveClosedToken.IsCancellationRequested: true })
+                {
+                    return;
                 }
                 catch (Exception ex)
                 {

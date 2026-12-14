@@ -12,9 +12,12 @@
 
 namespace TouchSocket.Mqtt;
 
-internal class MqttWebSocketService : IMqttWebSocketService
+internal class MqttWebSocketService : IMqttWebSocketService, IDisposable
 {
     private readonly MqttBroker m_mqttBroker = new MqttBroker();
 
     public MqttBroker MqttBroker => this.m_mqttBroker;
+
+    /// <summary>服务容器释放单例时归还代理拥有的保留消息句柄。</summary>
+    public void Dispose() => this.m_mqttBroker.Dispose();
 }

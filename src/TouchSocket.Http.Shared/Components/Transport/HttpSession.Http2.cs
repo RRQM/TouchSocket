@@ -155,19 +155,17 @@ internal sealed partial class HttpSession
         {
             var request = new Http2HttpRequest(this.m_owner, streamId, state.Headers, state.BodyBuffer.Memory);
             var response = new Http2HttpResponse(streamId, this, closedToken);
-            var httpContext = new HttpContext(request, response);
-            var eventArgs = new HttpContextEventArgs(httpContext);
+            var httpContext = new HttpContext(request, response)
+            {
+                ConnectionAborted = closedToken
+            };
 
             try
             {
-                if (this.ReceivedHttpRequest is { } handler)
-                {
-                    await handler(httpContext).ConfigureDefaultAwait();
-                }
-                else
-                {
-                    await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this.m_owner, eventArgs).ConfigureDefaultAwait();
-                }
+                var handling = this.ReceivedHttpRequest is { } handler
+                    ? handler(httpContext)
+                    : this.OnReceivedHttpRequest(httpContext);
+                await handling.ConfigureDefaultAwait();
 
                 if (!response.Responsed)
                 {
@@ -176,6 +174,9 @@ internal sealed partial class HttpSession
                         ReadOnlyMemory<byte>.Empty,
                         closedToken).ConfigureDefaultAwait();
                 }
+            }
+            catch (OperationCanceledException) when (closedToken.IsCancellationRequested)
+            {
             }
             catch (Exception ex)
             {

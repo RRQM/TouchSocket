@@ -110,19 +110,7 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
             var mqttActor = this.m_mqttActor;
             if (mqttActor is not null)
             {
-                mqttActor.CancelPendingOperations();
-                mqttActor.OutputSendAsync = null;
-                mqttActor.OutputSendValueTaskAsync = null;
-                mqttActor.Connecting = null;
-                mqttActor.Connected = null;
-                mqttActor.MessageArrived = null;
-                mqttActor.MessageDiscarded = null;
-                mqttActor.Closing = null;
-                await mqttActor.Deactivate().ConfigureDefaultAwait();
-                if (this.m_cleanSession)
-                {
-                    this.m_mqttBroker.RemoveMqttSessionActor(mqttActor.Id);
-                }
+                await mqttActor.CloseConnectionAsync(this.m_cleanSession, this.Logger).ConfigureDefaultAwait();
                 await this.PluginManager.RaiseIMqttClosedPluginAsync(this.ServiceProvider, this, new MqttClosedEventArgs(string.Empty)).ConfigureDefaultAwait();
             }
         }
@@ -141,6 +129,8 @@ internal class MqttWebSocketSessionClient : RoomDependencyObject, IMqttWebSocket
             this.m_cleanSession = mqttConnectMessage.CleanSession;
             var actor = this.m_mqttBroker.GetOrCreateMqttSessionActor(mqttConnectMessage.ClientId);
             actor.ReleaseConnection();
+            actor.ConnectionClosedToken = this.m_client.ClosedToken;
+            actor.PublisherConnection = this.m_webSocket;
 
             actor.OutputSendAsync = this.PrivateMqttOnSend;
             actor.OutputSendValueTaskAsync = this.PrivateMqttOnSendValueAsync;

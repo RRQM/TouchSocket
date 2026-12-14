@@ -88,6 +88,9 @@ internal abstract class BaseTransport : SafetyDisposableObject, ITransport
     /// </summary>
     public virtual PipeWriter Writer => this.m_pipeSend.Writer;
 
+    /// <summary>取得底层接收任务，用于通知接收方向结束。</summary>
+    protected Task ReceiveTask => this.m_receiveTask;
+
     /// <inheritdoc/>
     public virtual async Task CompleteSendAsync(CancellationToken cancellationToken = default)
     {
@@ -151,10 +154,11 @@ internal abstract class BaseTransport : SafetyDisposableObject, ITransport
         this.m_pipeSend.Writer.CancelPendingFlush();
     }
 
+    /// <summary>启动收发循环。先启动发送，使接收启动时遇到故障也能由发送循环完成发送管道。</summary>
     protected void Start()
     {
-        this.m_receiveTask = EasyTask.SafeRun(this.RunReceive, this.m_tokenSource.Token);
         this.m_sendTask = EasyTask.SafeRun(this.RunSend, this.m_tokenSource.Token);
+        this.m_receiveTask = EasyTask.SafeRun(this.RunReceive, this.m_tokenSource.Token);
         this.m_transportClosedTask = Task.WhenAll(this.m_receiveTask, this.m_sendTask);
     }
 

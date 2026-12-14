@@ -62,10 +62,13 @@ internal sealed partial class HttpSession
     /// <summary>
     /// 通过当前连接的作用域分发 HTTP 请求。
     /// </summary>
+    /// <remarks>并发处理的 HTTP/2 请求各自持有事件参数及插件执行状态。</remarks>
     internal async Task OnReceivedHttpRequest(HttpContext httpContext)
     {
-        this.m_httpContextEventArgs.Reset(httpContext);
-        await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this.m_owner, this.m_httpContextEventArgs).ConfigureDefaultAwait();
+        var eventArgs = ReferenceEquals(httpContext, this.m_httpContext)
+            ? this.m_httpContextEventArgs.Reset(httpContext)
+            : new HttpContextEventArgs(httpContext);
+        await this.PluginManager.RaiseIHttpPluginAsync(this.ServiceProvider, this.m_owner, eventArgs).ConfigureDefaultAwait();
     }
 
     /// <inheritdoc/>

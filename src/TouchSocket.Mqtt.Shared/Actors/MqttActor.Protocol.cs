@@ -10,6 +10,8 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using System.Runtime.ExceptionServices;
+
 namespace TouchSocket.Mqtt;
 
 public abstract partial class MqttActor
@@ -22,6 +24,8 @@ public abstract partial class MqttActor
         private readonly WaitHandlePool<MqttIdentifierMessage> m_waitPool;
         private readonly SemaphoreSlim m_pingGate = new(1, 1);
         private AsyncWaitData<MqttIdentifierMessage> m_ping;
+        /// <summary>按首个重放请求创建的队列只属于当前物理连接。</summary>
+        private MqttRetainedReplayQueue m_retainedReplay;
         private volatile bool m_closed;
         private static readonly Func<MqttIdentifierMessage, MqttMessageType, bool> s_match = MatchesAcknowledgement;
 
@@ -34,6 +38,18 @@ public abstract partial class MqttActor
         }
         internal MqttProtocolVersion Version { get; }
         internal CancellationToken ClosedToken { get; }
+        /// <summary>供订阅接收路径按需取得当前物理连接的重放队列。</summary>
+        internal MqttRetainedReplayQueue GetRetainedReplayQueue(MqttSessionActor session)
+        {
+            lock (this.m_sync)
+            {
+                if (this.m_closed)
+                {
+                    throw new OperationCanceledException(this.ClosedToken);
+                }
+                return this.m_retainedReplay ??= new MqttRetainedReplayQueue(this, session);
+            }
+        }
 
         internal ValueTask SendMessageAsync(MqttMessage message, CancellationToken token)
         {
@@ -248,9 +264,23 @@ public abstract partial class MqttActor
                 case MqttPubRelMessage release:
                     if (this.m_actor.m_incoming.Take(release.MessageId, out var arrived))
                     {
-                        using (arrived)
+                        var restored = false;
+                        try
                         {
                             await this.m_actor.DeliverAsync(arrived).ConfigureDefaultAwait();
+                        }
+                        catch (MqttRetainedWriteException ex)
+                        {
+                            restored = this.m_actor.m_incoming.TryRestore(release.MessageId, arrived);
+                            ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+                            throw;
+                        }
+                        finally
+                        {
+                            if (!restored)
+                            {
+                                arrived.Dispose();
+                            }
                         }
                     }
                     await this.SendControlAsync(MqttMessageType.PubComp, release.MessageId, this.ClosedToken).ConfigureDefaultAwait();
@@ -287,12 +317,16 @@ public abstract partial class MqttActor
         }
         internal void CancelPendingOperations()
         {
+            MqttRetainedReplayQueue retainedReplay;
             lock (this.m_sync)
             {
                 this.m_closed = true;
                 this.m_waitPool.CancelAll();
                 this.m_ping?.Cancel();
+                retainedReplay = this.m_retainedReplay;
+                this.m_retainedReplay = null;
             }
+            retainedReplay?.Dispose();
         }
         public void Dispose() => this.CancelPendingOperations();
         internal static void ThrowIfRejected(MqttIdentifierMessage packet)
