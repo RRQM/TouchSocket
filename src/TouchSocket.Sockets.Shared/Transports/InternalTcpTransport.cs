@@ -23,8 +23,6 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
     private readonly object m_closeTaskLock = new object();
     private readonly TcpCore m_tcpCore;
     private PipeReader m_reader;
-    /// <summary>缓存按需创建的接收令牌，调用方可在连接关闭后继续使用它。</summary>
-    private CancellationToken m_receiveClosedToken;
     private Task m_shutdownTask;
     /// <summary>待关闭的套接字，由取得引用的调用方负责释放。</summary>
     private Socket m_socket;
@@ -43,34 +41,6 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosedClient
     /// 获取用于读取数据的管道读取器
     /// </summary>
     public override PipeReader Reader => this.m_reader ?? base.Reader;
-
-    /// <inheritdoc/>
-    /// <remarks>在线程池执行取消回调，使套接字收发任务可以独立退出。</remarks>
-    public CancellationToken ReceiveClosedToken
-    {
-        get
-        {
-            lock (this.m_closeTaskLock)
-            {
-                if (this.m_receiveClosedToken.CanBeCanceled)
-                {
-                    return this.m_receiveClosedToken;
-                }
-
-                var receiveTask = this.ReceiveTask;
-                if (receiveTask.IsCompleted)
-                {
-                    return new CancellationToken(canceled: true);
-                }
-
-                var source = new CancellationTokenSource();
-                this.m_receiveClosedToken = source.Token;
-                _ = receiveTask.ContinueWith(static (_, state) => { ((CancellationTokenSource)state).SafeCancel(); },
-                    source, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-                return this.m_receiveClosedToken;
-            }
-        }
-    }
 
     /// <summary>
     /// 获取是否使用SSL
