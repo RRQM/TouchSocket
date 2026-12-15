@@ -82,7 +82,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IIdClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IOnlineClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IPipeTcpClient.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IReceiveClosedClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISender\IClientSender.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISender\IIdRequestInfoSender.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ISender\IIdSender.cs" />
@@ -136,6 +135,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\ReconnectionPlugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\TcpCommandLinePlugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\InternalTcpTransport.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\ReceiveClosedSignal.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransport.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransportReader.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransportWriter.cs" />

@@ -20,7 +20,7 @@ namespace TouchSocket.NamedPipe;
 /// <summary>
 /// 命名管道客户端客户端基类
 /// </summary>
-public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPipeSession, IReceiveClosedClient
+public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPipeSession, IReceiveClosed
 {
     /// <summary>
     /// 命名管道客户端客户端基类
@@ -134,7 +134,7 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
     public CancellationToken ClosedToken => this.m_transport == null ? new CancellationToken(true) : this.m_transport.ClosedToken;
 
     /// <inheritdoc/>
-    public CancellationToken ReceiveClosedToken => this.m_transport?.ReceiveClosedToken ?? CancellationToken.None;
+    public CancellationToken ReceiveClosedToken => this.m_transport?.ReceiveClosedToken ?? default;
 
     /// <inheritdoc/>
     public SingleStreamDataHandlingAdapter DataHandlingAdapter => this.m_dataHandlingAdapter;
@@ -511,6 +511,10 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
                     }
 
                     reader.Clear();
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || this.ReceiveClosedToken.IsCancellationRequested)
+                {
+                    return;
                 }
                 catch (Exception ex)
                 {

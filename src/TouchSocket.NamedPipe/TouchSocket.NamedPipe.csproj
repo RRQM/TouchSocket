@@ -14,6 +14,7 @@
 	  <Compile Include="..\TouchSocket.Shared\Sockets\BaseTransport.cs" Link="Transports\BaseTransport.cs" />
 	  <Compile Include="..\TouchSocket.Shared\Sockets\InternalClientCollection.cs" Link="Common\InternalClientCollection.cs" />
 	  <Compile Include="..\TouchSocket.Shared\Sockets\PluginRaiseExtension.cs" Link="Extensions\PluginRaiseExtension.cs" />
+	  <Compile Include="..\TouchSocket.Sockets.Shared\Transports\ReceiveClosedSignal.cs" Link="Transports\ReceiveClosedSignal.cs" />
 	  <Compile Include="..\TouchSocket.Shared\Sockets\StreamTransport.cs" Link="Transports\StreamTransport.cs" />
 	  <Compile Include="..\TouchSocket.Shared\Sockets\ThrowHelperSockets.cs" Link="Exceptions\ThrowHelperSockets.cs" />
 	  <Compile Include="..\TouchSocket.Shared\Sockets\WaitingResponseCore.cs" Link="Common\WaitingResponseCore.cs" />

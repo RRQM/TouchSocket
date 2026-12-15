@@ -31,8 +31,6 @@ internal abstract class BaseTransport : SafetyDisposableObject, ITransport
     private readonly SemaphoreSlim m_writeLocker = new SemaphoreSlim(1, 1);
     private int m_cachedReceiveBufferSize = 1024 * 2;
     private int m_closeSignaled;
-    /// <summary>按需创建并保留接收结束令牌，供调用方在连接关闭后继续使用。</summary>
-    private CancellationToken m_receiveClosedToken;
     private Task m_receiveTask = Task.CompletedTask;
     private Task m_sendTask = Task.CompletedTask;
     private Task m_transportClosedTask = Task.CompletedTask;
@@ -67,34 +65,6 @@ internal abstract class BaseTransport : SafetyDisposableObject, ITransport
     public virtual PipeReader Reader => this.m_pipeReceive.Reader;
 
     public SemaphoreSlim ReadLocker => this.m_readLocker;
-
-    /// <inheritdoc cref="IReceiveClosedClient.ReceiveClosedToken"/>
-    /// <remarks>在线程池取消令牌，使接收任务可以独立退出。</remarks>
-    public CancellationToken ReceiveClosedToken
-    {
-        get
-        {
-            lock (this.m_closeLock)
-            {
-                if (this.m_receiveClosedToken.CanBeCanceled)
-                {
-                    return this.m_receiveClosedToken;
-                }
-
-                var receiveTask = this.m_receiveTask;
-                if (receiveTask.IsCompleted)
-                {
-                    return new CancellationToken(canceled: true);
-                }
-
-                var source = new CancellationTokenSource();
-                this.m_receiveClosedToken = source.Token;
-                _ = receiveTask.ContinueWith(static (_, state) => { ((CancellationTokenSource)state).SafeCancel(); },
-                    source, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-                return this.m_receiveClosedToken;
-            }
-        }
-    }
 
     /// <summary>
     /// 接收缓存池，运行时的值会根据流速自动调整
@@ -181,11 +151,10 @@ internal abstract class BaseTransport : SafetyDisposableObject, ITransport
         this.m_pipeSend.Writer.CancelPendingFlush();
     }
 
-    /// <summary>启动收发循环。先启动发送，使接收启动时遇到故障也能由发送循环完成发送管道。</summary>
     protected void Start()
     {
-        this.m_sendTask = EasyTask.SafeRun(this.RunSend, this.m_tokenSource.Token);
         this.m_receiveTask = EasyTask.SafeRun(this.RunReceive, this.m_tokenSource.Token);
+        this.m_sendTask = EasyTask.SafeRun(this.RunSend, this.m_tokenSource.Token);
         this.m_transportClosedTask = Task.WhenAll(this.m_receiveTask, this.m_sendTask);
     }
 

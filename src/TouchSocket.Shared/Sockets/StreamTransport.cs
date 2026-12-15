@@ -14,9 +14,10 @@ using System.Diagnostics;
 
 namespace TouchSocket.Sockets;
 
-internal class StreamTransport : BaseTransport
+internal class StreamTransport : BaseTransport, IReceiveClosed
 {
     private readonly Stream m_stream;
+    private ReceiveClosedSignal m_receiveClosed;
 
     public StreamTransport(Stream stream, TransportOption option) : base(option)
     {
@@ -24,6 +25,8 @@ internal class StreamTransport : BaseTransport
 
         this.Start();
     }
+
+    public CancellationToken ReceiveClosedToken => this.m_receiveClosed.Token;
 
     public override async Task<Result> CloseAsync(string msg, CancellationToken cancellationToken = default)
     {
@@ -92,7 +95,8 @@ internal class StreamTransport : BaseTransport
         }
         finally
         {
-            // 每个退出分支都结束管道，解除上层接收等待。
+            // 回调可能仍在等待对端输入，先通知接收结束，再交由上层处理剩余数据。
+            this.m_receiveClosed.Complete();
             await this.m_pipeReceive.Writer.CompleteAsync().ConfigureDefaultAwait();
         }
     }
