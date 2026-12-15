@@ -21,7 +21,7 @@ namespace TouchSocket.NamedPipe;
 /// 命名管道服务器辅助客户端类
 /// </summary>
 [DebuggerDisplay("Id={Id},IP={IP},Port={Port}")]
-public abstract partial class NamedPipeSessionClientBase : ServiceProviderConfigObject, INamedPipeSession, INamedPipeListenableClient, IIdClient
+public abstract partial class NamedPipeSessionClientBase : ServiceProviderConfigObject, INamedPipeSession, INamedPipeListenableClient, IIdClient, IReceiveClosedClient
 {
     #region 字段
 
@@ -52,6 +52,9 @@ public abstract partial class NamedPipeSessionClientBase : ServiceProviderConfig
 
     /// <inheritdoc/>
     public CancellationToken ClosedToken => this.m_transport == null ? new CancellationToken(true) : this.m_transport.ClosedToken;
+
+    /// <inheritdoc/>
+    public CancellationToken ReceiveClosedToken => this.m_transport?.ReceiveClosedToken ?? CancellationToken.None;
 
     /// <inheritdoc/>
     public override TouchSocketConfig Config => this.Service?.Config ?? this.m_config;

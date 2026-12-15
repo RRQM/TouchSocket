@@ -61,4 +61,13 @@ public sealed class MqttBrokerOption
     /// 设置为 <see cref="TimeSpan.Zero"/> 时禁用自动清除。
     /// </summary>
     public TimeSpan SessionExpiry { get; set; }
+
+    /// <summary>
+    /// 获取或设置保留消息的正文存储。空值使用内置内存存储。
+    /// </summary>
+    /// <remarks>
+    /// 调用方管理存储实例的生命周期，Broker 管理返回的正文句柄。加载不同的存储实例会清空当前保留索引，
+    /// 已经排队的重放继续持有其正文版本。
+    /// </remarks>
+    public IMqttRetainedStore RetainedStore { get; set; }
 }

@@ -20,7 +20,7 @@ namespace TouchSocket.NamedPipe;
 /// <summary>
 /// 命名管道客户端客户端基类
 /// </summary>
-public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPipeSession
+public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPipeSession, IReceiveClosedClient
 {
     /// <summary>
     /// 命名管道客户端客户端基类
@@ -132,6 +132,9 @@ public abstract partial class NamedPipeClientBase : SetupConfigObject, INamedPip
 
     /// <inheritdoc/>
     public CancellationToken ClosedToken => this.m_transport == null ? new CancellationToken(true) : this.m_transport.ClosedToken;
+
+    /// <inheritdoc/>
+    public CancellationToken ReceiveClosedToken => this.m_transport?.ReceiveClosedToken ?? CancellationToken.None;
 
     /// <inheritdoc/>
     public SingleStreamDataHandlingAdapter DataHandlingAdapter => this.m_dataHandlingAdapter;

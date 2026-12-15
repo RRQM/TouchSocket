@@ -305,6 +305,22 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
                 return true;
             }
         }
+
+        /// <summary>存储失败时将 QoS 2 正文还给仍存活的会话，以供重发 PUBREL 时处理。</summary>
+        internal bool TryRestore(ushort id, DistributeMessage message)
+        {
+            lock (this.m_sync)
+            {
+                if (this.m_disposed || this.m_messages.ContainsKey(id))
+                {
+                    return false;
+                }
+
+                this.m_messages.Add(id, message);
+                return true;
+            }
+        }
+
         public void Dispose()
         {
             lock (this.m_sync)
