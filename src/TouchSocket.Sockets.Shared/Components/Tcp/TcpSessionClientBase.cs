@@ -13,6 +13,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 
 namespace TouchSocket.Sockets;
 
@@ -56,10 +57,8 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
     private Task m_runTask;
     private IServiceScope m_serviceScope;
     private ITcpServiceBase m_service;
+    private ITcpServiceInternal m_serviceInternal;
     private InternalTcpTransport m_transport;
-    private Func<TcpSessionClientBase, bool> m_tryAddAction;
-    private TryOutEventHandler<TcpSessionClientBase> m_tryGet;
-    private TryOutEventHandler<TcpSessionClientBase> m_tryRemoveAction;
 
     #endregion 变量
 
@@ -87,10 +86,10 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
     public bool IsClient => false;
 
     /// <inheritdoc/>
-    public DateTimeOffset LastReceivedTime => this.m_transport == null ? default : this.m_transport.ReceiveCounter.LastIncrement;
+    public DateTimeOffset LastReceivedTime => this.m_transport == null ? default : this.m_transport.LastReceivedTime;
 
     /// <inheritdoc/>
-    public DateTimeOffset LastSentTime => this.m_transport == null ? default : this.m_transport.SendCounter.LastIncrement;
+    public DateTimeOffset LastSentTime => this.m_transport == null ? default : this.m_transport.LastSentTime;
 
     /// <inheritdoc/>
     public TcpListenOption ListenOption => this.m_listenOption;
@@ -114,7 +113,7 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
     public EndPoint RemoteEndPoint => this.m_remoteEndPoint;
 
     /// <inheritdoc/>
-    public override IServiceProvider ServiceProvider => this.m_serviceScope.ServiceProvider;
+    public override IServiceProvider ServiceProvider => this.m_serviceScope?.ServiceProvider;
 
     /// <inheritdoc/>
     public ITcpServiceBase Service => this.m_service;
@@ -126,7 +125,7 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
     public int ServicePort => this.LocalEndPoint.GetPort();
 
     /// <inheritdoc/>
-    public bool UseSsl => this.m_transport.UseSsl;
+    public bool UseSsl => this.m_transport != null && this.m_transport.UseSsl;
 
     /// <summary>
     /// 获取底层传输对象
@@ -163,13 +162,11 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
         ITcpServiceBase serviceBase,
         IServiceProvider resolver,
         TcpListenOption option,
-        TcpCore tcpCore,
-        IPluginManager pluginManager,
-        Func<TcpSessionClientBase, bool> tryAddAction,
-        TryOutEventHandler<TcpSessionClientBase> tryRemoveAction,
-        TryOutEventHandler<TcpSessionClientBase> tryGet)
+        Socket socket,
+        IPluginManager pluginManager)
     {
         this.m_service = serviceBase;
+        this.m_serviceInternal = (ITcpServiceInternal)serviceBase;
 
         var serviceScope = resolver.CreateScope();
         this.m_serviceScope = serviceScope;
@@ -177,13 +174,9 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
 
         this.m_listenOption = option;
 
-        var socket = tcpCore.Socket;
         this.m_localEndPoint = socket.LocalEndPoint;
         this.m_remoteEndPoint = socket.RemoteEndPoint;
         this.m_pluginManager = pluginManager;
-        this.m_tryAddAction = tryAddAction;
-        this.m_tryRemoveAction = tryRemoveAction;
-        this.m_tryGet = tryGet;
         await this.OnInitialized().ConfigureDefaultAwait();
     }
 
@@ -220,7 +213,8 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
             adapter.SafeDispose();
 
             await this.OnTcpClosed(transport.ClosedEventArgs).SafeWaitAsync().ConfigureDefaultAwait();
-            this.m_tryRemoveAction.Invoke(this.m_id, out _);
+            this.m_serviceInternal.TryRemove(this.m_id, out _);
+            Interlocked.Exchange(ref this.m_serviceScope, null)?.Dispose();
         }
     }
 
@@ -428,7 +422,7 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
         }
 
         // 尝试从内部存储中移除当前对象的Id，并获取关联的socket客户端。
-        if (this.m_tryRemoveAction(oldId, out var sessionClient))
+        if (this.m_serviceInternal.TryRemove(oldId, out var sessionClient))
         {
             if (!ReferenceEquals(sessionClient, this))
             {
@@ -437,7 +431,7 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
             // 将获取到的socket客户端的Id更新为目标Id。
             sessionClient.m_id = targetId;
             // 尝试将更新了Id的socket客户端重新添加到内部存储中。
-            if (this.m_tryAddAction(sessionClient))
+            if (this.m_serviceInternal.TryAdd(sessionClient))
             {
                 // 如果添加成功，触发Id更改事件，并等待所有更改完成。
                 await this.IdChanged(oldId, targetId).ConfigureDefaultAwait();
@@ -463,8 +457,7 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
     /// <returns>如果找到对应的客户端，则返回<see langword="true"/>；否则返回<see langword="false"/></returns>
     protected bool ProtectedTryGetClient(string id, out TcpSessionClientBase sessionClient)
     {
-        // 调用内部方法m_tryGet来尝试获取客户端
-        return this.m_tryGet(id, out sessionClient);
+        return this.m_serviceInternal.TryGet(id, out sessionClient);
     }
 
     /// <inheritdoc/>
@@ -473,6 +466,10 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
         if (disposing)
         {
             _ = EasyTask.SafeRun(() => this.CloseAsync(TouchSocket.Core.Strings.DisposeActivelyDisconnects));
+            if (this.m_runTask == null || this.m_runTask.IsCompleted)
+            {
+                Interlocked.Exchange(ref this.m_serviceScope, null)?.Dispose();
+            }
         }
         base.SafetyDispose(disposing);
     }

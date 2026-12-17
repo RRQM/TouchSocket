@@ -94,14 +94,26 @@ internal static class Strings
     internal const string ReadOnlyStreamCannotSetLength = "Cannot set length on a read-only stream";
     internal const string ReadOnlyStreamCannotWrite = "Cannot write to a read-only stream";
     internal const string RedisErrAuthCalledWithoutPassword = "ERR AUTH called without any password configured for the default user.";
+    internal const string RedisErrClusterDisabled = "ERR This instance has cluster support disabled";
+    internal const string RedisErrDbIndexOutOfRange = "ERR DB index is out of range";
+    internal const string RedisErrIndexOutOfRange = "ERR index out of range";
+    internal const string RedisErrInvalidCursor = "ERR invalid cursor";
+    internal const string RedisErrInvalidExpireTime = "ERR invalid expire time in '{0}' command";
+    internal const string RedisErrNoProto = "NOPROTO unsupported protocol version";
+    internal const string RedisErrNoSuchKey = "ERR no such key";
+    internal const string RedisErrNotValidFloat = "ERR value is not a valid float";
     internal const string RedisErrProtocolErrorExpectedArrayCommand = "ERR Protocol error: expected array command";
+    internal const string RedisErrProtocolErrorUnbalancedQuotes = "ERR Protocol error: unbalanced quotes in request";
     internal const string RedisErrSelectIsDisabled = "ERR SELECT is disabled";
     internal const string RedisErrSyntaxError = "ERR syntax error";
     internal const string RedisErrUnknownCommand = "ERR unknown command";
+    internal const string RedisErrUnknownCommandWithArgs = "ERR unknown command '{0}', with args beginning with: {1}";
+    internal const string RedisErrUnknownSubcommand = "ERR unknown subcommand '{0}'. Try {1} HELP.";
     internal const string RedisErrWrongNumberOfArguments = "ERR wrong number of arguments for '{0}' command";
     internal const string RedisErrWrongNumberOfArgumentsForIncrement = "ERR wrong number of arguments for increment command";
     internal const string RedisErrWrongNumberOfArgumentsForListPush = "ERR wrong number of arguments for list push command";
     internal const string RedisNoAuthAuthenticationRequired = "NOAUTH Authentication required.";
+    internal const string RedisNoAuthHelloRequired = "NOAUTH HELLO must be called with the client already authenticated, otherwise the HELLO AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time";
     internal const string RedisValueIsNotAnInteger = "ERR value is not an integer or out of range";
     internal const string RedisWrongPassInvalidCredentials = "WRONGPASS invalid username-password pair or user is disabled.";
     internal const string RedisWrongTypeOperation = "WRONGTYPE Operation against a key holding the wrong kind of value";
@@ -1220,4 +1232,7 @@ internal static class Strings
     internal static string FormatSMBShareAlreadyExists(object name) => string.Format(SMBShareAlreadyExists, name);
     internal static string FormatSMBShareWasNotFound(object name) => string.Format(SMBShareWasNotFound, name);
     internal static string FormatRedisWrongNumberOfArguments(object command) => string.Format(RedisErrWrongNumberOfArguments, command);
+    internal static string FormatRedisInvalidExpireTime(object command) => string.Format(RedisErrInvalidExpireTime, command);
+    internal static string FormatRedisUnknownCommand(object command, object args) => string.Format(RedisErrUnknownCommandWithArgs, command, args);
+    internal static string FormatRedisUnknownSubcommand(object subcommand, object command) => string.Format(RedisErrUnknownSubcommand, subcommand, command);
 }

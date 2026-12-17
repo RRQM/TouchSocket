@@ -19,8 +19,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\Core\SocketReceiver.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\Core\SocketSender.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\Core\TaskApmAdapter.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Components\Core\TcpCore.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Components\Core\TcpCorePool.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\Core\TransportStream.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\Core\UdpSocketReceiver.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\Factory\ClientFactory.cs" />
@@ -100,6 +98,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ITcpServiceT.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ITcpSession.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ITcpSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interfaces\ITransportServer.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IUdpSession.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IUdpSessionBase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Kcp\IKcpPlugin.cs" />
@@ -134,11 +133,19 @@
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\Interfaces\IUdpSendingPlugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\ReconnectionPlugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugins\TcpCommandLinePlugin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\DuplexPipe.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\InternalTcpTransport.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Transports\ReceiveClosedSignal.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransport.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransportConnector.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransportListener.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransportReader.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransportWriter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\ReceiveClosedSignal.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\TcpTransportConnection.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\TcpTransportConnector.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\TcpTransportListener.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\TransportCloseReason.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\TransportConnection.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)WaitingClient\IWaitingResponseClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)WaitingClient\ResponsedData.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)WaitingClient\WaitingOptions.cs" />

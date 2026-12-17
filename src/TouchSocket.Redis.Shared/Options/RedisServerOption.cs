@@ -31,4 +31,9 @@ public class RedisServerOption
     /// 获取或设置是否接受 SELECT 命令。
     /// </summary>
     public bool AcceptSelectCommand { get; set; } = true;
+
+    /// <summary>
+    /// 获取或设置逻辑数据库数量，默认为 16。
+    /// </summary>
+    public int DatabaseCount { get; set; } = RedisDatabase.DefaultDatabaseCount;
 }

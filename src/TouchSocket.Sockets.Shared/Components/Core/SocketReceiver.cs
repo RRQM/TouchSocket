@@ -10,12 +10,62 @@
 //  感谢您的下载和使用
 //------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Net.Sockets;
 
 namespace TouchSocket.Sockets;
 
 internal sealed class SocketReceiver : SocketAwaitableEventArgs<TcpOperationResult>
 {
+    private const int MaxPoolSize = 5000;
+    private static readonly ConcurrentQueue<SocketReceiver> s_pool = new();
+    private static int s_poolCount;
+
+    public static SocketReceiver Rent()
+    {
+        if (s_pool.TryDequeue(out var receiver))
+        {
+            Interlocked.Decrement(ref s_poolCount);
+            return receiver;
+        }
+        return new SocketReceiver();
+    }
+
+    public static void Return(SocketReceiver receiver)
+    {
+        if (receiver == null)
+        {
+            return;
+        }
+
+        try
+        {
+            receiver.Reset();
+        }
+        catch
+        {
+            receiver.SafeDispose();
+            return;
+        }
+
+        if (Interlocked.Increment(ref s_poolCount) > MaxPoolSize)
+        {
+            Interlocked.Decrement(ref s_poolCount);
+            receiver.SafeDispose();
+            return;
+        }
+
+        s_pool.Enqueue(receiver);
+    }
+
+    public void Reset()
+    {
+#if NET6_0_OR_GREATER
+        this.SetBuffer(Memory<byte>.Empty);
+#else
+        this.SetBuffer(null, 0, 0);
+#endif
+    }
 
     public ValueTask<TcpOperationResult> WaitForDataAsync(Socket socket)
     {

@@ -14,19 +14,33 @@ namespace TouchSocket.Redis;
 
 internal static class RedisGlob
 {
-    public static bool IsMatch(string text, string pattern)
+    public static bool IsMatch(string text, string pattern, bool ignoreCase = false)
     {
-        return IsMatch(text, 0, pattern, 0);
+        if (pattern is null)
+        {
+            return false;
+        }
+
+        if (text is null)
+        {
+            return false;
+        }
+
+        return IsMatch(text, 0, pattern, 0, ignoreCase);
     }
 
-    private static bool IsMatch(string text, int textIndex, string pattern, int patternIndex)
+    private static bool IsMatch(string text, int textIndex, string pattern, int patternIndex, bool ignoreCase)
     {
         while (patternIndex < pattern.Length)
         {
             var p = pattern[patternIndex];
             if (p == '*')
             {
-                patternIndex++;
+                while (patternIndex < pattern.Length && pattern[patternIndex] == '*')
+                {
+                    patternIndex++;
+                }
+
                 if (patternIndex == pattern.Length)
                 {
                     return true;
@@ -34,7 +48,7 @@ internal static class RedisGlob
 
                 while (textIndex <= text.Length)
                 {
-                    if (IsMatch(text, textIndex, pattern, patternIndex))
+                    if (IsMatch(text, textIndex, pattern, patternIndex, ignoreCase))
                     {
                         return true;
                     }
@@ -49,7 +63,91 @@ internal static class RedisGlob
                 return false;
             }
 
-            if (p != '?' && p != text[textIndex])
+            if (p == '?')
+            {
+                textIndex++;
+                patternIndex++;
+                continue;
+            }
+
+            if (p == '[')
+            {
+                patternIndex++;
+                var negate = false;
+                if (patternIndex < pattern.Length && pattern[patternIndex] == '^')
+                {
+                    negate = true;
+                    patternIndex++;
+                }
+
+                var matched = false;
+                var current = NormalizeChar(text[textIndex], ignoreCase);
+                while (patternIndex < pattern.Length && pattern[patternIndex] != ']')
+                {
+                    if (pattern[patternIndex] == '\\' && patternIndex + 1 < pattern.Length)
+                    {
+                        patternIndex++;
+                        if (NormalizeChar(pattern[patternIndex], ignoreCase) == current)
+                        {
+                            matched = true;
+                        }
+                        patternIndex++;
+                    }
+                    else if (patternIndex + 2 < pattern.Length && pattern[patternIndex + 1] == '-' && pattern[patternIndex + 2] != ']')
+                    {
+                        var start = NormalizeChar(pattern[patternIndex], ignoreCase);
+                        var end = NormalizeChar(pattern[patternIndex + 2], ignoreCase);
+                        if (start > end)
+                        {
+                            var temp = start;
+                            start = end;
+                            end = temp;
+                        }
+
+                        if (current >= start && current <= end)
+                        {
+                            matched = true;
+                        }
+
+                        patternIndex += 3;
+                    }
+                    else
+                    {
+                        if (NormalizeChar(pattern[patternIndex], ignoreCase) == current)
+                        {
+                            matched = true;
+                        }
+
+                        patternIndex++;
+                    }
+                }
+
+                if (patternIndex < pattern.Length && pattern[patternIndex] == ']')
+                {
+                    patternIndex++;
+                }
+
+                if (negate)
+                {
+                    matched = !matched;
+                }
+
+                if (!matched)
+                {
+                    return false;
+                }
+
+                textIndex++;
+                continue;
+            }
+
+            if (p == '\\' && patternIndex + 1 < pattern.Length)
+            {
+                patternIndex++;
+                p = pattern[patternIndex];
+            }
+
+            if (NormalizeChar(p, ignoreCase) != NormalizeChar(text[textIndex], ignoreCase))
             {
                 return false;
             }
@@ -59,5 +157,10 @@ internal static class RedisGlob
         }
 
         return textIndex == text.Length;
+    }
+
+    private static char NormalizeChar(char c, bool ignoreCase)
+    {
+        return ignoreCase ? char.ToLowerInvariant(c) : c;
     }
 }

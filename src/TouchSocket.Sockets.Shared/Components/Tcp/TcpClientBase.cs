@@ -33,7 +33,6 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
     #region 变量
 
     private readonly SemaphoreSlim m_semaphoreForConnectAndClose = new SemaphoreSlim(1, 1);
-    private readonly TcpCore m_tcpCore = new TcpCore();
     private int m_closeFlag;
     private volatile SingleStreamDataHandlingAdapter m_dataHandlingAdapter;
     private EndPoint m_localEndPoint;
@@ -189,10 +188,10 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
     public bool IsClient => true;
 
     /// <inheritdoc/>
-    public virtual DateTimeOffset LastReceivedTime => this.m_transport == null ? default : this.m_transport.ReceiveCounter.LastIncrement;
+    public virtual DateTimeOffset LastReceivedTime => this.m_transport == null ? default : this.m_transport.LastReceivedTime;
 
     /// <inheritdoc/>
-    public virtual DateTimeOffset LastSentTime => this.m_transport == null ? default : this.m_transport.SendCounter.LastIncrement;
+    public virtual DateTimeOffset LastSentTime => this.m_transport == null ? default : this.m_transport.LastSentTime;
 
     /// <inheritdoc/>
     public virtual EndPoint LocalEndPoint => this.m_localEndPoint;
@@ -215,7 +214,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
     public IPHost RemoteIPHost => this.Config.GetValue(TouchSocketConfigExtension.RemoteIPHostProperty);
 
     /// <inheritdoc/>
-    public virtual bool UseSsl => this.m_transport.UseSsl;
+    public virtual bool UseSsl => this.m_transport != null && this.m_transport.UseSsl;
 
     /// <summary>
     /// 获取当前TCP传输层对象。
@@ -325,7 +324,6 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
         }
         finally
         {
-            this.m_tcpCore.SafeDispose();
             this.m_semaphoreForConnectAndClose.SafeDispose();
             base.SafetyDispose(true);
         }
@@ -531,27 +529,25 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
         await this.OnTcpReceived(this.m_receivedDataEventArgs.Reset(memory, requestInfo)).ConfigureDefaultAwait();
     }
 
-    private void SetSocket(Socket socket)
+    private void SetEndPoints(Socket socket)
     {
         if (socket == null)
         {
             this.m_remoteEndPoint = default;
             this.m_localEndPoint = default;
-            this.m_tcpCore.Reset();
             return;
         }
         this.m_remoteEndPoint = socket.RemoteEndPoint;
         this.m_localEndPoint = socket.LocalEndPoint;
-        this.m_tcpCore.Reset(socket);
     }
 
-    private async Task TryAuthenticateAsync(IPHost iPHost)
+    private ClientSslOption ResolveClientSslOption(IPHost iPHost)
     {
         if (!this.Config.TryGetValue(TouchSocketConfigExtension.ClientSslOptionProperty, out var sslOption))
         {
             if (!iPHost.IsSsl)
             {
-                return;
+                return null;
             }
 
             sslOption = new ClientSslOption()
@@ -561,7 +557,7 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
         }
 
         sslOption.TargetHost ??= iPHost.Host;
-        await this.AuthenticateAsync(sslOption).ConfigureDefaultAwait();
+        return sslOption;
     }
 
     #region 内置常规数据发送

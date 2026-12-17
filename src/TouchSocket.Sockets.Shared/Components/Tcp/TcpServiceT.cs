@@ -14,18 +14,31 @@ using System.Buffers;
 
 namespace TouchSocket.Sockets;
 
+internal interface ITcpServiceCallback
+{
+    Task OnClientConnectingAsync(TcpSessionClient sessionClient, ConnectingEventArgs e);
+
+    Task OnClientConnectedAsync(TcpSessionClient sessionClient, ConnectedEventArgs e);
+
+    Task OnClientClosingAsync(TcpSessionClient sessionClient, ClosingEventArgs e);
+
+    Task OnClientClosedAsync(TcpSessionClient sessionClient, ClosedEventArgs e);
+
+    ValueTask OnClientReceivedAsync(TcpSessionClient sessionClient, ReceivedDataEventArgs e);
+}
+
 /// <summary>
 /// 抽象类<see cref="TcpService{TClient}"/>为基于TCP协议的服务提供基础实现。
 /// 它扩展了<see cref="TcpServiceBase{TClient}"/>并实现了<see cref="ITcpService{TClient}"/>接口，其中TClient是<see cref="TcpSessionClient"/>的一个派生类。
 /// 该类旨在为具体的服务类提供一个框架，定义了与TCP客户端会话管理相关的基本功能。
 /// </summary>
-public abstract class TcpService<TClient> : TcpServiceBase<TClient>, ITcpService<TClient> where TClient : TcpSessionClient
+public abstract class TcpService<TClient> : TcpServiceBase<TClient>, ITcpService<TClient>, ITcpServiceCallback where TClient : TcpSessionClient
 {
     /// <inheritdoc/>
     protected override void ClientInitialized(TClient client)
     {
         base.ClientInitialized(client);
-        client.SetAction(this.OnClientConnecting, this.OnClientConnected, this.OnClientClosing, this.OnClientDisconnected, this.OnClientReceivedData);
+        client.SetServiceCallback(this);
     }
 
     #region 事件
@@ -129,29 +142,29 @@ public abstract class TcpService<TClient> : TcpServiceBase<TClient>, ITcpService
         }
     }
 
-    private Task OnClientClosing(TcpSessionClient sessionClient, ClosingEventArgs e)
+    Task ITcpServiceCallback.OnClientClosingAsync(TcpSessionClient sessionClient, ClosingEventArgs e)
     {
         return this.OnTcpClosing((TClient)sessionClient, e);
     }
 
-    private Task OnClientConnected(TcpSessionClient sessionClient, ConnectedEventArgs e)
+    Task ITcpServiceCallback.OnClientConnectedAsync(TcpSessionClient sessionClient, ConnectedEventArgs e)
     {
         return this.OnTcpConnected((TClient)sessionClient, e);
     }
 
-    private Task OnClientConnecting(TcpSessionClient sessionClient, ConnectingEventArgs e)
+    Task ITcpServiceCallback.OnClientConnectingAsync(TcpSessionClient sessionClient, ConnectingEventArgs e)
     {
         return this.OnTcpConnecting((TClient)sessionClient, e);
     }
 
-    private Task OnClientDisconnected(TcpSessionClient sessionClient, ClosedEventArgs e)
+    Task ITcpServiceCallback.OnClientClosedAsync(TcpSessionClient sessionClient, ClosedEventArgs e)
     {
         return this.OnTcpClosed((TClient)sessionClient, e);
     }
 
-    private Task OnClientReceivedData(TcpSessionClient sessionClient, ReceivedDataEventArgs e)
+    ValueTask ITcpServiceCallback.OnClientReceivedAsync(TcpSessionClient sessionClient, ReceivedDataEventArgs e)
     {
-        return this.OnTcpReceived((TClient)sessionClient, e).AsTask();
+        return this.OnTcpReceived((TClient)sessionClient, e);
     }
 
     #endregion 事件

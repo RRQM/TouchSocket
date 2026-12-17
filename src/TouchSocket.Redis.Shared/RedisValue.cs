@@ -349,6 +349,33 @@ public sealed class RedisValue : IRequestInfo, IBytesBuilder
         return TryParseInt64(bytes, out value);
     }
 
+    /// <summary>
+    /// 尝试解析浮点数参数。
+    /// </summary>
+    public bool TryGetDoubleArgument(int index, out double value)
+    {
+        value = default;
+        if (!this.TryGetStringArgument(index, out var text) || string.IsNullOrEmpty(text))
+        {
+            return false;
+        }
+
+        if (string.Equals(text, "inf", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(text, "+inf", StringComparison.OrdinalIgnoreCase))
+        {
+            value = double.PositiveInfinity;
+            return true;
+        }
+
+        if (string.Equals(text, "-inf", StringComparison.OrdinalIgnoreCase))
+        {
+            value = double.NegativeInfinity;
+            return true;
+        }
+
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && !double.IsNaN(value);
+    }
+
     /// <inheritdoc/>
     public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter
     {
@@ -432,12 +459,18 @@ public sealed class RedisValue : IRequestInfo, IBytesBuilder
             negative = true;
             index = 1;
         }
+        else if (bytes[0] == (byte)'+')
+        {
+            index = 1;
+        }
 
         if (index >= bytes.Length)
         {
             return false;
         }
 
+        // 统一以负数累积，以便精确支持 long.MinValue 而不会提前溢出。
+        const long minDiv10 = long.MinValue / 10;
         long result = 0;
         for (; index < bytes.Length; index++)
         {
@@ -447,10 +480,35 @@ public sealed class RedisValue : IRequestInfo, IBytesBuilder
                 return false;
             }
 
-            result = (result * 10) + (b - (byte)'0');
+            var digit = b - (byte)'0';
+            if (result < minDiv10)
+            {
+                return false;
+            }
+
+            result *= 10;
+            if (result < long.MinValue + digit)
+            {
+                return false;
+            }
+
+            result -= digit;
         }
 
-        value = negative ? -result : result;
+        if (!negative)
+        {
+            if (result == long.MinValue)
+            {
+                return false;
+            }
+
+            value = -result;
+        }
+        else
+        {
+            value = result;
+        }
+
         return true;
     }
 
@@ -538,13 +596,20 @@ public sealed class RedisValue : IRequestInfo, IBytesBuilder
         writer.Write(CRLF);
     }
 
+    private static readonly char[] LineBreakChars = new char[] { '\r', '\n' };
+
     private static void WritePrefixText<TWriter>(ref TWriter writer, byte prefix, string text)
         where TWriter : IBytesWriter
     {
         var span = writer.GetSpan(1);
         span[0] = prefix;
         writer.Advance(1);
-        WriterExtension.WriteNormalString(ref writer, text ?? string.Empty, Encoding.UTF8);
+        var safeText = text ?? string.Empty;
+        if (safeText.IndexOfAny(LineBreakChars) >= 0)
+        {
+            safeText = safeText.Replace('\r', ' ').Replace('\n', ' ');
+        }
+        WriterExtension.WriteNormalString(ref writer, safeText, Encoding.UTF8);
         writer.Write(CRLF);
     }
 }

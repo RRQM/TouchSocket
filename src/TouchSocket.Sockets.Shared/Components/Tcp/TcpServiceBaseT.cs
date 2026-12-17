@@ -14,17 +14,25 @@ using System.Net.Sockets;
 
 namespace TouchSocket.Sockets;
 
+internal interface ITcpServiceInternal
+{
+    bool TryAdd(TcpSessionClientBase client);
+
+    bool TryGet(string id, out TcpSessionClientBase client);
+
+    bool TryRemove(string id, out TcpSessionClientBase client);
+}
+
 /// <summary>
 /// 提供基于TCP的服务基类，用于管理和操作TCP客户端会话。
 /// </summary>
 /// <typeparam name="TClient">TCP客户端会话的类型，必须继承自TcpSessionClientBase，并实现IIdClient和IClient接口。</typeparam>
-public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITcpServiceBase<TClient> where TClient : TcpSessionClientBase, IIdClient, IClient
+public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITcpServiceBase<TClient>, ITcpServiceInternal where TClient : TcpSessionClientBase, IIdClient, IClient
 {
     #region 变量
 
     private readonly InternalClientCollection<TClient> m_clients = new InternalClientCollection<TClient>();
     private readonly ConcurrentList<TcpNetworkMonitor> m_monitors = new ConcurrentList<TcpNetworkMonitor>();
-    private readonly TcpCorePool m_tcpCorePool = new TcpCorePool();
     private ServerState m_serverState;
 
     #endregion 变量
@@ -238,7 +246,6 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
         if (disposing)
         {
             this.StopAsync().GetFalseAwaitResult();
-            this.m_tcpCorePool.SafeDispose();
         }
         base.SafetyDispose(disposing);
     }
@@ -262,30 +269,6 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
     protected virtual void PreviewBind(TcpNetworkMonitor monitor)
     {
     }
-
-    #region TcpCore
-
-    private TcpCore RentTcpCore()
-    {
-        return this.m_tcpCorePool.Rent();
-    }
-
-    private void ReturnTcpCore(TcpCore tcpCore)
-    {
-        if (tcpCore.DisposedValue)
-        {
-            return;
-        }
-
-        if (this.DisposedValue)
-        {
-            tcpCore.SafeDispose();
-            return;
-        }
-        this.m_tcpCorePool.Return(tcpCore);
-    }
-
-    #endregion TcpCore
 
     private void Args_Completed(object sender, SocketAsyncEventArgs e)
     {
@@ -359,9 +342,9 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
             return;
         }
 
-        var tcpCore = this.RentTcpCore();
-
         TClient client = default;
+        System.Net.Security.SslStream sslStream = null;
+        InternalTcpTransport transport = null;
 
         try
         {
@@ -373,19 +356,14 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
                 keepAliveValue.Config(socket);
             }
 
-            tcpCore.Reset(socket);
-
             this.ClientInitialized(client);
 
             await client.InternalInitialized(
                 this,
                 this.ServiceProvider,
                 monitor.Option,
-                tcpCore,
-                this.PluginManager,
-                this.TryAdd,
-                this.TryRemove,
-                this.TryGet
+                socket,
+                this.PluginManager
                 )
                 .ConfigureDefaultAwait();
 
@@ -399,17 +377,14 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
                 client.InternalSetId(args.Id);
                 if (!socket.Connected)
                 {
-                    socket.SafeDispose();
                     return;
                 }
-
-                var transport = new InternalTcpTransport(tcpCore, this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty));
 
                 if (monitor.Option.UseSsl)
                 {
                     try
                     {
-                        await transport.AuthenticateAsync(monitor.Option.ServiceSslOption)
+                        sslStream = await InternalTcpTransport.AuthenticateAsServerAsync(socket, monitor.Option.ServiceSslOption)
                             .ConfigureDefaultAwait();
                     }
                     catch (Exception ex)
@@ -418,6 +393,10 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
                         throw;
                     }
                 }
+
+                var connection = new TcpTransportConnection(socket, sslStream, this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty));
+                transport = new InternalTcpTransport(connection);
+
                 if (this.m_clients.TryAdd(client))
                 {
                     await client.InternalConnected(transport).SafeWaitAsync()
@@ -435,9 +414,16 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
         }
         finally
         {
-            socket.SafeDispose();
+            if (transport != null)
+            {
+                transport.SafeDispose();
+            }
+            else
+            {
+                sslStream.SafeDispose();
+                socket.SafeDispose();
+            }
             client.SafeDispose();
-            this.ReturnTcpCore(tcpCore);
         }
     }
 
@@ -454,12 +440,12 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
         await this.ClearAsync().ConfigureDefaultAwait();
     }
 
-    private bool TryAdd(TcpSessionClientBase client)
+    bool ITcpServiceInternal.TryAdd(TcpSessionClientBase client)
     {
         return this.m_clients.TryAdd((TClient)client);
     }
 
-    private bool TryGet(string id, out TcpSessionClientBase client)
+    bool ITcpServiceInternal.TryGet(string id, out TcpSessionClientBase client)
     {
         if (this.m_clients.TryGetClient(id, out var newClient))
         {
@@ -470,7 +456,7 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
         return false;
     }
 
-    private bool TryRemove(string id, out TcpSessionClientBase client)
+    bool ITcpServiceInternal.TryRemove(string id, out TcpSessionClientBase client)
     {
         if (this.m_clients.TryRemoveClient(id, out var newClient))
         {

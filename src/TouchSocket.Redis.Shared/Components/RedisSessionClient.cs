@@ -19,6 +19,7 @@ namespace TouchSocket.Redis;
 /// </summary>
 public class RedisSessionClient : TcpSessionClientBase, IRedisServerSession
 {
+    private static long s_nextClientId;
     private readonly RedisDatabase m_database;
     private readonly RedisCommandProcessor m_commandProcessor;
 
@@ -29,6 +30,7 @@ public class RedisSessionClient : TcpSessionClientBase, IRedisServerSession
     {
         this.m_database = database;
         this.m_commandProcessor = commandProcessor;
+        this.ClientId = Interlocked.Increment(ref s_nextClientId);
     }
 
     /// <summary>
@@ -43,6 +45,21 @@ public class RedisSessionClient : TcpSessionClientBase, IRedisServerSession
     /// 获取或设置当前会话是否已经通过 AUTH 认证。
     /// </summary>
     public bool IsAuthenticated { get; set; }
+
+    /// <inheritdoc/>
+    public int DatabaseIndex { get; set; }
+
+    /// <inheritdoc/>
+    public long ClientId { get; }
+
+    /// <inheritdoc/>
+    public string ClientName { get; set; }
+
+    /// <inheritdoc/>
+    public string ClientLibName { get; set; }
+
+    /// <inheritdoc/>
+    public string ClientLibVersion { get; set; }
 
     /// <inheritdoc/>
     protected override async Task OnTcpConnecting(ConnectingEventArgs e)

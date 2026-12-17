@@ -29,21 +29,13 @@ public abstract class TcpSessionClient : TcpSessionClientBase, ITcpSessionClient
 {
     #region 变量
 
-    private Func<TcpSessionClient, ConnectedEventArgs, Task> m_onClientConnected;
-    private Func<TcpSessionClient, ConnectingEventArgs, Task> m_onClientConnecting;
-    private Func<TcpSessionClient, ClosedEventArgs, Task> m_onClientDisconnected;
-    private Func<TcpSessionClient, ClosingEventArgs, Task> m_onClientDisconnecting;
-    private Func<TcpSessionClient, ReceivedDataEventArgs, Task> m_onClientReceivedData;
+    private ITcpServiceCallback m_serviceCallback;
 
     #endregion 变量
 
-    internal void SetAction(Func<TcpSessionClient, ConnectingEventArgs, Task> onClientConnecting, Func<TcpSessionClient, ConnectedEventArgs, Task> onClientConnected, Func<TcpSessionClient, ClosingEventArgs, Task> onClientDisconnecting, Func<TcpSessionClient, ClosedEventArgs, Task> onClientDisconnected, Func<TcpSessionClient, ReceivedDataEventArgs, Task> onClientReceivedData)
+    internal void SetServiceCallback(ITcpServiceCallback serviceCallback)
     {
-        this.m_onClientConnecting = onClientConnecting;
-        this.m_onClientConnected = onClientConnected;
-        this.m_onClientDisconnecting = onClientDisconnecting;
-        this.m_onClientDisconnected = onClientDisconnected;
-        this.m_onClientReceivedData = onClientReceivedData;
+        this.m_serviceCallback = serviceCallback;
     }
 
     #region 事件&委托
@@ -73,9 +65,9 @@ public abstract class TcpSessionClient : TcpSessionClientBase, ITcpSessionClient
         }
 
         // 调用自定义的客户端断开连接处理逻辑
-        if (this.m_onClientDisconnected != null)
+        if (this.m_serviceCallback != null)
         {
-            await this.m_onClientDisconnected(this, e).ConfigureDefaultAwait();
+            await this.m_serviceCallback.OnClientClosedAsync(this, e).ConfigureDefaultAwait();
             // 再次检查事件是否已被处理
             if (e.Handled)
             {
@@ -106,9 +98,9 @@ public abstract class TcpSessionClient : TcpSessionClientBase, ITcpSessionClient
         }
 
         // 调用内部的客户端断开连接处理方法
-        if (this.m_onClientDisconnecting != null)
+        if (this.m_serviceCallback != null)
         {
-            await this.m_onClientDisconnecting(this, e).ConfigureDefaultAwait();
+            await this.m_serviceCallback.OnClientClosingAsync(this, e).ConfigureDefaultAwait();
             // 再次检查事件是否已被处理
             if (e.Handled)
             {
@@ -128,9 +120,9 @@ public abstract class TcpSessionClient : TcpSessionClientBase, ITcpSessionClient
     protected override async Task OnTcpConnected(ConnectedEventArgs e)
     {
         // 触发客户端连接事件，允许派生类处理连接逻辑。
-        if (this.m_onClientConnected != null)
+        if (this.m_serviceCallback != null)
         {
-            await this.m_onClientConnected(this, e).ConfigureDefaultAwait();
+            await this.m_serviceCallback.OnClientConnectedAsync(this, e).ConfigureDefaultAwait();
             // 再次检查事件是否已被处理
             if (e.Handled)
             {
@@ -150,9 +142,9 @@ public abstract class TcpSessionClient : TcpSessionClientBase, ITcpSessionClient
     protected override async Task OnTcpConnecting(ConnectingEventArgs e)
     {
         // 触发客户端连接事件，允许派生类处理连接逻辑
-        if (this.m_onClientConnecting != null)
+        if (this.m_serviceCallback != null)
         {
-            await this.m_onClientConnecting(this, e).ConfigureDefaultAwait();
+            await this.m_serviceCallback.OnClientConnectingAsync(this, e).ConfigureDefaultAwait();
             // 如果事件已经被处理，则不再继续父类的连接逻辑
             if (e.Handled)
             {
@@ -176,9 +168,9 @@ public abstract class TcpSessionClient : TcpSessionClientBase, ITcpSessionClient
     protected override async ValueTask OnTcpReceived(ReceivedDataEventArgs e)
     {
         // 调用注册的事件处理程序来处理接收到的数据
-        if (this.m_onClientReceivedData != null)
+        if (this.m_serviceCallback != null)
         {
-            await this.m_onClientReceivedData(this, e).ConfigureDefaultAwait();
+            await this.m_serviceCallback.OnClientReceivedAsync(this, e).ConfigureDefaultAwait();
             // 如果数据已经被处理，则不再向下传递
             if (e.Handled)
             {

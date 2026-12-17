@@ -17,211 +17,243 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace TouchSocket.Sockets;
 
-internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosed
+/// <summary>
+/// 将 <see cref="TcpTransportConnection"/> 适配为传统 TCP 会话使用的 <see cref="ITransport"/>。
+/// </summary>
+internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport, IReceiveClosed
 {
-    private ReceiveClosedSignal m_receiveClosed;
-
-    /// <inheritdoc/>
-    public CancellationToken ReceiveClosedToken => this.m_receiveClosed.Token;
-
-    private readonly bool m_bufferOnDemand;
-    private readonly object m_closeTaskLock = new object();
-    private Socket m_socket;
-    private readonly TcpCore m_tcpCore;
-    private PipeReader m_reader;
+    private static readonly ClosedEventArgs s_defaultClosedEventArgs = new(TouchSocket.Core.Strings.RemoteEndpointDisconnected);
+    private readonly TcpTransportConnection m_connection;
+    private readonly SemaphoreSlim m_readLocker = new(1, 1);
+    private readonly SemaphoreSlim m_writeLocker = new(1, 1);
+    private readonly object m_closeTaskLock = new();
+    private ClosedEventArgs m_closedEventArgs;
+    private int m_closeSignaled;
     private Task m_shutdownTask;
-    private PipeWriter m_writer;
+    private PipeReader m_sslReader;
+    private PipeWriter m_sslWriter;
+    private SslStream m_upgradedSslStream;
+    private bool m_useSsl;
 
-    public InternalTcpTransport(TcpCore tcpCore, TransportOption option) : base(option)
+    public InternalTcpTransport(TcpTransportConnection connection)
     {
-        this.m_tcpCore = tcpCore ?? throw new ArgumentNullException(nameof(tcpCore));
-        this.m_socket = tcpCore.Socket;
-        this.m_bufferOnDemand = option.BufferOnDemand;
-        this.Start();
-        // 注意：DebugLog 在 Start() 之后由外部注入，Start() 内的日志不会记录
+        this.m_connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        this.m_useSsl = connection.UseSsl;
+    }
+
+    public PipeReader Reader => this.m_sslReader ?? this.m_connection.Transport.Input;
+
+    public PipeWriter Writer => this.m_sslWriter ?? this.m_connection.Transport.Output;
+
+    public SemaphoreSlim ReadLocker => this.m_readLocker;
+
+    public SemaphoreSlim WriteLocker => this.m_writeLocker;
+
+    public CancellationToken ClosedToken => this.m_connection.ConnectionClosed;
+
+    public CancellationToken ReceiveClosedToken => this.m_connection.ReceiveClosedToken;
+
+    public bool UseSsl => this.m_useSsl;
+
+    public DateTimeOffset LastReceivedTime => this.m_connection.LastReceivedTime;
+
+    public DateTimeOffset LastSentTime => this.m_connection.LastSentTime;
+
+    public ClosedEventArgs ClosedEventArgs
+    {
+        get
+        {
+            if (this.m_closedEventArgs != null)
+            {
+                return this.m_closedEventArgs;
+            }
+
+            if (this.m_connection.CloseReason is { } reason)
+            {
+                return new ClosedEventArgs(reason.Message, reason.Exception);
+            }
+
+            return s_defaultClosedEventArgs;
+        }
+    }
+
+    public bool TrySetClosedEventArgs(ClosedEventArgs e)
+    {
+        if (Interlocked.CompareExchange(ref this.m_closedEventArgs, e, null) == null)
+        {
+            this.m_connection.TrySetCloseReason(new TransportCloseReason(e.Message, e.Exception));
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>
-    /// 获取用于读取数据的管道读取器
+    /// 在建立 <see cref="TcpTransportConnection"/> 前执行客户端单 Pipe TLS 握手。
     /// </summary>
-    public override PipeReader Reader => this.m_reader ?? base.Reader;
-
-    /// <summary>
-    /// 获取是否使用SSL
-    /// </summary>
-    public bool UseSsl { get; private set; }
-
-    /// <summary>
-    /// 获取用于写入数据的管道写入器
-    /// </summary>
-    public override PipeWriter Writer => this.m_writer ?? base.Writer;
-
-    /// <summary>
-    /// 服务端SSL认证
-    /// </summary>
-    /// <param name="sslOption">SSL配置选项</param>
-    public async Task AuthenticateAsync(ServiceSslOption sslOption)
+    public static async Task<SslStream> AuthenticateAsClientAsync(Socket socket, ClientSslOption sslOption, CancellationToken cancellationToken = default)
     {
-        if (this.UseSsl)
-        {
-            return;
-        }
-        var sourceStream = new TransportStream(this);
-        SslStream sslStream;
-#if NET6_0_OR_GREATER
-        if (sslOption.ServerCertificateSelectionCallback != null)
-        {
-            sslStream = new SslStream(sourceStream, false);
-        }
-        else
-#endif
-        if (sslOption.CertificateValidationCallback != null)
-        {
-            sslStream = new SslStream(sourceStream, false, sslOption.CertificateValidationCallback);
-        }
-        else
-        {
-            sslStream = new SslStream(sourceStream, false);
-        }
+        var sslStream = sslOption.CertificateValidationCallback != null
+            ? new SslStream(new NetworkStream(socket), false, sslOption.CertificateValidationCallback)
+            : new SslStream(new NetworkStream(socket), false);
 
-#if NET6_0_OR_GREATER
-        if (sslOption.ServerCertificateSelectionCallback != null)
+        try
         {
-            var serverCertificate = sslOption.Certificate;
-            var serverCertificateSelectionCallback = sslOption.ServerCertificateSelectionCallback;
-            await sslStream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions()
+#if NET6_0_OR_GREATER
+            await sslStream.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
             {
-                ServerCertificateSelectionCallback = (sender, hostName) => serverCertificateSelectionCallback(sender, hostName) ?? serverCertificate,
-                RemoteCertificateValidationCallback = sslOption.CertificateValidationCallback,
-                ClientCertificateRequired = sslOption.ClientCertificateRequired,
+                TargetHost = sslOption.TargetHost,
+                ClientCertificates = sslOption.ClientCertificates,
                 EnabledSslProtocols = sslOption.SslProtocols,
                 CertificateRevocationCheckMode = sslOption.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck
-            }).ConfigureDefaultAwait();
-        }
-        else
+            }, cancellationToken).ConfigureDefaultAwait();
+#else
+            using (cancellationToken.Register(() => socket.SafeDispose()))
+            {
+                await sslStream.AuthenticateAsClientAsync(
+                    sslOption.TargetHost,
+                    sslOption.ClientCertificates,
+                    sslOption.SslProtocols,
+                    sslOption.CheckCertificateRevocation).ConfigureDefaultAwait();
+            }
 #endif
-        {
-            await sslStream.AuthenticateAsServerAsync(sslOption.Certificate, sslOption.ClientCertificateRequired
-                , sslOption.SslProtocols
-                , sslOption.CheckCertificateRevocation).ConfigureDefaultAwait();
+            return sslStream;
         }
-
-        this.m_reader = PipeReader.Create(sslStream);
-        this.m_writer = PipeWriter.Create(sslStream);
-        this.UseSsl = true;
+        catch
+        {
+            sslStream.SafeDispose();
+            throw;
+        }
     }
 
     /// <summary>
-    /// 客户端SSL认证
+    /// 在建立 <see cref="TcpTransportConnection"/> 前执行服务端单 Pipe TLS 握手。
     /// </summary>
-    /// <param name="sslOption">SSL配置选项</param>
+    public static async Task<SslStream> AuthenticateAsServerAsync(Socket socket, ServiceSslOption sslOption, CancellationToken cancellationToken = default)
+    {
+        var sslStream = sslOption.CertificateValidationCallback != null
+            ? new SslStream(new NetworkStream(socket), false, sslOption.CertificateValidationCallback)
+            : new SslStream(new NetworkStream(socket), false);
+
+        try
+        {
+#if NET6_0_OR_GREATER
+            if (sslOption.ServerCertificateSelectionCallback != null)
+            {
+                var serverCertificate = sslOption.Certificate;
+                var serverCertificateSelectionCallback = sslOption.ServerCertificateSelectionCallback;
+                await sslStream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                {
+                    ServerCertificateSelectionCallback = (sender, hostName) => serverCertificateSelectionCallback(sender, hostName) ?? serverCertificate,
+                    RemoteCertificateValidationCallback = sslOption.CertificateValidationCallback,
+                    ClientCertificateRequired = sslOption.ClientCertificateRequired,
+                    EnabledSslProtocols = sslOption.SslProtocols,
+                    CertificateRevocationCheckMode = sslOption.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck
+                }, cancellationToken).ConfigureDefaultAwait();
+            }
+            else
+            {
+                await sslStream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                {
+                    ServerCertificate = sslOption.Certificate,
+                    RemoteCertificateValidationCallback = sslOption.CertificateValidationCallback,
+                    ClientCertificateRequired = sslOption.ClientCertificateRequired,
+                    EnabledSslProtocols = sslOption.SslProtocols,
+                    CertificateRevocationCheckMode = sslOption.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck
+                }, cancellationToken).ConfigureDefaultAwait();
+            }
+#else
+            using (cancellationToken.Register(() => socket.SafeDispose()))
+            {
+                await sslStream.AuthenticateAsServerAsync(
+                    sslOption.Certificate,
+                    sslOption.ClientCertificateRequired,
+                    sslOption.SslProtocols,
+                    sslOption.CheckCertificateRevocation).ConfigureDefaultAwait();
+            }
+#endif
+            return sslStream;
+        }
+        catch
+        {
+            sslStream.SafeDispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// 延迟客户端 TLS 升级（用于代理隧道 CONNECT 等已建立明文连接后升级的场景）。
+    /// </summary>
     public async Task AuthenticateAsync(ClientSslOption sslOption)
     {
-        if (this.UseSsl)
+        if (this.m_useSsl)
         {
             return;
         }
+
         var sourceStream = new TransportStream(this);
-        SslStream sslStream;
-        if (sslOption.CertificateValidationCallback != null)
-        {
-            sslStream = new SslStream(sourceStream, false, sslOption.CertificateValidationCallback);
-        }
-        else
-        {
-            sslStream = new SslStream(sourceStream, false);
-        }
+        var sslStream = sslOption.CertificateValidationCallback != null
+            ? new SslStream(sourceStream, false, sslOption.CertificateValidationCallback)
+            : new SslStream(sourceStream, false);
 
-        await sslStream.AuthenticateAsClientAsync(sslOption.TargetHost, sslOption.ClientCertificates, sslOption.SslProtocols, sslOption.CheckCertificateRevocation).ConfigureDefaultAwait();
+        try
+        {
+            await sslStream.AuthenticateAsClientAsync(
+                sslOption.TargetHost,
+                sslOption.ClientCertificates,
+                sslOption.SslProtocols,
+                sslOption.CheckCertificateRevocation).ConfigureDefaultAwait();
 
-        this.m_reader = PipeReader.Create(sslStream);
-        this.m_writer = PipeWriter.Create(sslStream);
-        this.UseSsl = true;
+            this.m_upgradedSslStream = sslStream;
+            this.m_sslReader = PipeReader.Create(sslStream);
+            this.m_sslWriter = PipeWriter.Create(sslStream);
+            this.m_useSsl = true;
+        }
+        catch
+        {
+            sslStream.SafeDispose();
+            throw;
+        }
     }
 
-    // 故障不能等待发送管道排空，另一方向可能正阻塞在套接字上。
-    private void Abort(Exception error)
+    public Task CompleteSendAsync(CancellationToken cancellationToken = default)
     {
-        this.TrySetClosedEventArgs(new ClosedEventArgs(error.Message, error));
-        Interlocked.Exchange(ref this.m_socket, null).SafeDispose();
-        this.SignalClose();
-        this.m_reader?.CancelPendingRead();
-        this.m_writer?.CancelPendingFlush();
+        return this.m_connection.CompleteSendAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// 同步关闭连接
-    /// </summary>
-    /// <returns>操作结果</returns>
-    public Result Close()
+    public async Task<Result> CloseAsync(string msg, CancellationToken cancellationToken = default)
     {
         try
         {
-            var socket = Interlocked.Exchange(ref this.m_socket, null);
-            if (socket == null)
-            {
-                return Result.Success;
-            }
+            this.TrySetClosedEventArgs(new ClosedEventArgs(msg));
 
-            try
-            {
-                if (socket.Connected)
-                {
-                    socket.LingerState = new LingerOption(true, 1);
-                    socket.Shutdown(SocketShutdown.Send);
-                }
-            }
-            catch
-            {
-            }
-
-            try
-            {
-                socket.Close(1000);
-                return Result.Success;
-            }
-            catch (Exception ex)
-            {
-                return Result.FromException(ex);
-            }
-        }
-        catch (Exception ex)
-        {
-            return Result.FromException(ex);
-        }
-    }
-
-    /// <inheritdoc/>
-    public override async Task<Result> CloseAsync(string msg, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var began = this.TryBeginClose(msg);
-            if (began && Volatile.Read(ref this.m_socket) != null)
+            if (Interlocked.CompareExchange(ref this.m_closeSignaled, 1, 0) == 0)
             {
                 try
                 {
-                    // SendAsync 完成仅表示写入管道，关闭前必须等待底层发送完成。
-                    await this.WriteLocker.WaitAsync(cancellationToken).ConfigureDefaultAwait();
+                    await this.m_writeLocker.WaitAsync(cancellationToken).ConfigureDefaultAwait();
                     try
                     {
-                        if (this.m_writer != null)
+                        if (this.m_sslWriter != null)
                         {
-                            await this.m_writer.FlushAsync(cancellationToken).ConfigureDefaultAwait();
+                            await this.m_sslWriter.FlushAsync(cancellationToken).ConfigureDefaultAwait();
                         }
-                        await this.CompleteSendAsync(cancellationToken).ConfigureDefaultAwait();
+
+                        await this.m_connection.CompleteSendAsync(cancellationToken).ConfigureDefaultAwait();
                     }
                     finally
                     {
-                        this.WriteLocker.Release();
+                        this.m_writeLocker.Release();
                     }
+                }
+                catch
+                {
                 }
                 finally
                 {
-                    this.SignalClose();
-                    this.Close();
-                    this.m_reader?.CancelPendingRead();
-                    this.m_writer?.CancelPendingFlush();
+                    this.m_sslReader?.CancelPendingRead();
+                    this.m_sslWriter?.CancelPendingFlush();
+                    await this.m_connection.CloseAsync(msg, cancellationToken).ConfigureDefaultAwait();
                 }
             }
 
@@ -241,218 +273,31 @@ internal sealed class InternalTcpTransport : BaseTransport, IReceiveClosed
         }
     }
 
-    /// <summary>
-    /// 运行接收循环，优化了ValueTask的快速路径处理
-    /// </summary>
-    /// <param name="cancellationToken">取消令牌</param>
-    protected override async Task RunReceive(CancellationToken cancellationToken)
-    {
-
-        var pipeWriter = this.m_pipeReceive.Writer;
-        Exception error = null;
-        var loopCount = 0;
-
-        try
-        {
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                loopCount++;
-
-                if (this.m_bufferOnDemand)
-                {
-                    var waitResult = await this.m_tcpCore.WaitForDataAsync().ConfigureDefaultAwait();
-
-                    if (waitResult.SocketError != SocketError.Success)
-                    {
-                        this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
-                        error = new SocketException((int)waitResult.SocketError);
-                        break;
-                    }
-                }
-
-                var memory = pipeWriter.GetMemory(this.ReceiveBufferSize);
-                var receiveTask = this.m_tcpCore.ReceiveAsync(memory);
-
-                TcpOperationResult result;
-
-                // 快速路径：如果操作同步完成，避免异步机制的开销
-                if (receiveTask.IsCompleted)
-                {
-                    result = receiveTask.Result;
-                }
-                else
-                {
-                    // 慢速路径：异步等待
-                    result = await receiveTask.ConfigureDefaultAwait();
-                }
-
-                if (result.SocketError == SocketError.Success)
-                {
-                    if (result.BytesTransferred == 0)
-                    {
-                        // 远程连接已断开（收到 FIN）
-                        this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
-                        break;
-                    }
-
-                    // 更新接收计数器
-                    this.m_receiveCounter.Increment(result.BytesTransferred);
-
-                    // 推进缓冲区指针
-                    pipeWriter.Advance(result.BytesTransferred);
-
-                    // 刷新数据到管道
-                    var flushTask = pipeWriter.FlushAsync(cancellationToken);
-
-                    FlushResult flushResult;
-
-                    // 快速路径：如果刷新同步完成
-                    if (flushTask.IsCompleted)
-                    {
-                        flushResult = flushTask.Result;
-                    }
-                    else
-                    {
-                        // 慢速路径：异步等待刷新
-                        flushResult = await flushTask.ConfigureDefaultAwait();
-                    }
-
-                    if (flushResult.IsCompleted || flushResult.IsCanceled)
-                    {
-                        break;
-                    }
-                }
-                else
-                {
-                    // 处理接收失败的情况
-                    this.TrySetClosedEventArgs(new ClosedEventArgs(TouchSocket.Core.Strings.RemoteEndpointDisconnected));
-                    error = new SocketException((int)result.SocketError);
-                    break;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            this.TrySetClosedEventArgs(new ClosedEventArgs(ex.Message, ex));
-            error = ex;
-        }
-        finally
-        {
-            // 无论以何种方式退出（break、return、异常），始终完成管道写入器。
-            // 这确保 ReceiveLoopAsync 中的 ReadAsync(CancellationToken.None) 不会永久阻塞：
-            // 当 FlushAsync 因 CancelPendingFlush() 返回 IsCanceled=true 而 break 退出时，
-            // 若不在此处 Complete，而 CancelPendingRead() 标志已被消费，则 ReceiveLoopAsync 将死锁。
-            this.m_receiveClosed.Complete();
-            if (error != null && !cancellationToken.IsCancellationRequested)
-            {
-                this.Abort(error);
-            }
-            await CompleteReceivePipeAsync(pipeWriter, error).ConfigureDefaultAwait();
-
-            // 收到 FIN 后仍允许上层处理剩余请求并发送响应，由会话结束时关闭传输层。
-        }
-    }
-
-    /// <summary>
-    /// 运行发送循环，优化了ValueTask的快速路径处理
-    /// </summary>
-    /// <param name="cancellationToken">取消令牌</param>
-    protected override async Task RunSend(CancellationToken cancellationToken)
-    {
-        var pipeReader = this.m_pipeSend.Reader;
-        Exception error = null;
-
-        try
-        {
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                //不订阅取消令牌，安全退出。
-                var readTask = pipeReader.ReadAsync(CancellationToken.None);
-
-                ReadResult readResult;
-
-                // 快速路径：如果读取同步完成
-                if (readTask.IsCompleted)
-                {
-                    readResult = readTask.Result;
-                }
-                else
-                {
-                    // 慢速路径：异步等待
-                    readResult = await readTask.ConfigureDefaultAwait();
-                }
-
-                if (readResult.IsCanceled)
-                {
-                    break;
-                }
-
-                if (readResult.IsCompleted && readResult.Buffer.IsEmpty)
-                {
-                    break;
-                }
-
-                await this.m_tcpCore.SendAsync(readResult.Buffer).ConfigureDefaultAwait();
-                this.m_sentCounter.Increment(readResult.Buffer.Length);
-                pipeReader.AdvanceTo(readResult.Buffer.End);
-                if (readResult.IsCompleted)
-                {
-                    break;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            if (!cancellationToken.IsCancellationRequested)
-            {
-                error = ex;
-                this.Abort(ex);
-            }
-        }
-        finally
-        {
-            pipeReader.Complete(error);
-            // 完成写入器，确保连接关闭后任何写入操作都会立即抛出异常而不是静默成功。
-            // 若不在此处 Complete，pipeReader.Complete() 后 Writer.FlushAsync() 仅返回 IsCompleted=true，
-            // 导致调用方误认为写入成功，实际上数据已被丢弃。
-            this.m_pipeSend.Writer.Complete();
-            // 发送循环退出时取消接收管道的挂起 Flush，
-            // 确保 RunReceive 在背压场景（消费方慢导致 FlushAsync 阻塞）下也能立即解除阻塞。
-            this.m_pipeReceive.Writer.CancelPendingFlush();
-        }
-    }
-
-    /// <summary>
-    /// 完成接收管道的辅助方法，优化异常处理路径
-    /// </summary>
-    /// <param name="pipeWriter">管道写入器</param>
-    /// <param name="exception">可选的异常</param>
-    private static async ValueTask CompleteReceivePipeAsync(PipeWriter pipeWriter, Exception exception)
-    {
-        if (exception == null)
-        {
-            await pipeWriter.CompleteAsync().ConfigureDefaultAwait();
-        }
-        else
-        {
-            await pipeWriter.CompleteAsync(exception).ConfigureDefaultAwait();
-        }
-    }
-
     private async Task ShutdownAsync()
     {
+        await this.m_connection.Completion.ConfigureDefaultAwait();
 
-        await this.WaitForTransportClosedAsync().ConfigureDefaultAwait();
-
-        if (this.m_writer != null)
+        if (this.m_sslWriter != null)
         {
-            await this.m_writer.CompleteAsync().ConfigureDefaultAwait();
+            await this.m_sslWriter.CompleteAsync().ConfigureDefaultAwait();
         }
 
-        if (this.m_reader != null)
+        if (this.m_sslReader != null)
         {
-            await this.m_reader.CompleteAsync().ConfigureDefaultAwait();
+            await this.m_sslReader.CompleteAsync().ConfigureDefaultAwait();
         }
 
+        this.m_upgradedSslStream.SafeDispose();
+    }
+
+    protected override void SafetyDispose(bool disposing)
+    {
+        if (disposing)
+        {
+            this.m_connection.Abort(new ObjectDisposedException(nameof(InternalTcpTransport)));
+            this.m_sslReader?.CancelPendingRead();
+            this.m_sslWriter?.CancelPendingFlush();
+            this.m_upgradedSslStream.SafeDispose();
+        }
     }
 }

@@ -43,6 +43,7 @@ public partial class TcpClientBase
             ThrowHelper.ThrowIfNull(iPHost, nameof(this.RemoteIPHost));
 
             Socket socket = null;
+            System.Net.Security.SslStream sslStream = null;
             InternalTcpTransport transport = null;
 
             try
@@ -67,11 +68,17 @@ public partial class TcpClientBase
                     await runTask.ConfigureDefaultAwait();
                 }
 
-                this.SetSocket(socket);
+                this.SetEndPoints(socket);
 
-                transport = new InternalTcpTransport(this.m_tcpCore, this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty));
+                var sslOption = this.ResolveClientSslOption(iPHost);
+                if (sslOption != null)
+                {
+                    sslStream = await InternalTcpTransport.AuthenticateAsClientAsync(socket, sslOption, cancellationToken).ConfigureDefaultAwait();
+                }
+
+                var connection = new TcpTransportConnection(socket, sslStream, this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty));
+                transport = new InternalTcpTransport(connection);
                 this.m_transport = transport;
-                await this.TryAuthenticateAsync(iPHost).ConfigureDefaultAwait();
 
                 this.StartSession(transport);
             }
@@ -80,12 +87,13 @@ public partial class TcpClientBase
                 transport.SafeDispose();
                 if (transport == null)
                 {
+                    sslStream.SafeDispose();
                     socket.SafeDispose();
                 }
 
                 this.m_transport = default;
                 this.m_online = false;
-                this.SetSocket(null);
+                this.SetEndPoints(null);
                 throw;
             }
         }

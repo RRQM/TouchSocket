@@ -11,6 +11,7 @@
 //------------------------------------------------------------------------------
 
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 
@@ -18,7 +19,52 @@ namespace TouchSocket.Sockets;
 
 internal sealed class SocketSender : SocketAwaitableEventArgs<TcpOperationResult>
 {
+    private const int MaxPoolSize = 5000;
+    private static readonly ConcurrentQueue<SocketSender> s_pool = new();
+    private static int s_poolCount;
+
     private List<ArraySegment<byte>> m_bufferList;
+
+    public static SocketSender Rent()
+    {
+        if (s_pool.TryDequeue(out var sender))
+        {
+            Interlocked.Decrement(ref s_poolCount);
+            return sender;
+        }
+        return new SocketSender();
+    }
+
+    public static void Return(SocketSender sender)
+    {
+        if (sender == null)
+        {
+            return;
+        }
+
+        try
+        {
+            sender.Reset();
+            if (sender.m_bufferList is { Capacity: > 64 })
+            {
+                sender.m_bufferList = null;
+            }
+        }
+        catch
+        {
+            sender.SafeDispose();
+            return;
+        }
+
+        if (Interlocked.Increment(ref s_poolCount) > MaxPoolSize)
+        {
+            Interlocked.Decrement(ref s_poolCount);
+            sender.SafeDispose();
+            return;
+        }
+
+        s_pool.Enqueue(sender);
+    }
 
     public ValueTask<TcpOperationResult> SendAsync(Socket socket, in ReadOnlySequence<byte> buffers)
     {

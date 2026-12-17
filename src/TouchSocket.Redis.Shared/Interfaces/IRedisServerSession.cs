@@ -16,4 +16,19 @@ public interface IRedisServerSession : IRedisSession
 {
     /// <summary>是否已通过 AUTH 认证。</summary>
     bool IsAuthenticated { get; set; }
+
+    /// <summary>当前会话选择的逻辑数据库索引。</summary>
+    int DatabaseIndex { get; set; }
+
+    /// <summary>当前会话的唯一客户端编号。</summary>
+    long ClientId { get; }
+
+    /// <summary>当前会话通过 CLIENT SETNAME 设置的名称。</summary>
+    string ClientName { get; set; }
+
+    /// <summary>当前会话通过 CLIENT SETINFO 设置的客户端库名称。</summary>
+    string ClientLibName { get; set; }
+
+    /// <summary>当前会话通过 CLIENT SETINFO 设置的客户端库版本。</summary>
+    string ClientLibVersion { get; set; }
 }
