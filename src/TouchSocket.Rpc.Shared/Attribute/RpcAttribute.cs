@@ -19,14 +19,9 @@ namespace TouchSocket.Rpc;
 /// </summary>
 public abstract class RpcAttribute : Attribute
 {
-    /// <summary>
-    /// 构造函数
-    /// </summary>
+    /// <summary>创建独立的 RPC 特性，代理代码使用的集合在首次读取时初始化。</summary>
     public RpcAttribute()
     {
-        this.Exceptions.Add(typeof(TimeoutException), TouchSocket.Core.Strings.RpcCallTimedOut);
-        this.Exceptions.Add(typeof(RpcInvokeException), TouchSocket.Core.Strings.RpcInvocationFailed);
-        this.Exceptions.Add(typeof(Exception), TouchSocket.Core.Strings.OtherErrorOccurred);
     }
 
     /// <summary>
@@ -34,10 +29,32 @@ public abstract class RpcAttribute : Attribute
     /// </summary>
     public ClassCodeGenerator ClassCodeGenerator { get; private set; }
 
-    /// <summary>
-    /// 异常提示
-    /// </summary>
-    public Dictionary<Type, string> Exceptions { get; } = new Dictionary<Type, string>();
+    /// <summary>每个特性持有独立的代理元数据，浅复制共享同一份集合及初始化锁。</summary>
+    /// <remarks>固定的引用使特性按字段比较和计算哈希时不受集合初始化时机影响。</remarks>
+    private readonly ProxyMetadata m_proxyMetadata = new();
+
+    /// <summary>生成代理时使用的可修改异常提示，首次读取时完整发布三项默认提示。</summary>
+    public Dictionary<Type, string> Exceptions
+    {
+        get
+        {
+            var metadata = this.m_proxyMetadata;
+            if (metadata.Exceptions is { } exceptions)
+            {
+                return exceptions;
+            }
+
+            lock (metadata)
+            {
+                return metadata.Exceptions ??= new Dictionary<Type, string>(3)
+                {
+                    { typeof(TimeoutException), TouchSocket.Core.Strings.RpcCallTimedOut },
+                    { typeof(RpcInvokeException), TouchSocket.Core.Strings.RpcInvocationFailed },
+                    { typeof(Exception), TouchSocket.Core.Strings.OtherErrorOccurred }
+                };
+            }
+        }
+    }
 
     /// <summary>
     /// 生成代码
@@ -66,10 +83,36 @@ public abstract class RpcAttribute : Attribute
     /// </summary>
     public string MethodName { get; set; }
 
-    /// <summary>
-    /// 生成代理时，额外的命名空间
-    /// </summary>
-    public List<string> Namespaces { get; } = new List<string>();
+    /// <summary>生成代理时附加的命名空间，首次读取后复用当前特性的可修改列表。</summary>
+    public List<string> Namespaces
+    {
+        get
+        {
+            var metadata = this.m_proxyMetadata;
+            if (metadata.Namespaces is { } namespaces)
+            {
+                return namespaces;
+            }
+
+            lock (metadata)
+            {
+                return metadata.Namespaces ??= this.CreateNamespaces();
+            }
+        }
+    }
+
+    /// <summary>为当前特性创建独立的默认命名空间列表，派生协议可按代理代码所需顺序填充。</summary>
+    protected virtual List<string> CreateNamespaces() => new();
+
+    /// <summary>代理集合在初始化锁内构造完成后发布，后续读取无需再获取锁。</summary>
+    private sealed class ProxyMetadata
+    {
+        /// <summary>已初始化的异常提示字典，供代理注释生成和调用方自定义。</summary>
+        public volatile Dictionary<Type, string> Exceptions;
+
+        /// <summary>已包含协议默认项的命名空间列表。</summary>
+        public volatile List<string> Namespaces;
+    }
 
     /// <summary>
     /// 获取或设置属性名称的字典。

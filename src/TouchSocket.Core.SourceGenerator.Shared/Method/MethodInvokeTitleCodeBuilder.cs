@@ -53,15 +53,7 @@ internal class MethodInvokeTitleCodeBuilder : MethodCodeBuilder
                 // 保留生成的扩展类型的所有成员，防止AOT裁剪
                 codeBuilder.AppendLine($"[global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof({generatedTypeName}))]");
 
-                // 保留所有被DynamicMethodAttribute标记的方法所在的原始类型，防止AOT裁剪
-                var preservedTypes = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
-                foreach (var method in this.m_methodSymbols)
-                {
-                    if (method.ContainingType != null && preservedTypes.Add(method.ContainingType))
-                    {
-                        codeBuilder.AppendLine($"[global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof({method.ContainingType.ToDisplayString()}))]");
-                    }
-                }
+                codeBuilder.AppendLine($"[global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof({this.TypeSymbol.ToDisplayString()}))]");
 
                 codeBuilder.AppendLine("public static void TouchSocketModuleInitializer()");
                 using (this.CreateCodeSpace(codeBuilder))

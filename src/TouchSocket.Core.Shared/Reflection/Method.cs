@@ -199,11 +199,17 @@ public class Method
     /// <summary>
     /// 通过源生成器创建动态方法信息。
     /// </summary>
+    /// <remarks>方法自身声明类型参数时沿用反射或表达式调用。普通方法可包含 List&lt;int&gt; 等封闭泛型参数。</remarks>
     /// <returns>动态方法信息接口。</returns>
     [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "源生成器生成的代码在AOT环境中是安全的")]
     [UnconditionalSuppressMessage("Trimming", "IL2075:'this' argument does not satisfy 'DynamicallyAccessedMembersAttribute' in call to target method. The parameter of method does not have matching annotations.", Justification = "源生成器确保相关成员在编译时存在")]
     private IDynamicMethodInfo CreateDynamicMethodInfoFromSG()
     {
+        if (this.Info.IsGenericMethod)
+        {
+            return default;
+        }
+
         var typeName = $"{GeneratorTypeNamespace}.__{StringExtension.MakeIdentifier(this.Info.DeclaringType.FullName)}MethodExtension";
 
         var type = this.Info.DeclaringType.Assembly.GetType(typeName);
@@ -214,6 +220,12 @@ public class Method
 
         var methodName = $"{this.Info.GetDeterminantName()}ClassProperty";
         var property = type.GetProperty(methodName, BindingFlags.Public | BindingFlags.Static);
-        return property == null ? default : (IDynamicMethodInfo)property.GetValue(null);
+        if (property != null)
+        {
+            return (IDynamicMethodInfo)property.GetValue(null);
+        }
+
+        var resolver = type.GetMethod("ResolveOverload", BindingFlags.NonPublic | BindingFlags.Static);
+        return (IDynamicMethodInfo)resolver?.Invoke(null, new object[] { this.Info });
     }
 }

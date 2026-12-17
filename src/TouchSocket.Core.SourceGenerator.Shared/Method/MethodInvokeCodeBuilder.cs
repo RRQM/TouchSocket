@@ -56,37 +56,12 @@ internal class MethodInvokeCodeBuilder : MethodCodeBuilder
 
     private void BuildMethod(StringBuilder codeBuilder, IMethodSymbol method)
     {
-        var objectName = this.GetObjectName(method);
+        const string objectName = "obj";
 
         codeBuilder.AppendLine($"private static object {this.GetMethodName(method)}(object {objectName}, object[] ps)");
         codeBuilder.AppendLine("{");
 
-        var ps = new List<string>();
-        for (var i = 0; i < method.Parameters.Length; i++)
-        {
-            var parameter = method.Parameters[i];
-            if (parameter.Type.IsValueType && !this.IsNullableValueType(parameter.Type))
-            {
-                codeBuilder.AppendLine($"var {parameter.Name}=System.Runtime.CompilerServices.Unsafe.Unbox<{parameter.Type.ToDisplayString()}>(ps[{i}]);");
-            }
-            else
-            {
-                codeBuilder.AppendLine($"var {parameter.Name}=({parameter.Type.ToDisplayString()})ps[{i}];");
-            }
-
-            if (parameter.RefKind == RefKind.Ref)
-            {
-                ps.Add($"ref {parameter.Name}");
-            }
-            else if (parameter.RefKind == RefKind.Out)
-            {
-                ps.Add($"out {parameter.Name}");
-            }
-            else
-            {
-                ps.Add(parameter.Name);
-            }
-        }
+        var ps = BuildArguments(codeBuilder, method);
         if (ps.Count > 0)
         {
             if (method.ReturnsVoid)
@@ -173,7 +148,7 @@ internal class MethodInvokeCodeBuilder : MethodCodeBuilder
 
             if (parameter.RefKind == RefKind.Ref || parameter.RefKind == RefKind.Out)
             {
-                codeBuilder.AppendLine($"ps[{i}]={parameter.Name};");
+                codeBuilder.AppendLine($"ps[{i}]=arg{i};");
             }
         }
 
@@ -294,29 +269,6 @@ internal class MethodInvokeCodeBuilder : MethodCodeBuilder
     private string GetMethodName(IMethodSymbol method)
     {
         return method.GetDeterminantName();
-    }
-
-    private string GetObjectName(IMethodSymbol method)
-    {
-        foreach (var item1 in new string[] { "obj", "targetObj", "target", "@obj", "@targetObj", "@target" })
-        {
-            var same = false;
-            foreach (var item2 in method.Parameters)
-            {
-                if (item2.Name == item1)
-                {
-                    same = true;
-                    break;
-                }
-            }
-
-            if (!same)
-            {
-                return item1;
-            }
-        }
-
-        return "@obj";
     }
 
     private bool IsNullableValueType(ITypeSymbol typeSymbol)

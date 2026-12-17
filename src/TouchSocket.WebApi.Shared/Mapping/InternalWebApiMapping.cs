@@ -27,7 +27,7 @@ internal sealed class InternalWebApiMapping : IWebApiMapping
     private List<RegexRouteEntry> m_regexRoutes = new List<RegexRouteEntry>();
 
 #if NET8_0_OR_GREATER
-    private FrozenDictionary<string, FrozenDictionary<HttpMethod, RpcMethod>> m_frozenMappingMethods;
+    private FrozenDictionary<string, FrozenRoute> m_frozenMappingMethods;
     private FrozenSet<RegexRouteEntry> m_frozenRegexRoutes;
 #else
     private Dictionary<string, Dictionary<HttpMethod, RpcMethod>> m_frozenMappingMethods;
@@ -36,6 +36,7 @@ internal sealed class InternalWebApiMapping : IWebApiMapping
 
     private bool m_isReadonly;
 
+    /// <summary>登记精确路由和正则路由，常用请求方法直接复用已规范化的动词。</summary>
     public void AddRpcMethod(RpcMethod rpcMethod)
     {
         if (this.m_isReadonly)
@@ -45,7 +46,14 @@ internal sealed class InternalWebApiMapping : IWebApiMapping
 
         if (rpcMethod.GetAttribute<WebApiAttribute>() is WebApiAttribute attribute)
         {
-            var httpMethod = new HttpMethod(attribute.Method.ToString());
+            var httpMethod = attribute.Method switch
+            {
+                HttpMethodType.Get or "GET" => HttpMethod.Get,
+                HttpMethodType.Post or "POST" => HttpMethod.Post,
+                HttpMethodType.Put or "PUT" => HttpMethod.Put,
+                HttpMethodType.Delete or "DELETE" => HttpMethod.Delete,
+                _ => new HttpMethod(attribute.Method.ToString())
+            };
 
             // 添加普通路由(精确匹配,使用字典)
             var actionUrls = attribute.GetRouteUrls(rpcMethod);
@@ -82,7 +90,18 @@ internal sealed class InternalWebApiMapping : IWebApiMapping
             // 使用冻结的数据
             foreach (var item1 in this.m_frozenMappingMethods)
             {
-                foreach (var item2 in item1.Value)
+#if NET8_0_OR_GREATER
+                if (item1.Value.Multiple == null)
+                {
+                    var single = item1.Value.Single;
+                    yield return new MappingMethod(item1.Key, single.Key, single.Value, false);
+                    continue;
+                }
+                var methods = item1.Value.Multiple;
+#else
+                var methods = item1.Value;
+#endif
+                foreach (var item2 in methods)
                 {
                     yield return new MappingMethod(item1.Key, item2.Key, item2.Value, false);
                 }
@@ -147,13 +166,8 @@ internal sealed class InternalWebApiMapping : IWebApiMapping
         }
 
 #if NET8_0_OR_GREATER
-        // .NET 8+: 使用 FrozenDictionary 获得最佳性能
-        var frozenBuilder = new Dictionary<string, FrozenDictionary<HttpMethod, RpcMethod>>(this.m_mappingMethods.Count, StringComparer.OrdinalIgnoreCase);
-        foreach (var kvp in this.m_mappingMethods)
-        {
-            frozenBuilder[kvp.Key] = kvp.Value.ToFrozenDictionary();
-        }
-        this.m_frozenMappingMethods = frozenBuilder.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+        this.m_frozenMappingMethods = this.m_mappingMethods.ToFrozenDictionary(
+            static entry => entry.Key, static entry => new FrozenRoute(entry.Value), StringComparer.OrdinalIgnoreCase);
         this.m_frozenRegexRoutes = this.m_regexRoutes.ToFrozenSet();
 #else
         // .NET Framework/.NET Standard/.NET 6: 使用普通字典
@@ -176,8 +190,23 @@ internal sealed class InternalWebApiMapping : IWebApiMapping
         var isOptionsRequest = httpMethod == HttpMethod.Options;
 
         // 首先尝试精确匹配(冻结字典查询,性能最优)
-        if (this.m_frozenMappingMethods.TryGetValue(url, out var pairs))
+        if (this.m_frozenMappingMethods.TryGetValue(url, out var route))
         {
+#if NET8_0_OR_GREATER
+            if (route.Multiple == null)
+            {
+                if (!isOptionsRequest && route.Single.Key == httpMethod)
+                {
+                    return RouteMatchResult.Success(route.Single.Value);
+                }
+
+                var allowed = Enumerable.Repeat(route.Single.Key, 1);
+                return isOptionsRequest ? RouteMatchResult.Options(allowed) : RouteMatchResult.MethodNotAllowed(allowed);
+            }
+            var pairs = route.Multiple;
+#else
+            var pairs = route;
+#endif
             // 如果是OPTIONS请求,返回该路由支持的所有方法
             if (isOptionsRequest)
             {
@@ -293,6 +322,31 @@ internal sealed class InternalWebApiMapping : IWebApiMapping
         // 没有找到任何匹配的路由
         return RouteMatchResult.NotFound();
     }
+
+#if NET8_0_OR_GREATER
+    /// <summary>冻结后的精确路由。只有同一路径支持多个请求方法时才保留内层索引。</summary>
+    private readonly struct FrozenRoute
+    {
+        /// <summary>单方法路径直接将动词与调用目标存入外层值数组。</summary>
+        public readonly KeyValuePair<HttpMethod, RpcMethod> Single;
+
+        /// <summary>多方法路径的动词索引，单方法路径为空。</summary>
+        public readonly FrozenDictionary<HttpMethod, RpcMethod> Multiple;
+
+        /// <summary>每个已注册路径至少有一个方法，冻结时仅保留一种表示。</summary>
+        public FrozenRoute(Dictionary<HttpMethod, RpcMethod> methods)
+        {
+            if (methods.Count == 1)
+            {
+                this.Single = methods.First();
+            }
+            else
+            {
+                this.Multiple = methods.ToFrozenDictionary();
+            }
+        }
+    }
+#endif
 
     /// <summary>
     /// 正则路由条目

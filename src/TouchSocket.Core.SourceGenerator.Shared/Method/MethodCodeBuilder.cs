@@ -11,6 +11,8 @@
 // ------------------------------------------------------------------------------
 
 using Microsoft.CodeAnalysis;
+using System.Collections.Generic;
+using System.Text;
 
 namespace TouchSocket;
 
@@ -18,6 +20,38 @@ internal abstract class MethodCodeBuilder : TypeCodeBuilder<INamedTypeSymbol>
 {
     protected MethodCodeBuilder(INamedTypeSymbol typeSymbol) : base(typeSymbol)
     {
+    }
+
+    /// <summary>为委托和调用器生成相同的实参。输出参数不读取占位值，动态参数按声明的对象类型参与重载选择。</summary>
+    protected static List<string> BuildArguments(StringBuilder codeBuilder, IMethodSymbol method)
+    {
+        var arguments = new List<string>(method.Parameters.Length);
+        for (var i = 0; i < method.Parameters.Length; i++)
+        {
+            var parameter = method.Parameters[i];
+            var type = parameter.Type.GetTypeofString();
+            if (parameter.RefKind == RefKind.Out)
+            {
+                codeBuilder.AppendLine($"{type} arg{i};");
+            }
+            else if (parameter.Type.IsValueType && parameter.Type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T)
+            {
+                codeBuilder.AppendLine($"var arg{i}=System.Runtime.CompilerServices.Unsafe.Unbox<{type}>(ps[{i}]);");
+            }
+            else
+            {
+                codeBuilder.AppendLine($"var arg{i}=({type})ps[{i}];");
+            }
+
+            arguments.Add(parameter.RefKind switch
+            {
+                RefKind.Out => $"out arg{i}",
+                RefKind.Ref => $"ref arg{i}",
+                RefKind.None => $"arg{i}",
+                _ => $"in arg{i}"
+            });
+        }
+        return arguments;
     }
 
     protected string GetGeneratorTypeName()

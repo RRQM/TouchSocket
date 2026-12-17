@@ -24,19 +24,32 @@ namespace TouchSocket.WebApi;
 [DynamicMethod]
 public sealed class WebApiAttribute : RpcAttribute
 {
-    /// <summary>
-    /// 使用Get函数的WebApi特性
-    /// </summary>
-    public WebApiAttribute()
+    /// <summary>按代理源码的引用顺序提供 HTTP 与 Web API 命名空间。</summary>
+    protected override List<string> CreateNamespaces() => new()
     {
-        this.Namespaces.Add("using TouchSocket.Http;");
-        this.Namespaces.Add("using TouchSocket.WebApi;");
-    }
+        "using TouchSocket.Http;",
+        "using TouchSocket.WebApi;"
+    };
 
     /// <summary>
-    /// 请求函数类型。
+    /// 请求方法。只复用大小写完全相同的常用动词，保留自定义方法的原始文本。
     /// </summary>
-    public string Method { get; set; }
+    public string Method
+    {
+        get;
+        set => field = value switch
+        {
+            HttpMethodType.Get => HttpMethodType.Get,
+            HttpMethodType.Post => HttpMethodType.Post,
+            HttpMethodType.Put => HttpMethodType.Put,
+            HttpMethodType.Delete => HttpMethodType.Delete,
+            "GET" => "GET",
+            "POST" => "POST",
+            "PUT" => "PUT",
+            "DELETE" => "DELETE",
+            _ => value
+        };
+    }
 
     /// <inheritdoc/>
     public override Type[] GetGenericConstraintTypes()

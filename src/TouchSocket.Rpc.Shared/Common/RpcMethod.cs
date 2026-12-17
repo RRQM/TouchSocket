@@ -22,7 +22,16 @@ namespace TouchSocket.Rpc;
 /// </summary>
 public sealed class RpcMethod : Method
 {
-    private readonly bool[] m_hasFilters = new bool[4];
+    /// <summary>注册方法上直接声明了筛选器。</summary>
+    private readonly bool m_hasMethodFilters;
+    /// <summary>独立的实现方法上直接声明了筛选器。</summary>
+    private readonly bool m_hasTargetMethodFilters;
+    /// <summary>注册类型上直接声明了筛选器。</summary>
+    private readonly bool m_hasServerFilters;
+    /// <summary>独立的实现类型上直接声明了筛选器。</summary>
+    private readonly bool m_hasTargetServerFilters;
+    /// <summary>仅在有参数的方法首次读取投影时创建，用于串行读取同一声明的反射元数据。</summary>
+    private object m_parameterProjectionLock;
     private RpcAttribute[] m_rpcAttributes;
     private RpcAttribute[] m_serverRpcAttributes;
 
@@ -42,37 +51,26 @@ public sealed class RpcMethod : Method
         this.ServerFromType = serverFromType;
         this.ServerToType = serverToType;
 
-        this.Parameters = method.GetParameters().Select(a => new RpcParameter(a)).ToArray();
+        var parameters = method.GetParameters();
+        this.Parameters = parameters.Length == 0
+            ? Array.Empty<RpcParameter>()
+            : Array.ConvertAll(parameters, static parameter => new RpcParameter(parameter));
 
-        //var fromMethodInfos = new Dictionary<string, MethodInfo>();
-        //CodeGenerator.GetMethodInfos(this.ServerFromType, ref fromMethodInfos);
-
-        //var toMethodInfos = new Dictionary<string, MethodInfo>();
-        //CodeGenerator.GetMethodInfos(this.ServerToType, ref toMethodInfos);
-
-        var attributes = method.GetCustomAttributes<RpcAttribute>();
-        if (attributes.Any())
+        if (method.GetCustomAttributes<RpcAttribute>().Any())
         {
-            //if (!toMethodInfos.TryGetValue(CodeGenerator.GetMethodId(method), out var toMethod))
-            //{
-            //    throw new InvalidOperationException($"没有找到方法{method.Name}的实现");
-            //}
             this.ToMethodInfo = CodeGenerator.GetToMethodInfo(method, serverFromType, serverToType);
-
-            this.ParameterNames = this.Parameters.Select(a => a.Name).ToArray();
-            this.ParameterTypes = this.Parameters.Select(a => a.Type).ToArray();
         }
 
-        this.PrivateGetFilters();
+        var hasSeparateTarget = serverFromType != serverToType;
+        this.m_hasMethodFilters = method.GetCustomAttributes(typeof(IRpcActionFilter), false).Length != 0;
+        this.m_hasTargetMethodFilters = hasSeparateTarget && this.ToMethodInfo != null
+            && this.ToMethodInfo.GetCustomAttributes(typeof(IRpcActionFilter), false).Length != 0;
+        this.m_hasServerFilters = serverFromType.GetCustomAttributes(typeof(IRpcActionFilter), false).Length != 0;
+        this.m_hasTargetServerFilters = hasSeparateTarget && serverToType.GetCustomAttributes(typeof(IRpcActionFilter), false).Length != 0;
 
-        if (typeof(ITransientRpcServer).IsAssignableFrom(this.ServerToType) || typeof(IScopedRpcServer).IsAssignableFrom(this.ServerToType))
-        {
-            this.HasCallContext = true;
-        }
-        else
-        {
-            this.HasCallContext = this.Parameters.Where(a => a.IsCallContext).Any();
-        }
+        this.HasCallContext = typeof(ITransientRpcServer).IsAssignableFrom(serverToType)
+            || typeof(IScopedRpcServer).IsAssignableFrom(serverToType)
+            || this.Parameters.Any(static parameter => parameter.IsCallContext);
 
         var reenterableAttribute = this.PrivateGetReenterableAttribute();
         this.Reenterable = reenterableAttribute?.Reenterable;
@@ -102,9 +100,13 @@ public sealed class RpcMethod : Method
     }
 
     /// <summary>
-    /// 参数名集合
+    /// RPC 声明的参数名，首次读取时复用反射提供的原始名称。非 RPC 方法返回空引用。
     /// </summary>
-    public string[] ParameterNames { get; private set; }
+    public string[] ParameterNames
+    {
+        get => this.GetParameterProjection(ref field, static parameter => parameter.Name);
+        private set;
+    }
 
     /// <summary>
     /// 参数集合
@@ -112,9 +114,38 @@ public sealed class RpcMethod : Method
     public RpcParameter[] Parameters { get; private set; }
 
     /// <summary>
-    /// 参数类型集合，已处理out及ref，无参数时为空集合，
+    /// RPC 声明的参数类型，ref 和 out 取元素类型。无参数时返回空数组，非 RPC 方法返回空引用。
     /// </summary>
-    public Type[] ParameterTypes { get; private set; }
+    public Type[] ParameterTypes
+    {
+        get => this.GetParameterProjection(ref field, static parameter => parameter.ParameterType.GetRefOutType());
+        private set;
+    }
+
+    /// <summary>从原始声明取得参数快照，避免公开的 <see cref="Parameters"/> 被替换后改变名称或类型。</summary>
+    /// <remarks>首次读取在方法内部互斥，避免并发解析参数名时保留多份相同文本。后续读取直接复用可修改的数组。</remarks>
+    private T[] GetParameterProjection<T>(ref T[] cache, Converter<ParameterInfo, T> convert)
+    {
+        var current = Volatile.Read(ref cache);
+        if (current != null || this.ToMethodInfo == null)
+        {
+            return current;
+        }
+
+        if (this.Parameters.Length == 0)
+        {
+            return Array.Empty<T>();
+        }
+
+        lock (LazyInitializer.EnsureInitialized(ref this.m_parameterProjectionLock, static () => new object()))
+        {
+            if (cache == null)
+            {
+                Volatile.Write(ref cache, Array.ConvertAll(this.Info.GetParameters(), convert));
+            }
+            return cache;
+        }
+    }
 
     /// <summary>
     /// 是否包含调用上下文
@@ -235,52 +266,38 @@ public sealed class RpcMethod : Method
     /// <param name="resolver">IoC解析器。</param>
     public IReadOnlyList<IRpcActionFilter> GetFilters(IReadOnlyList<Type> filters, IServiceProvider resolver)
     {
-        if (this.m_hasFilters[0] || this.m_hasFilters[1] || this.m_hasFilters[2] || this.m_hasFilters[3] || filters.Count > 0)
+        if (this.m_hasMethodFilters || this.m_hasTargetMethodFilters || this.m_hasServerFilters || this.m_hasTargetServerFilters || filters.Count > 0)
         {
             var actionFilters = new List<IRpcActionFilter>();
-            //注册方法
-            if (this.m_hasFilters[0])
+            if (this.m_hasMethodFilters)
             {
                 foreach (var item in this.Info.GetCustomAttributes(typeof(IRpcActionFilter), false))
                 {
-                    this.m_hasFilters[0] = true;
                     AddActionFilter((IRpcActionFilter)item, ref actionFilters);
                 }
             }
 
-            if (this.m_hasFilters[1])
+            if (this.m_hasTargetMethodFilters)
             {
-                //实现方法
-                if (this.ServerFromType != this.ServerToType)
+                foreach (var item in this.ToMethodInfo.GetCustomAttributes(typeof(IRpcActionFilter), false))
                 {
-                    foreach (var item in this.ToMethodInfo.GetCustomAttributes(typeof(IRpcActionFilter), false))
-                    {
-                        this.m_hasFilters[1] = true;
-                        AddActionFilter((IRpcActionFilter)item, ref actionFilters);
-                    }
+                    AddActionFilter((IRpcActionFilter)item, ref actionFilters);
                 }
             }
 
-            if (this.m_hasFilters[2])
+            if (this.m_hasServerFilters)
             {
-                //注册类
                 foreach (var item in this.ServerFromType.GetCustomAttributes(typeof(IRpcActionFilter), false))
                 {
-                    this.m_hasFilters[2] = true;
                     AddActionFilter((IRpcActionFilter)item, ref actionFilters);
                 }
             }
 
-            if (this.m_hasFilters[3])
+            if (this.m_hasTargetServerFilters)
             {
-                //实现类
-                if (this.ServerFromType != this.ServerToType)
+                foreach (var item in this.ServerToType.GetCustomAttributes(typeof(IRpcActionFilter), false))
                 {
-                    foreach (var item in this.ServerToType.GetCustomAttributes(typeof(IRpcActionFilter), false))
-                    {
-                        this.m_hasFilters[3] = true;
-                        AddActionFilter((IRpcActionFilter)item, ref actionFilters);
-                    }
+                    AddActionFilter((IRpcActionFilter)item, ref actionFilters);
                 }
             }
 
@@ -315,26 +332,5 @@ public sealed class RpcMethod : Method
         }
 
         filters.Add(filter);
-    }
-
-    private void PrivateGetFilters()
-    {
-        //注册方法
-        this.m_hasFilters[0] = this.Info.GetCustomAttributes(typeof(IRpcActionFilter), false).Any();
-
-        //实现方法
-        if (this.ServerFromType != this.ServerToType)
-        {
-            this.m_hasFilters[1] = this.ToMethodInfo.GetCustomAttributes(typeof(IRpcActionFilter), false).Any();
-        }
-
-        //注册类
-        this.m_hasFilters[2] = this.ServerFromType.GetCustomAttributes(typeof(IRpcActionFilter), false).Any();
-
-        //实现类
-        if (this.ServerFromType != this.ServerToType)
-        {
-            this.m_hasFilters[3] = this.ServerToType.GetCustomAttributes(typeof(IRpcActionFilter), false).Any();
-        }
     }
 }
