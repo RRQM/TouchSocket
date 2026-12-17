@@ -127,8 +127,7 @@ internal static class Utils
     }
 
     /// <summary>
-    /// 获取方法的确定性名称，即使在重载时，也能区分。
-    /// <para>计算规则是：方法名_参数类型名称</para>
+    /// 生成与运行时方法查找一致的成员名。泛型参数类型的元数据名包含元数，不包含具体类型实参。
     /// </summary>
     public static string GetDeterminantName(this IMethodSymbol methodInfo)
     {
@@ -187,14 +186,15 @@ internal static class Utils
 
     //    return namedTypeSymbol;
     //}
+    /// <summary>生成调用器的返回类型表达式，保留可空值类型，只去掉引用类型的可空标注。</summary>
     public static string GetTypeofString(this ITypeSymbol typeSymbol)
     {
-        var type = typeSymbol.GetNullableType();
+        var type = typeSymbol.IsValueType ? typeSymbol : typeSymbol.GetNullableType();
         if (type is IDynamicTypeSymbol)
         {
             return typeof(object).ToString();
         }
-        return type.ToDisplayString();
+        return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     }
 
     //    if (typeSymbol.NullableAnnotation == NullableAnnotation.Annotated)
@@ -459,9 +459,18 @@ internal static class Utils
     private static string GenerateKey(string methodName, ITypeSymbol[] parameterTypes)
     {
         // 将参数类型名称转换为合法的标识符
-        var parameterTypeNames = string.Join("_", parameterTypes.Select(t => MakeIdentifier(t.Name)));
+        var parameterTypeNames = string.Join("_", parameterTypes.Select(static t => MakeIdentifier(GetRuntimeTypeName(t))));
         return $"{MakeIdentifier(methodName)}_{parameterTypeNames}";
     }
+
+    /// <summary>按反射的 Type.Name 还原数组秩、动态类型和泛型元数，避免不同的调用入口使用不同的键。</summary>
+    private static string GetRuntimeTypeName(ITypeSymbol type) => type switch
+    {
+        IDynamicTypeSymbol => "Object",
+        IArrayTypeSymbol array => GetRuntimeTypeName(array.ElementType) + "[" + new string(',', array.Rank - 1) + "]",
+        IPointerTypeSymbol pointer => GetRuntimeTypeName(pointer.PointedAtType) + "*",
+        _ => type.MetadataName
+    };
     private static bool IsPrimitiveType(this ITypeSymbol type)
     {
         var specialType = type.SpecialType;

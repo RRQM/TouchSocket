@@ -21,11 +21,15 @@ internal class MethodInvokeClassCodeBuilder : MethodCodeBuilder
 {
     private readonly Compilation m_compilation;
 
-    public MethodInvokeClassCodeBuilder(INamedTypeSymbol type, Compilation compilation, List<IMethodSymbol> methodSymbols) : base(type)
+    /// <summary>短键冲突时仍需生成独立调用器，以便正确等待值任务和自定义可等待类型。</summary>
+    private readonly List<IMethodSymbol> m_overloads;
+
+    public MethodInvokeClassCodeBuilder(INamedTypeSymbol type, Compilation compilation, List<IMethodSymbol> methodSymbols, List<IMethodSymbol> overloads) : base(type)
     {
         //Debugger.Launch();
         this.m_compilation = compilation;
         this.MethodSymbols = methodSymbols;
+        this.m_overloads = overloads;
     }
 
     public List<IMethodSymbol> MethodSymbols { get; }
@@ -48,19 +52,50 @@ internal class MethodInvokeClassCodeBuilder : MethodCodeBuilder
                 {
                     //Debugger.Launch();
                     this.BuildMethodFunc(codeBuilder, item);
-                    this.BuildClass(codeBuilder, item);
+                    this.BuildClass(codeBuilder, item, this.GetMethodName(item));
+                }
+                if (this.m_overloads.Count > 0)
+                {
+                    this.BuildOverloads(codeBuilder);
                 }
             }
         }
         return true;
     }
 
-    private void BuildClass(StringBuilder codeBuilder, IMethodSymbol method)
+    /// <summary>只在有冲突的类型生成签名匹配入口。参数类型包含完整泛型实参和引用修饰，未标注的方法返回空。</summary>
+    private void BuildOverloads(StringBuilder codeBuilder)
+    {
+        for (var i = 0; i < this.m_overloads.Count; i++)
+        {
+            this.BuildClass(codeBuilder, this.m_overloads[i], $"Overload{i}");
+        }
+
+        codeBuilder.AppendLine("private static IDynamicMethodInfo ResolveOverload(global::System.Reflection.MethodInfo method)");
+        using (this.CreateCodeSpace(codeBuilder))
+        {
+            codeBuilder.AppendLine("var parameters = method.GetParameters();");
+            for (var i = 0; i < this.m_overloads.Count; i++)
+            {
+                var method = this.m_overloads[i];
+                codeBuilder.Append($"if (method.Name == \"{method.Name}\" && parameters.Length == {method.Parameters.Length}");
+                foreach (var parameter in method.Parameters)
+                {
+                    var byRef = parameter.RefKind == RefKind.None ? string.Empty : ".MakeByRefType()";
+                    codeBuilder.Append($" && parameters[{parameter.Ordinal}].ParameterType == typeof({parameter.Type.GetTypeofString()}){byRef}");
+                }
+                codeBuilder.AppendLine($") return new Overload{i}Class();");
+            }
+            codeBuilder.AppendLine("return null;");
+        }
+    }
+
+    private void BuildClass(StringBuilder codeBuilder, IMethodSymbol method, string name)
     {
         var isTypeAwaitable = this.IsTypeAwaitable(method.ReturnType, out var returnType);
 
         var isPluginMethod = this.IsPluginMethod(method);
-        codeBuilder.AppendLine($"class {this.GetMethodName(method)}Class : IDynamicMethodInfo{(isPluginMethod ? ", IPluginMethodInvoker" : string.Empty)}");
+        codeBuilder.AppendLine($"class {name}Class : IDynamicMethodInfo{(isPluginMethod ? ", IPluginMethodInvoker" : string.Empty)}");
         using (this.CreateCodeSpace(codeBuilder))
         {
             if (isPluginMethod)
@@ -192,8 +227,8 @@ internal class MethodInvokeClassCodeBuilder : MethodCodeBuilder
         {
             var senderType = method.Parameters[0].Type;
             var sender = senderType.IsValueType && !this.IsNullableValueType(senderType)
-                ? $"System.Runtime.CompilerServices.Unsafe.Unbox<{senderType.ToDisplayString()}>(sender)"
-                : $"({senderType.ToDisplayString()})sender";
+                ? $"System.Runtime.CompilerServices.Unsafe.Unbox<{senderType.GetTypeofString()}>(sender)"
+                : $"({senderType.GetTypeofString()})sender";
             var target = method.IsStatic ? method.ContainingType.ToDisplayString()
                 : method.ContainingType.IsValueType
                     ? $"System.Runtime.CompilerServices.Unsafe.Unbox<{method.ContainingType.ToDisplayString()}>(instance)"
@@ -207,32 +242,7 @@ internal class MethodInvokeClassCodeBuilder : MethodCodeBuilder
         codeBuilder.AppendLine($"public object Invoke(object instance, object[] ps)");
         codeBuilder.AppendLine("{");
 
-        var ps = new List<string>();
-        for (var i = 0; i < method.Parameters.Length; i++)
-        {
-            var parameter = method.Parameters[i];
-            if (parameter.Type.IsValueType && !this.IsNullableValueType(parameter.Type))
-            {
-                codeBuilder.AppendLine($"var {parameter.Name}=System.Runtime.CompilerServices.Unsafe.Unbox<{parameter.Type.ToDisplayString()}>(ps[{i}]);");
-            }
-            else
-            {
-                codeBuilder.AppendLine($"var {parameter.Name}=({parameter.Type.ToDisplayString()})ps[{i}];");
-            }
-
-            if (parameter.RefKind == RefKind.Ref)
-            {
-                ps.Add($"ref {parameter.Name}");
-            }
-            else if (parameter.RefKind == RefKind.Out)
-            {
-                ps.Add($"out {parameter.Name}");
-            }
-            else
-            {
-                ps.Add(parameter.Name);
-            }
-        }
+        var ps = BuildArguments(codeBuilder, method);
         if (ps.Count > 0)
         {
             if (method.ReturnsVoid)
@@ -319,7 +329,7 @@ internal class MethodInvokeClassCodeBuilder : MethodCodeBuilder
 
             if (parameter.RefKind == RefKind.Ref || parameter.RefKind == RefKind.Out)
             {
-                codeBuilder.AppendLine($"ps[{i}]={parameter.Name};");
+                codeBuilder.AppendLine($"ps[{i}]=arg{i};");
             }
         }
 
@@ -406,29 +416,6 @@ internal class MethodInvokeClassCodeBuilder : MethodCodeBuilder
     private string GetMethodName(IMethodSymbol method)
     {
         return method.GetDeterminantName();
-    }
-
-    private string GetObjectName(IMethodSymbol method)
-    {
-        foreach (var item1 in new string[] { "obj", "targetObj", "target", "@obj", "@targetObj", "@target" })
-        {
-            var same = false;
-            foreach (var item2 in method.Parameters)
-            {
-                if (item2.Name == item1)
-                {
-                    same = true;
-                    break;
-                }
-            }
-
-            if (!same)
-            {
-                return item1;
-            }
-        }
-
-        return "@obj";
     }
 
     private bool IsNullableValueType(ITypeSymbol typeSymbol)
