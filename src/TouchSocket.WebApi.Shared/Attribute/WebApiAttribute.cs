@@ -24,7 +24,18 @@ namespace TouchSocket.WebApi;
 [DynamicMethod]
 public sealed class WebApiAttribute : RpcAttribute
 {
-    /// <summary>按代理源码的引用顺序提供 HTTP 与 Web API 命名空间。</summary>
+    private string m_method;
+
+    /// <summary>
+    /// 使用Get函数的WebApi特性
+    /// </summary>
+    public WebApiAttribute()
+    {
+    }
+
+    /// <summary>
+    /// 按代理源码的引用顺序提供 HTTP 与 Web API 命名空间。
+    /// </summary>
     protected override List<string> CreateNamespaces() => new()
     {
         "using TouchSocket.Http;",
@@ -36,8 +47,8 @@ public sealed class WebApiAttribute : RpcAttribute
     /// </summary>
     public string Method
     {
-        get;
-        set => field = value switch
+        get => this.m_method;
+        set => this.m_method = value switch
         {
             HttpMethodType.Get => HttpMethodType.Get,
             HttpMethodType.Post => HttpMethodType.Post,

@@ -30,8 +30,8 @@ public sealed class RpcMethod : Method
     private readonly bool m_hasServerFilters;
     /// <summary>独立的实现类型上直接声明了筛选器。</summary>
     private readonly bool m_hasTargetServerFilters;
-    /// <summary>仅在有参数的方法首次读取投影时创建，用于串行读取同一声明的反射元数据。</summary>
-    private object m_parameterProjectionLock;
+    private string[] m_parameterNames;
+    private Type[] m_parameterTypes;
     private RpcAttribute[] m_rpcAttributes;
     private RpcAttribute[] m_serverRpcAttributes;
 
@@ -56,9 +56,13 @@ public sealed class RpcMethod : Method
             ? Array.Empty<RpcParameter>()
             : Array.ConvertAll(parameters, static parameter => new RpcParameter(parameter));
 
-        if (method.GetCustomAttributes<RpcAttribute>().Any())
+        if (Attribute.IsDefined(method, typeof(RpcAttribute), true))
         {
             this.ToMethodInfo = CodeGenerator.GetToMethodInfo(method, serverFromType, serverToType);
+        }
+        else
+        {
+            this.m_rpcAttributes = Array.Empty<RpcAttribute>();
         }
 
         var hasSeparateTarget = serverFromType != serverToType;
@@ -102,11 +106,7 @@ public sealed class RpcMethod : Method
     /// <summary>
     /// RPC 声明的参数名，首次读取时复用反射提供的原始名称。非 RPC 方法返回空引用。
     /// </summary>
-    public string[] ParameterNames
-    {
-        get => this.GetParameterProjection(ref field, static parameter => parameter.Name);
-        private set;
-    }
+    public string[] ParameterNames => this.GetParameterProjection(ref this.m_parameterNames, static parameter => parameter.Name);
 
     /// <summary>
     /// 参数集合
@@ -116,14 +116,9 @@ public sealed class RpcMethod : Method
     /// <summary>
     /// RPC 声明的参数类型，ref 和 out 取元素类型。无参数时返回空数组，非 RPC 方法返回空引用。
     /// </summary>
-    public Type[] ParameterTypes
-    {
-        get => this.GetParameterProjection(ref field, static parameter => parameter.ParameterType.GetRefOutType());
-        private set;
-    }
+    public Type[] ParameterTypes => this.GetParameterProjection(ref this.m_parameterTypes, static parameter => parameter.ParameterType.GetRefOutType());
 
-    /// <summary>从原始声明取得参数快照，避免公开的 <see cref="Parameters"/> 被替换后改变名称或类型。</summary>
-    /// <remarks>首次读取在方法内部互斥，避免并发解析参数名时保留多份相同文本。后续读取直接复用可修改的数组。</remarks>
+    /// <summary>从原始声明取得参数快照，避免公开的 <see cref="Parameters"/> 元素被替换后改变名称或类型。</summary>
     private T[] GetParameterProjection<T>(ref T[] cache, Converter<ParameterInfo, T> convert)
     {
         var current = Volatile.Read(ref cache);
@@ -137,14 +132,8 @@ public sealed class RpcMethod : Method
             return Array.Empty<T>();
         }
 
-        lock (LazyInitializer.EnsureInitialized(ref this.m_parameterProjectionLock, static () => new object()))
-        {
-            if (cache == null)
-            {
-                Volatile.Write(ref cache, Array.ConvertAll(this.Info.GetParameters(), convert));
-            }
-            return cache;
-        }
+        var created = Array.ConvertAll(this.Info.GetParameters(), convert);
+        return Interlocked.CompareExchange(ref cache, created, null) ?? created;
     }
 
     /// <summary>

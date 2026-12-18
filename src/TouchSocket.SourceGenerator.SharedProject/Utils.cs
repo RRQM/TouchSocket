@@ -186,15 +186,110 @@ internal static class Utils
 
     //    return namedTypeSymbol;
     //}
-    /// <summary>生成调用器的返回类型表达式，保留可空值类型，只去掉引用类型的可空标注。</summary>
+    /// <summary>
+    /// 生成可用于 typeof 和类型转换的完全限定类型表达式。
+    /// 保留可空值类型，去掉引用类型可空标注，并将 dynamic（含嵌套）归一化为 global::System.Object，将命名元组归一化为底层 ValueTuple。
+    /// </summary>
     public static string GetTypeofString(this ITypeSymbol typeSymbol)
     {
         var type = typeSymbol.IsValueType ? typeSymbol : typeSymbol.GetNullableType();
         if (type is IDynamicTypeSymbol)
         {
-            return typeof(object).ToString();
+            return "global::System.Object";
         }
+
+        if (type is IArrayTypeSymbol)
+        {
+            var ranks = new StringBuilder();
+            var element = type;
+            while (element is IArrayTypeSymbol arrayType)
+            {
+                ranks.Append('[');
+                if (arrayType.Rank > 1)
+                {
+                    ranks.Append(',', arrayType.Rank - 1);
+                }
+                ranks.Append(']');
+                element = arrayType.ElementType;
+            }
+            return GetTypeofString(element) + ranks.ToString();
+        }
+
+        if (type is IPointerTypeSymbol pointerType)
+        {
+            return GetTypeofString(pointerType.PointedAtType) + "*";
+        }
+
+        if (type is INamedTypeSymbol namedType)
+        {
+            if (namedType.IsTupleType && namedType.TupleUnderlyingType != null)
+            {
+                return GetTypeofString(namedType.TupleUnderlyingType);
+            }
+
+            if (namedType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T && namedType.TypeArguments.Length == 1)
+            {
+                return GetTypeofString(namedType.TypeArguments[0]) + "?";
+            }
+
+            if (ContainsDynamicOrTuple(namedType))
+            {
+                return FormatNamedTypeForTypeof(namedType);
+            }
+        }
+
         return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    }
+
+    private static bool ContainsDynamicOrTuple(ITypeSymbol type)
+    {
+        return type switch
+        {
+            IDynamicTypeSymbol => true,
+            IArrayTypeSymbol array => ContainsDynamicOrTuple(array.ElementType),
+            IPointerTypeSymbol pointer => ContainsDynamicOrTuple(pointer.PointedAtType),
+            INamedTypeSymbol named => named.IsTupleType
+                || (named.ContainingType != null && ContainsDynamicOrTuple(named.ContainingType))
+                || named.TypeArguments.Any(ContainsDynamicOrTuple),
+            _ => false
+        };
+    }
+
+    private static string FormatNamedTypeForTypeof(INamedTypeSymbol namedType)
+    {
+        var sb = new StringBuilder();
+        if (namedType.ContainingType != null)
+        {
+            sb.Append(FormatNamedTypeForTypeof(namedType.ContainingType));
+            sb.Append('.');
+        }
+        else if (namedType.ContainingNamespace != null && !namedType.ContainingNamespace.IsGlobalNamespace)
+        {
+            sb.Append(namedType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+            sb.Append('.');
+        }
+        else
+        {
+            sb.Append("global::");
+        }
+
+        sb.Append(SyntaxFacts.GetKeywordKind(namedType.Name) != SyntaxKind.None ? "@" + namedType.Name : namedType.Name);
+
+        if (namedType.TypeArguments.Length > 0)
+        {
+            sb.Append('<');
+            for (var i = 0; i < namedType.TypeArguments.Length; i++)
+            {
+                if (i > 0)
+                {
+                    sb.Append(", ");
+                }
+                sb.Append(GetTypeofString(namedType.TypeArguments[i]));
+            }
+            sb.Append('>');
+        }
+
+        return sb.ToString();
     }
 
     //    if (typeSymbol.NullableAnnotation == NullableAnnotation.Annotated)

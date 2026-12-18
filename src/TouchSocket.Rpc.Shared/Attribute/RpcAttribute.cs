@@ -19,7 +19,9 @@ namespace TouchSocket.Rpc;
 /// </summary>
 public abstract class RpcAttribute : Attribute
 {
-    /// <summary>创建独立的 RPC 特性，代理代码使用的集合在首次读取时初始化。</summary>
+    /// <summary>
+    /// 创建独立的 RPC 特性，代理代码使用的集合在首次读取时初始化。
+    /// </summary>
     public RpcAttribute()
     {
     }
@@ -33,7 +35,9 @@ public abstract class RpcAttribute : Attribute
     /// <remarks>固定的引用使特性按字段比较和计算哈希时不受集合初始化时机影响。</remarks>
     private readonly ProxyMetadata m_proxyMetadata = new();
 
-    /// <summary>生成代理时使用的可修改异常提示，首次读取时完整发布三项默认提示。</summary>
+    /// <summary>
+    /// 生成代理时使用的可修改异常提示，首次读取时完整发布三项默认提示。
+    /// </summary>
     public Dictionary<Type, string> Exceptions
     {
         get
@@ -83,7 +87,9 @@ public abstract class RpcAttribute : Attribute
     /// </summary>
     public string MethodName { get; set; }
 
-    /// <summary>生成代理时附加的命名空间，首次读取后复用当前特性的可修改列表。</summary>
+    /// <summary>
+    /// 生成代理时附加的命名空间，首次读取后复用当前特性的可修改列表。
+    /// </summary>
     public List<string> Namespaces
     {
         get
@@ -101,7 +107,9 @@ public abstract class RpcAttribute : Attribute
         }
     }
 
-    /// <summary>为当前特性创建独立的默认命名空间列表，派生协议可按代理代码所需顺序填充。</summary>
+    /// <summary>
+    /// 为当前特性创建独立的默认命名空间列表，派生协议可按代理代码所需顺序填充。
+    /// </summary>
     protected virtual List<string> CreateNamespaces() => new();
 
     /// <summary>代理集合在初始化锁内构造完成后发布，后续读取无需再获取锁。</summary>
