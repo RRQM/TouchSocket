@@ -905,7 +905,8 @@ public sealed class TouchSocketBitConverter
         where TTarget : unmanaged
     {
         var sourceSize = Unsafe.SizeOf<TSource>();
-        var length = Math.Min(sourceSize * sourceSpan.Length, targetSpan.Length / 8);
+        // 按完整的源元素计数：每个源元素展开为 sourceSize * 8 个 bool。
+        var length = Math.Min(sourceSpan.Length, targetSpan.Length / (sourceSize * 8));
 
         Span<byte> bytes = stackalloc byte[sourceSize];
 
