@@ -23,7 +23,8 @@ public sealed class PluginManager : DisposableObject, IPluginManager
 {
     private readonly Lock m_locker = new Lock();
     private readonly IServiceScope m_serviceScope;
-    private Dictionary<Type, PluginInvokeLine> m_pluginMethods = new Dictionary<Type, PluginInvokeLine>();
+    private readonly Dictionary<Type, PluginInvokeLine> m_pluginMethods = new Dictionary<Type, PluginInvokeLine>();
+    private readonly Dictionary<Type, IPlugin> m_loadingSingletons = new Dictionary<Type, IPlugin>();
 
     private List<IPlugin> m_plugins = new List<IPlugin>();
 
@@ -56,130 +57,106 @@ public sealed class PluginManager : DisposableObject, IPluginManager
     }
 
     /// <inheritdoc/>
-    [UnconditionalSuppressMessage("AOT", "IL2075", Justification = "pluginInterface类型可确定，AOT下不会丢失Method")]
-    [UnconditionalSuppressMessage("AOT", "IL2026", Justification = "Method方法在AOT确定")]
     public IPlugin Add([DynamicallyAccessedMembers(AOT.PluginMemberType)] Type pluginType)
     {
         ThrowHelper.ThrowIfNull(pluginType, nameof(pluginType));
+        return this.AddCore(pluginType, null);
+    }
 
-        this.ThrowIfDisposed();
+    /// <inheritdoc/>
+    public void Add<[DynamicallyAccessedMembers(AOT.PluginMemberType)] TPlugin>(TPlugin plugin) where TPlugin : class, IPlugin
+    {
+        ThrowHelper.ThrowIfNull(plugin, nameof(plugin));
+        this.AddCore(typeof(TPlugin), plugin);
+    }
 
-        IPlugin plugin;
-
+    [UnconditionalSuppressMessage("AOT", "IL2075", Justification = "pluginInterface类型可确定，AOT下不会丢失Method")]
+    [UnconditionalSuppressMessage("AOT", "IL2026", Justification = "Method方法在AOT确定")]
+    private IPlugin AddCore([DynamicallyAccessedMembers(AOT.PluginMemberType)] Type pluginType, IPlugin plugin)
+    {
         lock (this.m_locker)
         {
-            var fromIoc = false;
-            if (pluginType.GetCustomAttribute<PluginOptionAttribute>() is PluginOptionAttribute optionAttribute)
+            this.ThrowIfDisposed();
+            var option = pluginType.GetCustomAttribute<PluginOptionAttribute>();
+            var fromIoc = plugin == null && option?.FromIoc == true;
+            var singleton = !fromIoc && option?.Singleton == true;
+            if (singleton)
             {
-                fromIoc = optionAttribute.FromIoc;
-                if (fromIoc)
+                // Loaded 允许嵌套注册。正在加载的单例可复用，但尚不能参与派发。
+                if (this.m_loadingSingletons.TryGetValue(pluginType, out var loading))
                 {
-                    plugin = default;
+                    return loading;
                 }
-                else
+
+                foreach (var item in this.m_plugins)
                 {
-                    plugin = (IPlugin)ActivatorUtilities.CreateInstance(this.ServiceProvider, pluginType);
-                    if (optionAttribute.Singleton)
+                    if (item.GetType() == pluginType)
                     {
-                        foreach (var item in this.Plugins)
-                        {
-                            if (item.GetType() == pluginType)
-                            {
-                                return item;
-                            }
-                        }
+                        return item;
                     }
                 }
             }
-            else
+
+            var createInstance = !fromIoc && plugin == null;
+            if (createInstance)
             {
                 plugin = (IPlugin)ActivatorUtilities.CreateInstance(this.ServiceProvider, pluginType);
             }
 
-            foreach (var pluginInterface in pluginType.GetInterfaces())
+            try
             {
-                if (!IsPluginInterface(pluginInterface))
+                if (singleton)
                 {
-                    continue;
+                    this.m_loadingSingletons.Add(pluginType, plugin);
                 }
-                var pluginInvokeLine = this.GetPluginInvokeLine(pluginInterface);
 
-                foreach (var methodInfo in pluginInterface.GetMethods())
+                // 先准备全部调用器，确保构造调用器或 Loaded 失败时没有半注册的处理器。
+                var handlers = new List<PluginEntity>();
+                foreach (var contract in pluginType.GetInterfaces())
                 {
-                    if (IsPluginMethod(methodInfo))
+                    if (!IsPluginInterface(contract))
                     {
-                        if (fromIoc)
-                        {
-                            var pluginEntity = new PluginEntity(new Method(methodInfo), pluginType, this);
-                            pluginInvokeLine.Add(pluginEntity);
-                        }
-                        else
-                        {
-                            var pluginEntity = new PluginEntity(new Method(methodInfo), plugin);
-                            pluginInvokeLine.Add(pluginEntity);
-                        }
+                        continue;
                     }
-                }
-            }
 
-            if (plugin != null)
-            {
-                plugin.Loaded(this);
-                this.m_plugins.Add(plugin);
-            }
-            return plugin;
-        }
-    }
-
-    /// <inheritdoc/>
-    [UnconditionalSuppressMessage("AOT", "IL2075", Justification = "pluginInterface类型可确定，AOT下不会丢失Method")]
-    [UnconditionalSuppressMessage("AOT", "IL2026", Justification = "Method方法在AOT确定")]
-    public void Add<[DynamicallyAccessedMembers(AOT.PluginMemberType)] TPlugin>(TPlugin plugin) where TPlugin : class, IPlugin
-    {
-        ThrowHelper.ThrowIfNull(plugin, nameof(plugin));
-
-        this.ThrowIfDisposed();
-
-        lock (this.m_locker)
-        {
-            var pluginType = typeof(TPlugin);
-
-            var fromIoc = false;
-            if (pluginType.GetCustomAttribute<PluginOptionAttribute>() is PluginOptionAttribute optionAttribute)
-            {
-                fromIoc = optionAttribute.FromIoc;
-                if (optionAttribute.Singleton)
-                {
-                    foreach (var item in this.Plugins)
+                    foreach (var info in contract.GetMethods())
                     {
-                        if (item.GetType() == pluginType)
+                        if (IsPluginMethod(info))
                         {
-                            return;
+                            var method = new Method(info);
+                            var entity = fromIoc ? new PluginEntity(method, pluginType, this) : new PluginEntity(method, plugin);
+                            handlers.Add(entity);
                         }
                     }
                 }
-            }
 
-            foreach (var pluginInterface in pluginType.GetInterfaces())
+                plugin?.Loaded(this);
+                this.ThrowIfDisposed();
+                if (plugin != null)
+                {
+                    this.m_plugins.Add(plugin);
+                }
+                foreach (var handler in handlers)
+                {
+                    this.GetPluginInvokeLine(handler.Method.Info.DeclaringType).Add(handler);
+                }
+                return plugin;
+            }
+            catch
             {
-                if (!IsPluginInterface(pluginInterface))
+                if (createInstance)
                 {
-                    continue;
+                    plugin.SafeDispose();
                 }
-                var pluginInvokeLine = this.GetPluginInvokeLine(pluginInterface);
-
-                foreach (var methodInfo in pluginInterface.GetMethods())
+                throw;
+            }
+            finally
+            {
+                if (singleton)
                 {
-                    if (IsPluginMethod(methodInfo))
-                    {
-                        var pluginEntity = new PluginEntity(new Method(methodInfo), plugin);
-                        pluginInvokeLine.Add(pluginEntity);
-                    }
+                    this.m_loadingSingletons.Remove(pluginType);
                 }
             }
-
-            plugin.Loaded(this);
-            this.m_plugins.Add(plugin);
         }
     }
 
@@ -221,25 +198,30 @@ public sealed class PluginManager : DisposableObject, IPluginManager
     /// <inheritdoc/>
     public void Remove(IPlugin plugin)
     {
+        // 按次从容器解析的插件没有固定实例，Add 返回的 null 不能作为移除依据。
+        if (plugin == null)
+        {
+            return;
+        }
+
         lock (this.m_locker)
         {
-            var dic = new Dictionary<Type, PluginInvokeLine>(this.m_pluginMethods);
-
-            foreach (var item in dic)
+            for (var i = 0; i < this.m_plugins.Count; i++)
             {
-                var pluginInvokeLine = item.Value;
-                pluginInvokeLine.Remove(plugin);
-            }
-            this.m_pluginMethods = dic;
+                if (!ReferenceEquals(this.m_plugins[i], plugin))
+                {
+                    continue;
+                }
 
-            var list = new List<IPlugin>(this.m_plugins);
-            var result = list.Remove(plugin);
-
-            this.m_plugins = list;
-
-            if (result)
-            {
+                var list = new List<IPlugin>(this.m_plugins);
+                list.RemoveAt(i);
+                this.m_plugins = list;
+                foreach (var line in this.m_pluginMethods.Values)
+                {
+                    line.Remove(plugin);
+                }
                 plugin.Unloaded(this);
+                return;
             }
         }
     }

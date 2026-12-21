@@ -33,7 +33,7 @@ internal class MethodInvokeTitleCodeBuilder : MethodCodeBuilder
 
     protected override bool GeneratorCode(StringBuilder codeBuilder)
     {
-        using (this.CreateNamespaceIfNotGlobalNamespace(codeBuilder, this.GeneratorTypeNamespace))
+        using (this.CreateNamespace(codeBuilder, this.GeneratorTypeNamespace))
         {
             codeBuilder.AppendLine($"[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
             codeBuilder.AppendLine($"[global::System.Obsolete(\"此方法不允许直接调用\")]");

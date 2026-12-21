@@ -44,7 +44,7 @@ internal sealed class PluginInvokeLine
         for (var i = 0; i < entities.Length; i++)
         {
             var item = entities[i];
-            if (!item.IsDelegate && item.Plugin == plugin)
+            if (!item.IsDelegate && !item.FromIoc && ReferenceEquals(item.Plugin, plugin))
             {
                 this.RemoveAt(entities, i);
                 return;

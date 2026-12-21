@@ -46,7 +46,7 @@ public static class PluginManagerExtension
     /// 添加插件
     /// </summary>
     /// <typeparam name="TPlugin">插件类型</typeparam>
-    /// <returns>插件类型实例</returns>
+    /// <returns>插件实例。按次从容器解析时返回 <see langword="null"/>。</returns>
     public static TPlugin Add<[DynamicallyAccessedMembers(AOT.PluginMemberType)] TPlugin>(this IPluginManager pluginManager) where TPlugin : class, IPlugin
     {
         return (TPlugin)pluginManager.Add(typeof(TPlugin));

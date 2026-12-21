@@ -36,7 +36,7 @@ internal class MethodInvokeCodeBuilder : MethodCodeBuilder
 
     protected override bool GeneratorCode(StringBuilder codeBuilder)
     {
-        using (this.CreateNamespaceIfNotGlobalNamespace(codeBuilder, this.GeneratorTypeNamespace))
+        using (this.CreateNamespace(codeBuilder, this.GeneratorTypeNamespace))
         {
             codeBuilder.AppendLine($"partial class {this.GetGeneratorTypeName()}");
             using (this.CreateCodeSpace(codeBuilder))

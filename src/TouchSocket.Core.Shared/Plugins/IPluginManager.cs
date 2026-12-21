@@ -39,7 +39,7 @@ public interface IPluginManager : IDisposableObject, IServiceProviderObject
     /// 添加插件
     /// </summary>
     /// <param name="pluginType">插件类型</param>
-    /// <returns>添加的插件实例</returns>
+    /// <returns>添加的插件实例。按次从容器解析的插件没有固定实例，返回 <see langword="null"/>。</returns>
     IPlugin Add([DynamicallyAccessedMembers(AOT.PluginMemberType)] Type pluginType);
 
     /// <summary>
@@ -75,7 +75,7 @@ public interface IPluginManager : IDisposableObject, IServiceProviderObject
     /// <summary>
     /// 移除指定的插件实例
     /// </summary>
-    /// <param name="plugin">要移除的插件实例</param>
+    /// <param name="plugin">按引用匹配的插件实例。传入 <see langword="null"/> 时不移除任何插件。</param>
     void Remove(IPlugin plugin);
 
     /// <summary>

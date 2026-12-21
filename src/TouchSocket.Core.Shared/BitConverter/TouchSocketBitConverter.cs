@@ -12,6 +12,7 @@
 
 using System.Buffers;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace TouchSocket.Core;
 
@@ -161,56 +162,18 @@ public sealed class TouchSocketBitConverter
     /// <returns>转换后的值</returns>
     /// <exception cref="ArgumentOutOfRangeException">当字节跨度长度不足以表示类型T时抛出</exception>
     /// <exception cref="NotSupportedException">当类型T不支持时抛出</exception>
-    public unsafe T To<T>(ReadOnlySpan<byte> span) where T : unmanaged
+    public T To<T>(ReadOnlySpan<byte> span) where T : unmanaged
     {
-        var size = sizeof(T);
+        var size = Unsafe.SizeOf<T>();
         if (span.Length < size)
         {
             ThrowHelper.ThrowArgumentOutOfRangeException_LessThan(nameof(span.Length), span.Length, size);
         }
-        fixed (byte* p = &span[0])
-        {
-            if (this.IsSameOfSet() || size == 1)
-            {
-                return Unsafe.Read<T>(p);
-            }
-            else
-            {
-                if (size == 2)
-                {
-                    this.ByteTransDataFormat2_Net6(p);
-                    var v = Unsafe.Read<T>(p);
-                    this.ByteTransDataFormat2_Net6(p);
-                    return v;
-                }
-                else if (size == 4)
-                {
-                    this.ByteTransDataFormat4_Net6(p);
-                    var v = Unsafe.Read<T>(p);
-                    this.ByteTransDataFormat4_Net6(p);
-                    return v;
-                }
-                else if (size == 8)
-                {
-                    this.ByteTransDataFormat8_Net6(p);
-                    var v = Unsafe.Read<T>(p);
-                    this.ByteTransDataFormat8_Net6(p);
-                    return v;
-                }
-                else if (size == 16)
-                {
-                    this.ByteTransDataFormat16_Net6(p);
-                    var v = Unsafe.Read<T>(p);
-                    this.ByteTransDataFormat16_Net6(p);
-                    return v;
-                }
-                else
-                {
-                    ThrowHelper.ThrowNotSupportedException(size.ToString());
-                    return default;
-                }
-            }
-        }
+
+        // 输入可能是只读内存，也可能被其他线程同时读取。仅在局部副本上换序。
+        var value = Unsafe.ReadUnaligned<T>(ref MemoryMarshal.GetReference(span));
+        this.ChangeByteOrder(ref Unsafe.As<T, byte>(ref value), size);
+        return value;
     }
 
     /// <summary>
@@ -229,37 +192,36 @@ public sealed class TouchSocketBitConverter
         }
         Unsafe.As<byte, T>(ref span[0]) = value;
 
-        if (size == 1)
-        {
-            // 对于单字节类型，不需要转换
-            return size;
-        }
-
-        if (!this.IsSameOfSet())
-        {
-            if (size == 2)
-            {
-                this.ByteTransDataFormat2_Net6(ref span[0]);
-            }
-            else if (size == 4)
-            {
-                this.ByteTransDataFormat4_Net6(ref span[0]);
-            }
-            else if (size == 8)
-            {
-                this.ByteTransDataFormat8_Net6(ref span[0]);
-            }
-            else if (size == 16)
-            {
-                this.ByteTransDataFormat16_Net6(ref span[0]);
-            }
-            else
-            {
-                ThrowHelper.ThrowNotSupportedException(size.ToString());
-            }
-        }
-
+        this.ChangeByteOrder(ref span[0], size);
         return size;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ChangeByteOrder(ref byte value, int size)
+    {
+        if (size == 1 || this.IsSameOfSet())
+        {
+            return;
+        }
+
+        switch (size)
+        {
+            case 2:
+                this.ByteTransDataFormat2_Net6(ref value);
+                break;
+            case 4:
+                this.ByteTransDataFormat4_Net6(ref value);
+                break;
+            case 8:
+                this.ByteTransDataFormat8_Net6(ref value);
+                break;
+            case 16:
+                this.ByteTransDataFormat16_Net6(ref value);
+                break;
+            default:
+                ThrowHelper.ThrowNotSupportedException(size.ToString());
+                break;
+        }
     }
 
     #region Tool
@@ -291,26 +253,6 @@ public sealed class TouchSocketBitConverter
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private unsafe void ByteTransDataFormat16_Net6(byte* p)
-    {
-        switch (this.m_endianType)
-        {
-            case EndianType.Big:
-                var span = new Span<byte>(p, 16);
-                span.Reverse();
-                break;
-
-            case EndianType.Little:
-                return;
-
-            default:
-            case EndianType.LittleSwap:
-            case EndianType.BigSwap:
-                throw new NotSupportedException();
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ByteTransDataFormat2_Net6(ref byte value)
     {
         unsafe
@@ -323,15 +265,6 @@ public sealed class TouchSocketBitConverter
                 Unsafe.WriteUnaligned(p + 1, a);
             }
         }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private unsafe void ByteTransDataFormat2_Net6(byte* p)
-    {
-        var a = Unsafe.ReadUnaligned<byte>(p);
-        var b = Unsafe.ReadUnaligned<byte>(p + 1);
-        Unsafe.WriteUnaligned(p, b);
-        Unsafe.WriteUnaligned(p + 1, a);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -410,42 +343,6 @@ public sealed class TouchSocketBitConverter
                         return;
                 }
             }
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private unsafe void ByteTransDataFormat4_Net6(byte* p)
-    {
-        var a = Unsafe.ReadUnaligned<byte>(p);
-        var b = Unsafe.ReadUnaligned<byte>(p + 1);
-        var c = Unsafe.ReadUnaligned<byte>(p + 2);
-        var d = Unsafe.ReadUnaligned<byte>(p + 3);
-
-        switch (this.m_endianType)
-        {
-            case EndianType.Big:
-                Unsafe.WriteUnaligned(p, d);
-                Unsafe.WriteUnaligned(p + 1, c);
-                Unsafe.WriteUnaligned(p + 2, b);
-                Unsafe.WriteUnaligned(p + 3, a);
-                break;
-
-            case EndianType.BigSwap:
-                Unsafe.WriteUnaligned(p, c);
-                Unsafe.WriteUnaligned(p + 1, d);
-                Unsafe.WriteUnaligned(p + 2, a);
-                Unsafe.WriteUnaligned(p + 3, b);
-                break;
-
-            case EndianType.LittleSwap:
-                Unsafe.WriteUnaligned(p, b);
-                Unsafe.WriteUnaligned(p + 1, a);
-                Unsafe.WriteUnaligned(p + 2, d);
-                Unsafe.WriteUnaligned(p + 3, c);
-                break;
-
-            case EndianType.Little:
-                return;
         }
     }
 
@@ -560,58 +457,6 @@ public sealed class TouchSocketBitConverter
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private unsafe void ByteTransDataFormat8_Net6(byte* p)
-    {
-        var a = Unsafe.ReadUnaligned<byte>(p);
-        var b = Unsafe.ReadUnaligned<byte>(p + 1);
-        var c = Unsafe.ReadUnaligned<byte>(p + 2);
-        var d = Unsafe.ReadUnaligned<byte>(p + 3);
-        var e = Unsafe.ReadUnaligned<byte>(p + 4);
-        var f = Unsafe.ReadUnaligned<byte>(p + 5);
-        var g = Unsafe.ReadUnaligned<byte>(p + 6);
-        var h = Unsafe.ReadUnaligned<byte>(p + 7);
-
-        switch (this.m_endianType)
-        {
-            case EndianType.Big:
-                Unsafe.WriteUnaligned(p, h);
-                Unsafe.WriteUnaligned(p + 1, g);
-                Unsafe.WriteUnaligned(p + 2, f);
-                Unsafe.WriteUnaligned(p + 3, e);
-                Unsafe.WriteUnaligned(p + 4, d);
-                Unsafe.WriteUnaligned(p + 5, c);
-                Unsafe.WriteUnaligned(p + 6, b);
-                Unsafe.WriteUnaligned(p + 7, a);
-                break;
-
-            case EndianType.BigSwap:
-                Unsafe.WriteUnaligned(p, g);
-                Unsafe.WriteUnaligned(p + 1, h);
-                Unsafe.WriteUnaligned(p + 2, e);
-                Unsafe.WriteUnaligned(p + 3, f);
-                Unsafe.WriteUnaligned(p + 4, c);
-                Unsafe.WriteUnaligned(p + 5, d);
-                Unsafe.WriteUnaligned(p + 6, a);
-                Unsafe.WriteUnaligned(p + 7, b);
-                break;
-
-            case EndianType.LittleSwap:
-                Unsafe.WriteUnaligned(p, b);
-                Unsafe.WriteUnaligned(p + 1, a);
-                Unsafe.WriteUnaligned(p + 2, d);
-                Unsafe.WriteUnaligned(p + 3, c);
-                Unsafe.WriteUnaligned(p + 4, f);
-                Unsafe.WriteUnaligned(p + 5, e);
-                Unsafe.WriteUnaligned(p + 6, h);
-                Unsafe.WriteUnaligned(p + 7, g);
-                break;
-
-            case EndianType.Little:
-                break;
-        }
-    }
-
     #endregion Tool
 
     #region Convert
@@ -619,7 +464,7 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定类型的只读源数据批量转换为目标类型的只读内存，转换时会考虑默认字节序。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="TSource">源类型，必须是非托管类型。</typeparam>
@@ -636,7 +481,7 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定类型的只读源数据批量转换为目标类型的只读内存，转换时会考虑指定字节序。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="TSource">源类型，必须是非托管类型。</typeparam>
@@ -654,7 +499,7 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定类型的只读源数据批量转换为目标类型的只读内存，转换时会考虑源字节序和目标字节序。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="TSource">源类型，必须是非托管类型。</typeparam>
@@ -676,14 +521,14 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定类型的只读源数据批量转换为目标类型的可写跨度，转换时会考虑默认字节序。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="TSource">源类型，必须是非托管类型。</typeparam>
     /// <typeparam name="TTarget">目标类型，必须是非托管类型。</typeparam>
     /// <param name="sourceSpan">要转换的源数据只读跨度。</param>
     /// <param name="targetSpan">转换后的目标类型可写跨度。</param>
-    /// <returns>实际转换的目标类型元素数量。</returns>
+    /// <returns>实际写入的目标元素数量。目标容量不足时，仅写入可容纳的转换结果前缀。</returns>
     public static int ConvertValues<TSource, TTarget>(ReadOnlySpan<TSource> sourceSpan, Span<TTarget> targetSpan)
            where TSource : unmanaged
            where TTarget : unmanaged
@@ -694,7 +539,7 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定类型的只读源数据批量转换为目标类型的可写跨度，转换时会考虑指定字节序。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="TSource">源类型，必须是非托管类型。</typeparam>
@@ -702,7 +547,7 @@ public sealed class TouchSocketBitConverter
     /// <param name="sourceSpan">要转换的源数据只读跨度。</param>
     /// <param name="targetSpan">转换后的目标类型可写跨度。</param>
     /// <param name="endianType">指定的字节序类型。</param>
-    /// <returns>实际转换的目标类型元素数量。</returns>
+    /// <returns>实际写入的目标元素数量。目标容量不足时，仅写入可容纳的转换结果前缀。</returns>
     public static int ConvertValues<TSource, TTarget>(ReadOnlySpan<TSource> sourceSpan, Span<TTarget> targetSpan, EndianType endianType)
            where TSource : unmanaged
            where TTarget : unmanaged
@@ -713,7 +558,7 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定类型的只读源数据批量转换为目标类型的可写跨度，转换时会考虑源字节序和目标字节序。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="TSource">源类型，必须是非托管类型。</typeparam>
@@ -722,7 +567,7 @@ public sealed class TouchSocketBitConverter
     /// <param name="targetSpan">转换后的目标类型可写跨度。</param>
     /// <param name="sourceEndianType">源数据的字节序类型。</param>
     /// <param name="targetEndianType">目标数据的字节序类型。</param>
-    /// <returns>实际转换的目标类型元素数量。</returns>
+    /// <returns>实际写入的目标元素数量。目标容量不足时，仅写入可容纳的转换结果前缀。</returns>
     public static int ConvertValues<TSource, TTarget>(ReadOnlySpan<TSource> sourceSpan, Span<TTarget> targetSpan, EndianType sourceEndianType, EndianType targetEndianType)
            where TSource : unmanaged
            where TTarget : unmanaged
@@ -730,20 +575,30 @@ public sealed class TouchSocketBitConverter
         var sourceConverter = GetBitConverter(sourceEndianType);
         var targetConverter = GetBitConverter(targetEndianType);
 
-        int length;
         // 如果源类型和目标类型相同，直接转换
         if (typeof(TSource) == typeof(TTarget))
         {
-            length = Math.Min(sourceSpan.Length, targetSpan.Length);
+            var count = Math.Min(sourceSpan.Length, targetSpan.Length);
             Span<byte> span = stackalloc byte[Unsafe.SizeOf<TSource>()];
-            for (var i = 0; i < length; i++)
+            for (var i = 0; i < count; i++)
             {
                 sourceConverter.WriteBytes(span, sourceSpan[i]);
                 targetSpan[i] = targetConverter.To<TTarget>(span);
             }
 
-            return length;
+            return count;
         }
+
+        // 先限制实际写入的目标元素数，再反推覆盖这些元素所需的完整源元素数。
+        var length = (int)Math.Min(GetConvertedLengthCore<TSource, TTarget>(sourceSpan.Length), targetSpan.Length);
+        if (length == 0)
+        {
+            return 0;
+        }
+
+        targetSpan = targetSpan.Slice(0, length);
+        var sourceCount = (int)Math.Min(GetConvertedLengthCore<TTarget, TSource>(length), sourceSpan.Length);
+        sourceSpan = sourceSpan.Slice(0, sourceCount);
 
         // 处理bool作为源类型的情况（按比特处理）
         if (typeof(TSource) == typeof(bool))
@@ -760,27 +615,24 @@ public sealed class TouchSocketBitConverter
         // 处理其他非bool类型的情况
         var sourceSize = Unsafe.SizeOf<TSource>();
         var targetSize = Unsafe.SizeOf<TTarget>();
-        var sourceBytes = sourceSpan.Length * sourceSize;
-        var targetBytes = targetSpan.Length * targetSize;
-        var bytesToConvert = Math.Min(sourceBytes, targetBytes);
-
-        length = bytesToConvert / targetSize;
-
-        var buffer = ArrayPool<byte>.Shared.Rent(bytesToConvert);
+        var bufferLength = checked(Math.Max(sourceCount * sourceSize, length * targetSize));
+        var buffer = ArrayPool<byte>.Shared.Rent(bufferLength);
         try
         {
-            var writerSpan = new Span<byte>(buffer);
-
-            for (var i = 0; i < bytesToConvert / sourceSize; i++)
+            var bytes = buffer.AsSpan(0, bufferLength);
+            var writerSpan = bytes;
+            for (var i = 0; i < sourceCount; i++)
             {
                 var size = sourceConverter.WriteBytes(writerSpan, sourceSpan[i]);
                 writerSpan = writerSpan.Slice(size);
             }
-            var span = new ReadOnlySpan<byte>(buffer);
+
+            // 在字节流末尾补零，避免读取池中残留的数据，再按目标字节序解码。
+            writerSpan.Clear();
             for (var i = 0; i < length; i++)
             {
-                targetSpan[i] = targetConverter.To<TTarget>(span);
-                span = span.Slice(targetSize);
+                targetSpan[i] = targetConverter.To<TTarget>(bytes);
+                bytes = bytes.Slice(targetSize);
             }
         }
         finally
@@ -800,58 +652,31 @@ public sealed class TouchSocketBitConverter
     /// <typeparam name="TSource">源类型，必须是非托管类型。</typeparam>
     /// <typeparam name="TTarget">目标类型，必须是非托管类型。</typeparam>
     /// <param name="length">源类型的元素数量。</param>
-    /// <returns>目标类型的元素数量。</returns>
-    /// <exception cref="InvalidOperationException">当目标类型的大小为零时抛出。</exception>
-    /// <exception cref="ArgumentException">当源类型的比特数不能被目标类型的比特数整除时抛出。</exception>
+    /// <returns>容纳全部源数据所需的目标元素数量，向上取整。</returns>
+    /// <exception cref="ArgumentOutOfRangeException">当源元素数量为负数时抛出。</exception>
     /// <exception cref="OverflowException">当转换后的长度超过 <see cref="int.MaxValue"/> 时抛出。</exception>
     public static int GetConvertedLength<TSource, TTarget>(int length)
        where TSource : unmanaged
        where TTarget : unmanaged
     {
-        // 计算源类型的比特总数
-        long sourceBits;
-        if (typeof(TSource) == typeof(bool))
+        if (length < 0)
         {
-            // bool类型的每个元素代表1位
-            sourceBits = length;
-        }
-        else
-        {
-            // 其他类型按字节计算
-            var sizeT1 = Unsafe.SizeOf<TSource>();
-            sourceBits = (long)length * sizeT1 * 8;
+            ThrowHelper.ThrowArgumentOutOfRangeException_LessThan(nameof(length), length, 0);
         }
 
-        // 计算目标类型的比特占用
-        long targetBitSize;
-        if (typeof(TTarget) == typeof(bool))
-        {
-            // bool类型每个元素代表1位
-            targetBitSize = 1;
-        }
-        else
-        {
-            // 其他类型按字节计算
-            targetBitSize = (long)Unsafe.SizeOf<TTarget>() * 8;
-        }
-
-        // 特殊情况处理
-        if (sourceBits == 0)
-        {
-            return 0;
-        }
-
-        if (targetBitSize == 0)
-        {
-            throw new InvalidOperationException(Strings.TargetTypeHasZeroSize);
-        }
-
-        // 计算目标长度并检查溢出
-
-        var resultLength = (sourceBits + (targetBitSize - 1)) / targetBitSize;
+        var resultLength = GetConvertedLengthCore<TSource, TTarget>(length);
         return resultLength > int.MaxValue
             ? throw new OverflowException(Strings.FormatValueExceedsSpanSize(resultLength))
             : (int)resultLength;
+    }
+
+    private static long GetConvertedLengthCore<TSource, TTarget>(int length)
+        where TSource : unmanaged
+        where TTarget : unmanaged
+    {
+        var sourceBits = typeof(TSource) == typeof(bool) ? 1L : Unsafe.SizeOf<TSource>() * 8L;
+        var targetBits = typeof(TTarget) == typeof(bool) ? 1L : Unsafe.SizeOf<TTarget>() * 8L;
+        return (length * sourceBits + targetBits - 1) / targetBits;
     }
 
     /// <summary>
@@ -863,29 +688,17 @@ public sealed class TouchSocketBitConverter
     {
         var targetSize = Unsafe.SizeOf<TTarget>();
 
-        var byteCount = (sourceSpan.Length + 7) / 8;
-
         Span<byte> bytes = stackalloc byte[targetSize];
         var sourceIndex = 0;
-        var length = Math.Min(byteCount / targetSize, targetSpan.Length);
-        for (var i = 0; i < length; i++)
+        for (var i = 0; i < targetSpan.Length; i++)
         {
             for (var j = 0; j < targetSize; j++)
             {
                 byte value = 0;
-                TSource source;
-
-                for (var k = 0; k < 8; k++)
+                for (var k = 0; k < 8 && sourceIndex < sourceSpan.Length; k++)
                 {
-                    if (sourceIndex < sourceSpan.Length)
-                    {
-                        source = sourceSpan[sourceIndex++];
-                        value = value.SetBit(k, Unsafe.As<TSource, bool>(ref source));
-                    }
-                    else
-                    {
-                        value = value.SetBit(k, false);
-                    }
+                    var source = sourceSpan[sourceIndex++];
+                    value = value.SetBit(k, Unsafe.As<TSource, bool>(ref source));
                 }
 
                 bytes[j] = value;
@@ -894,7 +707,7 @@ public sealed class TouchSocketBitConverter
             targetSpan[i] = target;
         }
 
-        return length;
+        return targetSpan.Length;
     }
 
     /// <summary>
@@ -905,14 +718,10 @@ public sealed class TouchSocketBitConverter
         where TTarget : unmanaged
     {
         var sourceSize = Unsafe.SizeOf<TSource>();
-        // 按完整的源元素计数：每个源元素展开为 sourceSize * 8 个 bool。
-        var length = Math.Min(sourceSpan.Length, targetSpan.Length / (sourceSize * 8));
-
         Span<byte> bytes = stackalloc byte[sourceSize];
 
         var targetIndex = 0;
-
-        for (var i = 0; i < length; i++)
+        for (var i = 0; i < sourceSpan.Length; i++)
         {
             var source = sourceSpan[i];
             converter.WriteBytes(bytes, source);
@@ -924,6 +733,11 @@ public sealed class TouchSocketBitConverter
 
                 for (var bit = 0; bit < 8; bit++)
                 {
+                    if (targetIndex == targetSpan.Length)
+                    {
+                        return targetIndex;
+                    }
+
                     var b = accessor.Get(bit);
                     targetSpan[targetIndex] = Unsafe.As<bool, TTarget>(ref b);
                     targetIndex++;
@@ -940,7 +754,7 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定的字节跨度批量转换为目标类型的只读内存，转换时会考虑指定字节序。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="T">目标类型，必须是非托管类型。</typeparam>
@@ -964,14 +778,14 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定的字节跨度批量转换为目标类型的可写跨度，转换时会考虑指定字节序。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="T">目标类型，必须是非托管类型。</typeparam>
     /// <param name="span">要转换的字节跨度。</param>
     /// <param name="targetSpan">转换后的目标类型可写跨度。</param>
     /// <param name="endianType">指定的字节序类型。</param>
-    /// <returns>实际转换的目标类型元素数量。</returns>
+    /// <returns>实际写入的目标元素数量。目标容量不足时，仅写入可容纳的转换结果前缀。</returns>
     public static int ToValues<T>(ReadOnlySpan<byte> span, Span<T> targetSpan, EndianType endianType)
         where T : unmanaged
     {
@@ -981,13 +795,13 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定的字节跨度批量转换为目标类型的可写跨度，转换时会考虑默认字节序。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="T">目标类型，必须是非托管类型。</typeparam>
     /// <param name="span">要转换的字节跨度。</param>
     /// <param name="targetSpan">转换后的目标类型可写跨度。</param>
-    /// <returns>实际转换的目标类型元素数量。</returns>
+    /// <returns>实际写入的目标元素数量。目标容量不足时，仅写入可容纳的转换结果前缀。</returns>
     public static int ToValues<T>(ReadOnlySpan<byte> span, Span<T> targetSpan)
         where T : unmanaged
     {
@@ -997,7 +811,7 @@ public sealed class TouchSocketBitConverter
     /// <summary>
     /// 将指定的字节跨度批量转换为目标类型的只读内存，转换时会考虑当前实例的字节序设置。
     /// <para>
-    /// 支持所有非托管类型，包括 <see langword="bool"/>，其中 <see langword="bool"/> 会按位处理。
+    /// <see langword="bool"/> 按位处理。源数据不足以填满最后一个目标元素时，在数据末尾补零。
     /// </para>
     /// </summary>
     /// <typeparam name="T">目标类型，必须是非托管类型。</typeparam>
