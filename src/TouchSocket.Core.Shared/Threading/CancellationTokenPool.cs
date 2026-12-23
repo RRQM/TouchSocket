@@ -127,7 +127,6 @@ public sealed class CancellationTokenPool : IDisposable
         private readonly Action m_cancel;
         private CancellationTokenRegistration m_first;
         private CancellationTokenRegistration m_second;
-        private bool m_timed;
         internal CancellationTokenSource Source;
         internal long Generation;
         internal bool Active;
@@ -137,7 +136,6 @@ public sealed class CancellationTokenPool : IDisposable
         internal void Start(CancellationToken first, CancellationToken second, int timeout)
         {
             this.Source ??= new CancellationTokenSource();
-            this.m_timed = timeout != Timeout.Infinite;
             if (first.CanBeCanceled)
             {
                 this.m_first = first.Register(this.m_cancel);
@@ -148,7 +146,7 @@ public sealed class CancellationTokenPool : IDisposable
                 this.m_second = second.Register(this.m_cancel);
             }
 
-            if (this.m_timed)
+            if (timeout != Timeout.Infinite)
             {
                 this.Source.CancelAfter(timeout);
             }
@@ -173,8 +171,8 @@ public sealed class CancellationTokenPool : IDisposable
             this.m_first = default;
             this.m_second = default;
 #if NET6_0_OR_GREATER
-            // 有限超时的 CTS 不复用，隔离已经排队或正在执行的定时器回调。
-            if (this.m_timed || !this.Source.TryReset())
+            // 外部取消注册已排空。TryReset 会停用计时器，已排队或已取消的源不能复用。
+            if (!this.Source.TryReset())
             {
                 this.DisposeSource();
             }

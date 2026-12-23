@@ -57,6 +57,9 @@ internal static class Strings
     internal const string LicenseNeverExpires = "Never";
     internal const string LicenseSummary = "Owner: {0} | License type: {1} | Issued: {2} | Expires: {3} | License ID: {4} | App name limit: {5}";
     internal const string LicenseUnlimited = "Unlimited";
+    internal const string ProductLicenseSummary = "Owner: {0} | License type: {1} | Issued: {2} | Expires: {3} | License ID: {4} | Fixed assemblies: {5}";
+    internal const string ProductAssemblyNotAllowed = "Assembly '{0}' is not listed in the TouchSocketPro product license. The entry assembly, the assembly containing Pro and its direct consumers must all be listed.";
+    internal const string ProductAssemblyInspectionFailed = "Unable to verify assembly references for the TouchSocketPro product license.";
     internal const string MarkerIsInvalid = "The marker is neither Null nor NotNull; the stream position may be incorrect.";
     internal const string McpClientDisposed = "MCP client disposed.";
     internal const string McpDeleteReturnedHttpStatus = "MCP DELETE returned HTTP {0}.";
@@ -1212,6 +1215,7 @@ internal static class Strings
     internal static string FormatConsoleCommandExecutionFailed(string message) => string.Format(ConsoleCommandExecutionFailed, message);
     internal static string FormatConsoleCommandNotFound(string command, string helpOrder) => string.Format(ConsoleCommandNotFound, command, helpOrder);
     internal static string FormatLicenseApplicationNotAllowed(string assemblyName) => string.Format(LicenseApplicationNotAllowed, assemblyName);
+    internal static string FormatProductAssemblyNotAllowed(string assemblyName) => string.Format(ProductAssemblyNotAllowed, assemblyName);
     internal static string FormatServiceStopFailed(string protocol, string message) => string.Format(ServiceStopFailed, protocol, message);
     internal static string FormatHttp2StreamReset(uint errorCode) => string.Format(Http2StreamReset, errorCode);
     internal static string FormatHttpUpgradeRejected(object statusCode, object statusMessage) => string.Format(HttpUpgradeRejected, statusCode, statusMessage);
