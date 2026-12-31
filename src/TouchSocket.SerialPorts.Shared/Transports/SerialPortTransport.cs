@@ -14,12 +14,10 @@ namespace TouchSocket.SerialPorts;
 
 internal sealed class SerialPortTransport : BaseTransport
 {
-    private readonly object m_closeTaskLock = new object();
     private readonly SerialCore m_serialCore;
-    private Task m_shutdownTask;
+    private readonly TaskCompletionSource<Result> m_shutdownTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly byte m_telemetryState;
     private readonly long m_telemetryStartTimestamp;
-    private int m_runningLoops = 2;
 
     public SerialPortTransport(SerialCore serialCore, TransportOption option) : base(option)
     {
@@ -29,15 +27,7 @@ internal sealed class SerialPortTransport : BaseTransport
         this.Start();
     }
 
-    private void OnLoopCompleted()
-    {
-        if (Interlocked.Decrement(ref this.m_runningLoops) == 0)
-        {
-            SerialPortsTelemetry.Default.RecordClosed(this.m_telemetryState, this.m_telemetryStartTimestamp, this.ClosedEventArgs?.Exception);
-        }
-    }
-
-    public bool IsOpen => !this.m_serialCore.DisposedValue && this.m_serialCore.SerialPort.IsOpen;
+    public bool IsOpen => !this.m_serialCore.DisposedValue && this.m_serialCore.IsOpen;
 
     internal SerialCore SerialCore => this.m_serialCore;
 
@@ -45,23 +35,13 @@ internal sealed class SerialPortTransport : BaseTransport
     {
         try
         {
-            var began = this.TryBeginClose(msg);
-            if (began)
+            if (this.TryBeginClose(msg))
             {
-                this.SignalClose();
-                this.m_serialCore.Close();
+                _ = this.ShutdownAsync();
             }
 
-            Task shutdownTask;
-            lock (this.m_closeTaskLock)
-            {
-                this.m_shutdownTask ??= this.WaitForTransportClosedAsync();
-                shutdownTask = this.m_shutdownTask;
-            }
-
-            await shutdownTask.WithCancellation(cancellationToken).ConfigureDefaultAwait();
-            this.m_serialCore.Dispose();
-            return Result.Success;
+            // 调用方取消等待时，底层关闭仍继续执行。
+            return await this.m_shutdownTcs.Task.WithCancellation(cancellationToken).ConfigureDefaultAwait();
         }
         catch (Exception ex)
         {
@@ -69,12 +49,30 @@ internal sealed class SerialPortTransport : BaseTransport
         }
     }
 
+    private async Task ShutdownAsync()
+    {
+        try
+        {
+            this.SignalClose();
+            var closeResult = this.m_serialCore.Close();
+
+            // 接收可能同步失败，此时发送任务会被取消，不能依赖两个循环都进入 finally。
+            await this.WaitForTransportClosedAsync().ConfigureDefaultAwait();
+            this.m_serialCore.SafeDispose();
+            SerialPortsTelemetry.Default.RecordClosed(this.m_telemetryState, this.m_telemetryStartTimestamp, this.ClosedEventArgs?.Exception);
+            this.m_shutdownTcs.TrySetResult(closeResult);
+        }
+        catch (Exception ex)
+        {
+            this.m_shutdownTcs.TrySetResult(Result.FromException(ex));
+        }
+    }
+
     protected override void SafetyDispose(bool disposing)
     {
         if (disposing)
         {
-            this.SignalClose();
-            this.m_serialCore.Dispose();
+            _ = this.CloseAsync(this.ClosedEventArgs.Message);
         }
 
         base.SafetyDispose(disposing);
@@ -100,7 +98,7 @@ internal sealed class SerialPortTransport : BaseTransport
 
                 this.m_pipeReceive.Writer.Advance(result.BytesTransferred);
                 var flushResult = await this.m_pipeReceive.Writer.FlushAsync(cancellationToken).ConfigureDefaultAwait();
-                if (flushResult.IsCompleted)
+                if (flushResult.IsCompleted || flushResult.IsCanceled)
                 {
                     break;
                 }
@@ -115,7 +113,6 @@ internal sealed class SerialPortTransport : BaseTransport
         {
             // 取消内置接收和发送任务。
             base.m_tokenSource.SafeCancel();
-            this.OnLoopCompleted();
         }
     }
 
@@ -168,7 +165,6 @@ internal sealed class SerialPortTransport : BaseTransport
         finally
         {
             this.m_pipeSend.Reader.Complete();
-            this.OnLoopCompleted();
         }
     }
 }

@@ -93,6 +93,10 @@ dotnet run --project examples/Pro/Scenarios/ChatRoomConsoleApp -c Debug --no-bui
 | [Pro/PlcBridges/PlcBridgesProConsoleApp](Pro/PlcBridges/PlcBridgesProConsoleApp) | `plc-bridge` | [RunPlcBridgeAsync](Pro/PlcBridges/PlcBridgesProConsoleApp/AdditionalExamples.cs) |
 | [Pro/Quic/QuicTransportConsoleApp](Pro/Quic/QuicTransportConsoleApp) | `quic` | [RunTransportAsync](Pro/Quic/QuicTransportConsoleApp/QuicExamples.cs) |
 | [Pro/Quic/QuicTransportConsoleApp](Pro/Quic/QuicTransportConsoleApp) | `quic-connection` | [RunManualConnectionAsync](Pro/Quic/QuicTransportConsoleApp/QuicExamples.cs) |
+| [Pro/Quic/QuicTransportConsoleApp](Pro/Quic/QuicTransportConsoleApp) | `quic-native-streams` | [RunNativeMultiStreamAsync](Pro/Quic/QuicTransportConsoleApp/QuicExamples.cs) |
+| [Pro/Quic/QuicTransportConsoleApp](Pro/Quic/QuicTransportConsoleApp) | `quic-stream-abort` | [RunNativeStreamAbortAsync](Pro/Quic/QuicTransportConsoleApp/QuicExamples.cs) |
+| [Pro/Quic/QuicTransportConsoleApp](Pro/Quic/QuicTransportConsoleApp) | `quic-datagram` | [RunNativeDatagramAsync](Pro/Quic/QuicTransportConsoleApp/QuicExamples.cs) |
+| [Pro/Quic/QuicTransportConsoleApp](Pro/Quic/QuicTransportConsoleApp) | `msquic` | [RunMsQuicTransportAsync](Pro/Quic/QuicTransportConsoleApp/QuicExamples.cs) |
 | [Pro/Redis/RedisTransportConsoleApp](Pro/Redis/RedisTransportConsoleApp) | `redis` | [RunRedisAsync](Pro/Redis/RedisTransportConsoleApp/ProtocolTransportExamples.cs) |
 | [Pro/Rpc/RpcRateLimitingProConsoleApp](Pro/Rpc/RpcRateLimitingProConsoleApp) | `rpc-limit` | [RunRateLimitingAsync](Pro/Rpc/RpcRateLimitingProConsoleApp/AdditionalExamples.cs) |
 | [Pro/S7/S7ConsoleApp](Pro/S7/S7ConsoleApp) | `s7-1` | [RunS7ClientAsync](Pro/S7/S7ConsoleApp/S7Examples.cs) |

@@ -152,6 +152,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
         }
         finally
         {
+            await transport.CloseAsync(transport.ClosedEventArgs.Message).ConfigureDefaultAwait();
             transport.SafeDispose();
 
             this.m_online = false;
@@ -205,29 +206,22 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
     /// <inheritdoc/>
     public virtual async Task<Result> CloseAsync(string msg, CancellationToken cancellationToken = default)
     {
-        SerialPortTransport transport = null;
+        SerialPortTransport transport;
         Task runTask;
 
         await this.m_semaphoreForConnectAndClose.WaitAsync(cancellationToken).ConfigureDefaultAwait();
         try
         {
-            if (!this.m_online)
+            runTask = this.m_runTask;
+            // Closed 回调执行期间已离线，但同一会话的关闭调用仍需共享底层结果。
+            if (!this.m_online && (runTask == null || runTask.IsCompleted))
             {
-                runTask = this.m_runTask;
-                if (runTask == null)
-                {
-                    return Result.Success;
-                }
+                return Result.Success;
             }
-            else if (Interlocked.CompareExchange(ref this.m_closeFlag, 1, 0) != 0)
-            {
-                runTask = this.m_runTask;
-            }
-            else
-            {
-                transport = this.m_transport;
-                runTask = this.m_runTask;
 
+            transport = this.m_transport;
+            if (this.m_online && Interlocked.CompareExchange(ref this.m_closeFlag, 1, 0) == 0)
+            {
                 // 先占用关闭原因：若远端断开等已先记录了原因，本次关闭不再视为主动关闭，不触发 Closing，保证 Closing 与 Closed 的原因一致。
                 if (transport == null || transport.TrySetClosedEventArgs(new ClosedEventArgs(msg)))
                 {
@@ -246,9 +240,10 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
 
         try
         {
+            var result = Result.Success;
             if (transport != null)
             {
-                await transport.CloseAsync(msg, cancellationToken).ConfigureDefaultAwait();
+                result = await transport.CloseAsync(msg, cancellationToken).ConfigureDefaultAwait();
             }
 
             if (runTask != null && !SessionRunContext.IsInSession(this))
@@ -256,7 +251,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
                 await runTask.WithCancellation(cancellationToken).ConfigureDefaultAwait();
             }
 
-            return Result.Success;
+            return result;
         }
         catch (Exception ex)
         {
@@ -315,7 +310,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
 
             try
             {
-                serialPort = CreateSerial(serialPortOption);
+                serialPort = this.CreateSerialCore(serialPortOption);
                 await this.PrivateOnSerialConnecting(new ConnectingEventArgs()).ConfigureDefaultAwait();
 
                 transport = new SerialPortTransport(serialPort, this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty));
@@ -370,7 +365,7 @@ public abstract partial class SerialPortClientBase : SetupConfigObject, ISerialP
         this.m_dataHandlingAdapter = adapter;
     }
 
-    private static SerialCore CreateSerial(SerialPortOption option)
+    internal virtual SerialCore CreateSerialCore(SerialPortOption option)
     {
         var serialPort = new SerialPort(option.PortName, option.BaudRate, option.Parity, option.DataBits, option.StopBits)
         {

@@ -779,7 +779,6 @@ internal static class Strings
     internal const string LegacyTrialEntryDisabled = "The legacy trial entry point is disabled. License validation is bypassed only in DEBUG when a debugger is attached.";
     internal const string LicenseFixedAtCompileTime = "The license is fixed at compile time. Configure TouchSocketProLicense and rebuild.";
     internal const string MqttIdAlreadyExists = "The MQTT ID already exists.";
-    internal const string MqttConnectOptionsRequired = "ConnectOptions must be set.";
     internal const string ModbusConnectionClosed = "The Modbus connection has closed.";
     internal const string ModbusCanceledWithoutTransaction = "A Modbus request was canceled without a matching transaction; reconnect is required.";
     internal const string NamedPipeNameRequired = "The pipe name cannot be empty.";

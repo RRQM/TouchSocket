@@ -17,13 +17,16 @@ namespace TouchSocket.SerialPorts;
 /// <summary>
 /// Serial核心
 /// </summary>
-internal sealed class SerialCore : SafetyDisposableObject
+internal class SerialCore : SafetyDisposableObject
 {
     private readonly CancellationTokenSource m_cancellationTokenSource = new();
+    private readonly object m_closeLock = new object();
     private readonly CancellationToken m_closedToken;
     private readonly SemaphoreSlim m_readSemaphore = new SemaphoreSlim(0, 1);
     private readonly SerialPort m_serialPort;
     private readonly bool m_streamAsync;
+    private bool m_closeCompleted;
+    private Result m_closeResult = Result.Success;
     private int m_closeSignaled;
     private int m_readSemaphoreSignal = 0;
 
@@ -44,62 +47,116 @@ internal sealed class SerialCore : SafetyDisposableObject
 
     public SerialPort SerialPort => this.m_serialPort;
 
+    public bool IsOpen => !this.IsClosed() && this.IsPortOpen;
+
+    protected virtual bool IsPortOpen => this.m_serialPort.IsOpen;
+
+    protected virtual void UnsubscribeDataReceived()
+    {
+        this.m_serialPort.DataReceived -= this.SerialCore_DataReceived;
+    }
+
+    protected virtual void DiscardOutBufferCore()
+    {
+        this.m_serialPort.DiscardOutBuffer();
+    }
+
+    protected virtual void ClosePortCore()
+    {
+        this.m_serialPort.Close();
+    }
+
+    protected virtual void DisposePortCore()
+    {
+        this.m_serialPort.Dispose();
+    }
+
     public Result Close()
     {
-        if (Interlocked.CompareExchange(ref this.m_closeSignaled, 1, 0) != 0)
-        {
-            return Result.Success;
-        }
+        return this.ClosePortAndDisposeOnce();
+    }
 
-        try
+    private Result ClosePortAndDisposeOnce()
+    {
+        Interlocked.Exchange(ref this.m_closeSignaled, 1);
+
+        lock (this.m_closeLock)
         {
-            if (!this.m_streamAsync)
+            if (this.m_closeCompleted)
             {
-                this.m_serialPort.DataReceived -= this.SerialCore_DataReceived;
+                return this.m_closeResult;
             }
 
-            this.m_cancellationTokenSource.SafeCancel();
-
-            if (this.m_serialPort.IsOpen)
+            var disposeAttempted = false;
+            try
             {
-                try
+                if (!this.m_streamAsync)
                 {
-                    // SerialPort.Close 会先调用 FlushFileBuffers。若设备启用了硬件流控、
-                    // 蓝牙串口已失去对端，或驱动仍有待发送数据，FlushFileBuffers 可能无限等待。
-                    // 主动关闭属于中止传输，先清空驱动输出队列可避免关闭被未发送数据阻塞。
-                    this.m_serialPort.DiscardOutBuffer();
-                }
-                catch
-                {
-                    // 清空输出队列失败不应阻止后续关闭和句柄释放。
+                    this.UnsubscribeDataReceived();
                 }
 
-                this.m_serialPort.Close();
+                this.m_cancellationTokenSource.SafeCancel();
+
+                if (this.IsPortOpen)
+                {
+                    try
+                    {
+                        // SerialPort.Close 会先调用 FlushFileBuffers。若设备启用了硬件流控、
+                        // 蓝牙串口已失去对端，或驱动仍有待发送数据，FlushFileBuffers 可能无限等待。
+                        // 主动关闭属于中止传输，先清空驱动输出队列可避免关闭被未发送数据阻塞。
+                        this.DiscardOutBufferCore();
+                    }
+                    catch
+                    {
+                        // 清空输出队列失败不应阻止后续关闭和句柄释放。
+                    }
+
+                    this.ClosePortCore();
+                }
+                else
+                {
+                    disposeAttempted = true;
+                    this.DisposePortCore();
+                }
+
+                this.m_closeResult = Result.Success;
+            }
+            catch (Exception ex)
+            {
+                if (!disposeAttempted)
+                {
+                    try
+                    {
+                        this.DisposePortCore();
+                    }
+                    catch
+                    {
+                        // 兜底释放失败时保留首次关闭异常。
+                    }
+                }
+
+                this.m_closeResult = Result.FromException(ex);
+            }
+            finally
+            {
+                this.m_closeCompleted = true;
             }
 
-            return Result.Success;
-        }
-        catch (Exception ex)
-        {
-            this.m_serialPort.SafeDispose();
-            return Result.FromException(ex);
+            return this.m_closeResult;
         }
     }
 
-#if NET6_0_OR_GREATER
-    [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
-#endif
-    public async ValueTask<SerialOperationResult> ReceiveAsync(Memory<byte> memory, CancellationToken cancellationToken)
+    public virtual ValueTask<SerialOperationResult> ReceiveAsync(Memory<byte> memory, CancellationToken cancellationToken)
     {
         this.ThrowIfDisposed();
 
         if (this.m_streamAsync)
         {
-            return await this.ReceiveFromStreamAsync(memory, cancellationToken).ConfigureDefaultAwait();
+            return this.ReceiveFromStreamAsync(memory, cancellationToken);
         }
         else
         {
-            return await this.ReceiveFromEventAsync(memory, cancellationToken).ConfigureDefaultAwait();
+            return this.ReceiveFromEventAsync(memory, cancellationToken);
         }
     }
 
@@ -142,8 +199,7 @@ internal sealed class SerialCore : SafetyDisposableObject
     {
         if (disposing)
         {
-            this.Close();
-            this.m_serialPort.SafeDispose();
+            this.ClosePortAndDisposeOnce();
             this.m_cancellationTokenSource.SafeDispose();
             this.m_readSemaphore.SafeDispose();
         }
