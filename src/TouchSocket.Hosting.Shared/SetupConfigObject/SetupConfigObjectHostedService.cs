@@ -72,6 +72,16 @@ public class SetupConfigObjectHostedService<TConfigObject> : IHostedService wher
     {
         var config = this.m_config.Clone();
         config.SetServiceProvider(this.m_resolver);
+#if NET8_0_OR_GREATER
+        if (!config.TryGetValue(TouchSocketCoreConfigExtension.MeterFactoryProperty, out var meterFactory) || meterFactory == null)
+        {
+            var hostMeterFactory = TouchSocketDiagnostics.ResolveMeterFactory(this.m_resolver);
+            if (hostMeterFactory != null)
+            {
+                config.SetMeterFactory(hostMeterFactory);
+            }
+        }
+#endif
         await this.m_configObject.SetupAsync(config).ConfigureDefaultAwait();
     }
 

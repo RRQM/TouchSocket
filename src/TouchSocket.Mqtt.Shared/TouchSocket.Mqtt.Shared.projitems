@@ -44,6 +44,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\WebSocket\MqttWebSocketFeatureOption.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\WebSocket\MqttWebSocketService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\WebSocket\MqttWebSocketSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\MqttTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enums\MqttMessageType.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enums\MqttPayloadFormatIndicator.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enums\MqttProtocolVersion.cs" />

@@ -163,6 +163,7 @@ internal sealed partial class HttpSession
                 RequestAborted = closedToken
             };
 
+            using var requestScope = HttpTelemetry.Default.StartServerRequest(request, "2", this.m_owner.Id);
             try
             {
                 closedToken.ThrowIfCancellationRequested();
@@ -173,13 +174,20 @@ internal sealed partial class HttpSession
                         new[] { new Http2Header(":status", "200") },
                         ReadOnlyMemory<byte>.Empty,
                         closedToken).ConfigureDefaultAwait();
+                    requestScope.Complete(200);
+                }
+                else
+                {
+                    requestScope.Complete(response.StatusCode);
                 }
             }
-            catch (OperationCanceledException) when (closedToken.IsCancellationRequested)
+            catch (OperationCanceledException ex) when (closedToken.IsCancellationRequested)
             {
+                requestScope.Fail(ex, response.Responsed ? response.StatusCode : 0);
             }
             catch (Exception ex)
             {
+                requestScope.Fail(ex, response.Responsed ? response.StatusCode : 500);
                 this.Logger?.LogError(ex, ex.Message);
                 if (!response.Responsed && !closedToken.IsCancellationRequested)
                 {

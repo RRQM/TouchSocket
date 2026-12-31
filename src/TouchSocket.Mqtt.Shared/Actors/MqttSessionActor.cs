@@ -115,6 +115,19 @@ public class MqttSessionActor : MqttActor
             this.Closing = null;
         }
     }
+    private int m_sessionTelemetryTracked;
+
+    internal void MarkSessionOpened()
+    {
+        if (Interlocked.Exchange(ref this.m_sessionTelemetryTracked, 1) == 0)
+        {
+            if (MqttTelemetry.Default.RecordSessionOpened() == 0)
+            {
+                Volatile.Write(ref this.m_sessionTelemetryTracked, 0);
+            }
+        }
+    }
+
     internal void Reserve(string id) { lock (this.m_sync) { this.Id = id; this.m_offlineSince = null; } }
     /// <summary>标记已有持久会话。</summary>
     public void MakeSessionPresent() => this.m_sessionPresent = true;
@@ -238,6 +251,7 @@ public class MqttSessionActor : MqttActor
         }
         if (discard != null)
         {
+            MqttTelemetry.Default.RecordMessageDropped(DiscardReason.QueueFull);
             try { await this.NotifyDiscardedAsync(callback, discard, DiscardReason.QueueFull, owner).ConfigureDefaultAwait(); }
             finally { discard.Dispose(); endPublish?.Invoke(); }
         }
@@ -285,6 +299,10 @@ public class MqttSessionActor : MqttActor
                 }
 
                 this.WakeAll();
+            }
+            if (Interlocked.Exchange(ref this.m_sessionTelemetryTracked, 0) == 1)
+            {
+                MqttTelemetry.Default.RecordSessionClosed();
             }
             this.ClearWillMessage();
         }

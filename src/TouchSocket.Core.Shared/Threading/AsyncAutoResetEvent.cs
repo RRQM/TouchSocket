@@ -203,12 +203,21 @@ public class AsyncAutoResetEvent
     /// </remarks>
     public void SetAll()
     {
+        WaiterCompletionSource[] toRelease;
         lock (this.signalAwaiters)
         {
-            for (var i = 0; i < this.signalAwaiters.Count; i++)
+            toRelease = new WaiterCompletionSource[this.signalAwaiters.Count];
+            for (var i = 0; i < toRelease.Length; i++)
             {
-                this.Set();
+                toRelease[i] = this.signalAwaiters.Dequeue();
             }
+        }
+
+        // 与 Set 一致，在锁外完成等待者。
+        foreach (var waiter in toRelease)
+        {
+            waiter.Registration.Dispose();
+            waiter.TrySetResult(default);
         }
     }
 

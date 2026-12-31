@@ -18,12 +18,40 @@ internal class StreamTransport : BaseTransport, IReceiveClosed
 {
     private readonly Stream m_stream;
     private ReceiveClosedSignal m_receiveClosed;
+    private int m_runningLoops = 2;
 
-    public StreamTransport(Stream stream, TransportOption option) : base(option)
+    public StreamTransport(Stream stream, TransportOption option) : this(stream, option, true)
+    {
+    }
+
+    protected StreamTransport(Stream stream, TransportOption option, bool autoStart) : base(option)
     {
         this.m_stream = stream;
 
-        this.Start();
+        if (autoStart)
+        {
+            this.Start();
+        }
+    }
+
+    protected virtual void OnBytesReceived(long bytes)
+    {
+    }
+
+    protected virtual void OnBytesSent(long bytes)
+    {
+    }
+
+    protected virtual void OnTransportCompleted()
+    {
+    }
+
+    private void OnLoopCompleted()
+    {
+        if (Interlocked.Decrement(ref this.m_runningLoops) == 0)
+        {
+            this.OnTransportCompleted();
+        }
     }
 
     public CancellationToken ReceiveClosedToken => this.m_receiveClosed.Token;
@@ -80,6 +108,7 @@ internal class StreamTransport : BaseTransport, IReceiveClosed
                 }
 
                 this.m_receiveCounter.Increment(result);
+                this.OnBytesReceived(result);
 
                 pipeWriter.Advance(result);
                 var flushResult = await pipeWriter.FlushAsync(cancellationToken).ConfigureDefaultAwait();
@@ -98,6 +127,7 @@ internal class StreamTransport : BaseTransport, IReceiveClosed
             // 回调可能仍在等待对端输入，先通知接收结束，再交由上层处理剩余数据。
             this.m_receiveClosed.Complete();
             await this.m_pipeReceive.Writer.CompleteAsync().ConfigureDefaultAwait();
+            this.OnLoopCompleted();
         }
     }
 
@@ -128,6 +158,7 @@ internal class StreamTransport : BaseTransport, IReceiveClosed
                     this.m_pipeSend.Reader.AdvanceTo(readResult.Buffer.End);
 
                     this.m_sentCounter.Increment(readResult.Buffer.Length);
+                    this.OnBytesSent(readResult.Buffer.Length);
                 }
                 catch (Exception ex)
                 {
@@ -149,6 +180,7 @@ internal class StreamTransport : BaseTransport, IReceiveClosed
         finally
         {
             this.m_pipeSend.Reader.Complete();
+            this.OnLoopCompleted();
         }
     }
 

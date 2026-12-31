@@ -86,4 +86,48 @@ public static class TouchSocketCoreConfigExtension
         return config;
     }
     #endregion 容器
+
+#if NET8_0_OR_GREATER
+    #region 可观测性
+
+    /// <summary>
+    /// 配置用于原生 Metrics 的 <see cref="System.Diagnostics.Metrics.IMeterFactory"/>。
+    /// </summary>
+    public static readonly DependencyProperty<System.Diagnostics.Metrics.IMeterFactory> MeterFactoryProperty =
+        new("MeterFactory", null);
+
+    /// <summary>
+    /// 设置用于原生可观测性指标创建的 <see cref="System.Diagnostics.Metrics.IMeterFactory"/>。
+    /// </summary>
+    /// <param name="config">配置对象。</param>
+    /// <param name="value">可选的 <see cref="System.Diagnostics.Metrics.IMeterFactory"/> 实例。</param>
+    /// <returns>返回更新后的配置对象。</returns>
+    public static TouchSocketConfig SetMeterFactory(this TouchSocketConfig config, System.Diagnostics.Metrics.IMeterFactory value)
+    {
+        config.SetValue(MeterFactoryProperty, value);
+        return config;
+    }
+
+    /// <summary>
+    /// 获取配置中的 <see cref="System.Diagnostics.Metrics.IMeterFactory"/>；未显式设置时自动从绑定的 <see cref="IServiceProvider"/> 解析。
+    /// </summary>
+    /// <param name="config">配置对象。</param>
+    /// <returns>解析到的 <see cref="System.Diagnostics.Metrics.IMeterFactory"/>，不存在时返回 <see langword="null"/>。</returns>
+    public static System.Diagnostics.Metrics.IMeterFactory GetMeterFactory(this TouchSocketConfig config)
+    {
+        if (config == null)
+        {
+            return null;
+        }
+
+        if (config.TryGetValue(MeterFactoryProperty, out var factory) && factory != null)
+        {
+            return factory;
+        }
+
+        return TouchSocketDiagnostics.ResolveMeterFactory(config.ServiceProvider);
+    }
+
+    #endregion 可观测性
+#endif
 }

@@ -1,7 +1,6 @@
 <Project>
 
 	<Import Project="$(MSBuildThisFileDirectory)..\TouchSocketVersion.props" />
-	<Import Project="Props\*.props" />
 
 	<PropertyGroup>
 		<Nullable>disable</Nullable>
@@ -98,7 +97,7 @@
 	<PropertyGroup Condition="'$(IsSourceGenerator)'!='True'">
 		<PackageIcon>logo.png</PackageIcon>
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-		<IsAotCompatible>true</IsAotCompatible>
+		<IsAotCompatible Condition="'$(TargetFramework)' != '' And $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsAotCompatible>
 	</PropertyGroup>
 
 	<!--Release发布配置相关-->

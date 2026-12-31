@@ -11,6 +11,7 @@
 // ------------------------------------------------------------------------------
 
 using System.IO.Pipelines;
+using System.Security.Authentication;
 
 namespace TouchSocket.Sockets;
 
@@ -18,6 +19,18 @@ namespace TouchSocket.Sockets;
 /// <remarks>协议独占并完成 Transport 的 Input 和 Output。关闭只通知和解除挂起操作，不并发完成协议正在使用的端点。</remarks>
 public abstract class TransportConnection : AsyncDisposableObject, IReceiveClosed
 {
+    /// <summary>本连接通过 ALPN 协商的应用协议标识，未协商时返回 null。</summary>
+    public virtual string NegotiatedApplicationProtocol => null;
+
+    /// <summary>本连接实际协商的 TLS 协议版本，非 TLS 连接返回 None。</summary>
+    public virtual SslProtocols NegotiatedTlsProtocol => SslProtocols.None;
+
+    /// <summary>自定义 TLS 引擎确认恢复了会话时为 true。未提供恢复状态的传输返回 false。</summary>
+    public virtual bool IsSessionResumed => false;
+
+    /// <summary>当前连接的 0-RTT 协商结果。未提供早期数据状态时返回 NotSent。</summary>
+    public virtual TlsEarlyDataStatus EarlyDataStatus => TlsEarlyDataStatus.NotSent;
+
     /// <summary>接收方向结束。没有独立接收循环的承载默认使用连接关闭通知。</summary>
     public virtual CancellationToken ReceiveClosedToken => this.ConnectionClosed;
 

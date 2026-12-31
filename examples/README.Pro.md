@@ -44,6 +44,7 @@ dotnet run --project examples/Pro/Scenarios/ChatRoomConsoleApp -c Debug --no-bui
 | [Pro/Dmtp/DmtpAspNetCoreTransportConsoleApp](Pro/Dmtp/DmtpAspNetCoreTransportConsoleApp) | `dmtpaspnetcore-1` | [RunServerAsync](Pro/Dmtp/DmtpAspNetCoreTransportConsoleApp/DmtpAspNetCoreExamples.cs) |
 | [Pro/Dmtp/DmtpAspNetCoreTransportConsoleApp](Pro/Dmtp/DmtpAspNetCoreTransportConsoleApp) | `dmtp-host` | [RunWebSocketRpcAsync](Pro/Dmtp/DmtpAspNetCoreTransportConsoleApp/DmtpAspNetCoreExamples.cs) |
 | [Pro/Dmtp/DmtpAspNetCoreTransportConsoleApp](Pro/Dmtp/DmtpAspNetCoreTransportConsoleApp) | `dmtpaspnetcore-3` | [RunHttpUpgradeRpcAsync](Pro/Dmtp/DmtpAspNetCoreTransportConsoleApp/DmtpAspNetCoreExamples.cs) |
+| [Pro/Dmtp/DmtpPeerChannelConsoleApp](Pro/Dmtp/DmtpPeerChannelConsoleApp) | `1` / `2` / `3` / `4` | [Program](Pro/Dmtp/DmtpPeerChannelConsoleApp/Program.cs) |
 | [Pro/Dmtp/DmtpPixStreamConsoleApp](Pro/Dmtp/DmtpPixStreamConsoleApp) | `pix-stream` | [RunPixStreamAsync](Pro/Dmtp/DmtpPixStreamConsoleApp/AdditionalExamples.cs) |
 | [Pro/Dmtp/DmtpTransportConsoleApp](Pro/Dmtp/DmtpTransportConsoleApp) | `dmtp` | [RunMemoryAsync](Pro/Dmtp/DmtpTransportConsoleApp/DmtpTransportExamples.cs) |
 | [Pro/Dmtp/DmtpTransportConsoleApp](Pro/Dmtp/DmtpTransportConsoleApp) | `dmtptransport-2` | [RunNamedPipeAsync](Pro/Dmtp/DmtpTransportConsoleApp/DmtpTransportExamples.cs) |
@@ -79,7 +80,19 @@ dotnet run --project examples/Pro/Scenarios/ChatRoomConsoleApp -c Debug --no-bui
 | [Pro/Mqtt/MqttTransportConsoleApp](Pro/Mqtt/MqttTransportConsoleApp) | `mqtt-2` | [RunServerManagementAsync](Pro/Mqtt/MqttTransportConsoleApp/MqttExamples.cs) |
 | [Pro/NamedPipe/NamedPipeTransportConsoleApp](Pro/NamedPipe/NamedPipeTransportConsoleApp) | `named-pipe` | [RunNamedPipeAsync](Pro/NamedPipe/NamedPipeTransportConsoleApp/PipelineTransportExamples.cs) |
 | [Pro/NamedPipe/NamedPipeTransportConsoleApp](Pro/NamedPipe/NamedPipeTransportConsoleApp) | `pipelinetransport-11` | [RunEventNamedPipeAsync](Pro/NamedPipe/NamedPipeTransportConsoleApp/PipelineTransportExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua` | [RunQuickStartAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua-readwrite` | [RunClientDiscoveryAndReadWriteAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua-browse` | [RunClientBrowseAndCallAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua-sub` | [RunSubscriptionCallbackAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua-stream` | [RunSubscriptionStreamAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua-reconnect` | [RunSubscriptionReconnectAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua-server` | [RunServerAddressSpaceAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua-memory` | [RunMemoryTransportAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua-secure` | [RunSecureUserNameAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
+| [Pro/OpcUa/OpcUaConsoleApp](Pro/OpcUa/OpcUaConsoleApp) | `opcua-cert-auth` | [RunSecureCertificateAsync](Pro/OpcUa/OpcUaConsoleApp/OpcUaExamples.cs) |
 | [Pro/PlcBridges/PlcBridgesProConsoleApp](Pro/PlcBridges/PlcBridgesProConsoleApp) | `plc-bridge` | [RunPlcBridgeAsync](Pro/PlcBridges/PlcBridgesProConsoleApp/AdditionalExamples.cs) |
+| [Pro/Quic/QuicTransportConsoleApp](Pro/Quic/QuicTransportConsoleApp) | `quic` | [RunTransportAsync](Pro/Quic/QuicTransportConsoleApp/QuicExamples.cs) |
+| [Pro/Quic/QuicTransportConsoleApp](Pro/Quic/QuicTransportConsoleApp) | `quic-connection` | [RunManualConnectionAsync](Pro/Quic/QuicTransportConsoleApp/QuicExamples.cs) |
 | [Pro/Redis/RedisTransportConsoleApp](Pro/Redis/RedisTransportConsoleApp) | `redis` | [RunRedisAsync](Pro/Redis/RedisTransportConsoleApp/ProtocolTransportExamples.cs) |
 | [Pro/Rpc/RpcRateLimitingProConsoleApp](Pro/Rpc/RpcRateLimitingProConsoleApp) | `rpc-limit` | [RunRateLimitingAsync](Pro/Rpc/RpcRateLimitingProConsoleApp/AdditionalExamples.cs) |
 | [Pro/S7/S7ConsoleApp](Pro/S7/S7ConsoleApp) | `s7-1` | [RunS7ClientAsync](Pro/S7/S7ConsoleApp/S7Examples.cs) |

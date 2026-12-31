@@ -124,6 +124,9 @@ public sealed class KcpCore : IDisposable
     private byte[] m_outputBuf;
 
     private bool m_disposed;
+    // 保护全部状态。Output 在持锁时调用，实现不得阻塞。
+    private readonly object m_sync = new();
+    private int m_draining;
 
     #endregion
 
@@ -174,12 +177,21 @@ public sealed class KcpCore : IDisposable
     /// <summary>
     /// 获取连接状态，<see langword="0"/>为正常，<see cref="uint.MaxValue"/>表示死链路。
     /// </summary>
-    public uint State => this.m_state;
+    public uint State => Volatile.Read(ref this.m_state);
 
     /// <summary>
     /// 获取等待发送（发送队列+发送缓冲区）的数据包数量。
     /// </summary>
-    public int WaitSnd => (int)(this.m_nsndBuf + this.m_nsndQue);
+    public int WaitSnd
+    {
+        get
+        {
+            lock (this.m_sync)
+            {
+                return (int)(this.m_nsndBuf + this.m_nsndQue);
+            }
+        }
+    }
 
     #endregion
 
@@ -197,12 +209,20 @@ public sealed class KcpCore : IDisposable
             return false;
         }
 
-        var newBuf = ArrayPool<byte>.Shared.Rent((mtu + Overhead) * 3);
-        ArrayPool<byte>.Shared.Return(this.m_outputBuf);
-        this.m_outputBuf = newBuf;
-        this.m_mtu = (uint)mtu;
-        this.m_mss = this.m_mtu - Overhead;
-        return true;
+        lock (this.m_sync)
+        {
+            if (this.m_disposed)
+            {
+                return false;
+            }
+
+            var newBuf = ArrayPool<byte>.Shared.Rent((mtu + Overhead) * 3);
+            ArrayPool<byte>.Shared.Return(this.m_outputBuf);
+            this.m_outputBuf = newBuf;
+            this.m_mtu = (uint)mtu;
+            this.m_mss = this.m_mtu - Overhead;
+            return true;
+        }
     }
 
     /// <summary>
@@ -213,6 +233,14 @@ public sealed class KcpCore : IDisposable
     /// <param name="resend">快速重传触发阈值，0表示禁用，推荐设为2。</param>
     /// <param name="nc">是否关闭拥塞控制（禁用后吞吐量更大但可能造成拥塞）。</param>
     public void SetNoDelay(bool nodelay, int interval = (int)IntervalDef, int resend = 0, bool nc = false)
+    {
+        lock (this.m_sync)
+        {
+            this.SetNoDelayCore(nodelay, interval, resend, nc);
+        }
+    }
+
+    private void SetNoDelayCore(bool nodelay, int interval, int resend, bool nc)
     {
         this.m_nodelay = nodelay ? 1u : 0u;
         this.m_rxMinrto = nodelay ? (int)RtoNdl : (int)RtoMin;
@@ -277,6 +305,19 @@ public sealed class KcpCore : IDisposable
     /// <param name="data">要发送的数据。</param>
     /// <returns>成功返回发送的字节数，失败返回负值（-1:参数错误，-2:超出窗口限制）。</returns>
     public int Send(ReadOnlySpan<byte> data)
+    {
+        lock (this.m_sync)
+        {
+            if (this.m_disposed)
+            {
+                throw new ObjectDisposedException(nameof(KcpCore));
+            }
+
+            return this.SendCore(data);
+        }
+    }
+
+    private int SendCore(ReadOnlySpan<byte> data)
     {
         var len = data.Length;
         if (len < 0)
@@ -354,6 +395,19 @@ public sealed class KcpCore : IDisposable
     /// <param name="data">接收到的原始数据。</param>
     /// <returns>成功返回0，失败返回负值（-1:数据太短，-2:负载超出声明长度，-3:未知命令）。</returns>
     public int Input(ReadOnlySpan<byte> data)
+    {
+        lock (this.m_sync)
+        {
+            if (this.m_disposed)
+            {
+                return -1;
+            }
+
+            return this.InputCore(data);
+        }
+    }
+
+    private int InputCore(ReadOnlySpan<byte> data)
     {
         var prevUna = this.m_sndUna;
         uint maxAck = 0, latestTs = 0;
@@ -502,12 +556,25 @@ public sealed class KcpCore : IDisposable
     /// <returns>实际读取字节数；-1无数据，-2无完整消息，-3缓冲区太小。</returns>
     public int Recv(Span<byte> buffer)
     {
+        lock (this.m_sync)
+        {
+            if (this.m_disposed)
+            {
+                return -1;
+            }
+
+            return this.RecvCore(buffer);
+        }
+    }
+
+    private int RecvCore(Span<byte> buffer)
+    {
         if (this.IsRcvQueueEmpty())
         {
             return -1;
         }
 
-        var peekSize = this.PeekSize();
+        var peekSize = this.PeekSizeCore();
         if (peekSize < 0)
         {
             return -2;
@@ -556,6 +623,19 @@ public sealed class KcpCore : IDisposable
     /// <returns>消息字节数；-1表示无完整消息。</returns>
     public int PeekSize()
     {
+        lock (this.m_sync)
+        {
+            if (this.m_disposed)
+            {
+                return -1;
+            }
+
+            return this.PeekSizeCore();
+        }
+    }
+
+    private int PeekSizeCore()
+    {
         if (this.IsRcvQueueEmpty())
         {
             return -1;
@@ -593,6 +673,19 @@ public sealed class KcpCore : IDisposable
     /// <param name="current">当前时间戳（毫秒）。</param>
     public void Update(uint current)
     {
+        lock (this.m_sync)
+        {
+            if (this.m_disposed)
+            {
+                return;
+            }
+
+            this.UpdateCore(current);
+        }
+    }
+
+    private void UpdateCore(uint current)
+    {
         this.m_current = current;
 
         if (this.m_updated == 0)
@@ -626,6 +719,19 @@ public sealed class KcpCore : IDisposable
     /// <param name="current">当前时间戳（毫秒）。</param>
     /// <returns>建议的下次Update时间戳（毫秒）。</returns>
     public uint Check(uint current)
+    {
+        lock (this.m_sync)
+        {
+            if (this.m_disposed)
+            {
+                return current;
+            }
+
+            return this.CheckCore(current);
+        }
+    }
+
+    private uint CheckCore(uint current)
     {
         if (this.m_updated == 0)
         {
@@ -670,6 +776,66 @@ public sealed class KcpCore : IDisposable
         }
 
         return current + (uint)minimal;
+    }
+
+    #endregion
+
+    #region 内部实现 - 消息派发
+
+    /// <summary>
+    /// 依次取出可读消息并回调。多个接收循环并发调用时，仅由其中一个执行，以保证消息顺序。
+    /// </summary>
+    internal async ValueTask DrainAsync(Func<ReadOnlyMemory<byte>, Task> received)
+    {
+        if (Interlocked.Increment(ref this.m_draining) != 1)
+        {
+            return;
+        }
+
+        try
+        {
+            int observed;
+            do
+            {
+                observed = Volatile.Read(ref this.m_draining);
+                while (this.TryReceive(out var owner, out var length))
+                {
+                    using (owner)
+                    {
+                        await received(owner.Memory.Slice(0, length)).ConfigureDefaultAwait();
+                    }
+                }
+            }
+            while (Interlocked.CompareExchange(ref this.m_draining, 0, observed) != observed);
+        }
+        catch
+        {
+            Volatile.Write(ref this.m_draining, 0);
+            throw;
+        }
+    }
+
+    private bool TryReceive(out IMemoryOwner<byte> owner, out int length)
+    {
+        owner = null;
+        length = 0;
+        lock (this.m_sync)
+        {
+            if (this.m_disposed)
+            {
+                return false;
+            }
+
+            var size = this.PeekSizeCore();
+            if (size <= 0)
+            {
+                return false;
+            }
+
+            owner = MemoryPool<byte>.Shared.Rent(size);
+            length = this.RecvCore(owner.Memory.Span.Slice(0, size));
+            return true;
+        }
     }
 
     #endregion
@@ -1200,6 +1366,14 @@ public sealed class KcpCore : IDisposable
 
     /// <inheritdoc/>
     public void Dispose()
+    {
+        lock (this.m_sync)
+        {
+            this.DisposeCore();
+        }
+    }
+
+    private void DisposeCore()
     {
         if (this.m_disposed)
         {

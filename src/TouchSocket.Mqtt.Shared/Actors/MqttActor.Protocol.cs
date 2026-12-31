@@ -67,6 +67,8 @@ public abstract partial class MqttActor
 #endif
         private async ValueTask PublishCoreAsync(MqttPublishMessage message, CancellationToken token)
         {
+            var activity = MqttTelemetry.Default.StartPublishActivity(message, this.Version);
+            Exception publishError = null;
             var pending = message.QosLevel == QosLevel.AtMostOnce ? null : this.Rent(message, token);
             try
             {
@@ -87,7 +89,16 @@ public abstract partial class MqttActor
                     ThrowIfRejected(pending.CompletedData);
                 }
             }
-            finally { pending?.Dispose(); }
+            catch (Exception ex)
+            {
+                publishError = ex;
+                throw;
+            }
+            finally
+            {
+                pending?.Dispose();
+                MqttTelemetry.Default.CompleteActivity(activity, publishError);
+            }
         }
 
         internal ValueTask<MqttSubAckMessage> SubscribeAsync(MqttSubscribeMessage message, CancellationToken token)
@@ -236,7 +247,9 @@ public abstract partial class MqttActor
                     {
                         if (this.m_actor.ShouldDeliverMessages)
                         {
-                            await this.m_actor.DeliverAsync(new MqttArrivedMessage(publish.TopicName, publish.QosLevel, publish.Retain, publish.Payload)).ConfigureDefaultAwait();
+                            var arrivedMessage = new MqttArrivedMessage(publish.TopicName, publish.QosLevel, publish.Retain, publish.Payload);
+                            MqttTelemetry.Default.CopyTraceContext(publish, arrivedMessage);
+                            await this.m_actor.DeliverAsync(arrivedMessage).ConfigureDefaultAwait();
                         }
 
                         if (publish.QosLevel == QosLevel.AtLeastOnce)

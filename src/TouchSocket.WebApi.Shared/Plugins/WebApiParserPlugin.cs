@@ -24,6 +24,7 @@ public sealed class WebApiParserPlugin : PluginBase, IHttpPlugin
 {
     private readonly InternalWebApiMapping m_mapping = new InternalWebApiMapping();
     private readonly Dictionary<RpcParameter, WebApiParameterInfo> m_pairsForParameterInfo = new Dictionary<RpcParameter, WebApiParameterInfo>();
+    private readonly Dictionary<RpcMethod, string> m_routeTemplates = new Dictionary<RpcMethod, string>();
     private readonly IRpcServerProvider m_rpcServerProvider;
 
     /// <summary>
@@ -112,6 +113,8 @@ public sealed class WebApiParserPlugin : PluginBase, IHttpPlugin
 
     private async Task ExecuteRpcMethodAsync(IHttpSessionClient client, HttpContextEventArgs e, RpcMethod rpcMethod)
     {
+        this.m_routeTemplates.TryGetValue(rpcMethod, out var routeTemplate);
+        using var webApiScope = WebApiTelemetry.Default.StartServerCall(e.Context.Request.Method.ToString(), routeTemplate, rpcMethod);
         var callContext = new WebApiCallContext(client, rpcMethod, e.Context, client.ServiceProvider, client.ClosedToken);
         try
         {
@@ -137,6 +140,7 @@ public sealed class WebApiParserPlugin : PluginBase, IHttpPlugin
             callContext.SetParameters(ps);
             invokeResult = await this.m_rpcServerProvider.ExecuteAsync(callContext, invokeResult)
                 .ConfigureDefaultAwait();
+            webApiScope.Complete(invokeResult.Status, invokeResult.Exception);
 
             if (e.Context.Response.Responsed)
             {
@@ -150,6 +154,11 @@ public sealed class WebApiParserPlugin : PluginBase, IHttpPlugin
 
             await this.ResponseAsync(client, e.Context, invokeResult)
                 .ConfigureDefaultAwait();
+        }
+        catch (Exception ex)
+        {
+            webApiScope.Fail(ex);
+            throw;
         }
         finally
         {
@@ -272,6 +281,15 @@ public sealed class WebApiParserPlugin : PluginBase, IHttpPlugin
         foreach (var rpcMethod in rpcMethods)
         {
             this.m_mapping.AddRpcMethod(rpcMethod);
+            if (rpcMethod.GetAttribute<WebApiAttribute>() is WebApiAttribute attribute)
+            {
+                var route = attribute.GetRouteUrls(rpcMethod)?.FirstOrDefault()
+                    ?? attribute.GetRegexRouteUrls(rpcMethod)?.FirstOrDefault();
+                if (!string.IsNullOrEmpty(route))
+                {
+                    this.m_routeTemplates[rpcMethod] = route;
+                }
+            }
         }
 
         this.m_mapping.MakeReadonly();

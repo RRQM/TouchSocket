@@ -116,7 +116,7 @@ public class AsyncQueue<T>
                         }
                         else
                         {
-                            this.m_completedSource = new TaskCompletionSource<object>();
+                            this.m_completedSource = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
                         }
                     }
                 }
@@ -129,7 +129,7 @@ public class AsyncQueue<T>
     /// <summary>
     /// 获取此队列使用的同步对象。
     /// </summary>
-    protected Lock SyncRoot => new Lock();
+    protected Lock SyncRoot { get; } = new Lock();
 
     /// <summary>
     /// 获取队列的初始容量。
@@ -287,11 +287,8 @@ public class AsyncQueue<T>
                     this.FreeCanceledDequeuers();
                 }
 
-                // 替换以下代码行：
-                // var waiterTcs = new TaskCompletionSourceWithoutInlining<T>(allowInliningContinuations: false);
-
-                // 修复后的代码如下：
-                var waiterTcs = new TaskCompletionSource<T>();
+                // 等待者会在持有 SyncRoot 时完成，延续必须异步执行，避免用户代码进入锁内。
+                var waiterTcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
                 waiterTcs.AttachCancellation(cancellationToken);
                 this.m_dequeuingWaiters.Enqueue(waiterTcs);
                 return waiterTcs.Task;

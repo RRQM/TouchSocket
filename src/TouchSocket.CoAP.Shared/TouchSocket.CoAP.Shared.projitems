@@ -10,6 +10,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Common\CoAPUtility.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\CoAPClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\CoAPServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\CoapTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enums\CoAPContentFormat.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enums\CoAPMessageType.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enums\CoAPMethod.cs" />

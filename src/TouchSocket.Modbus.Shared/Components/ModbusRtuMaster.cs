@@ -47,6 +47,7 @@ public class ModbusRtuMaster : SerialPortClientBase, IModbusRtuMaster
 #endif
     public async ValueTask<IModbusResponse> SendModbusRequestAsync(IModbusRequest request, CancellationToken cancellationToken)
     {
+        using var modbusScope = ModbusTelemetry.Default.StartRequest(request.FunctionCode, "modbus-rtu");
         await this.m_semaphoreSlimForRequest.WaitAsync(cancellationToken).ConfigureDefaultAwait();
 
         try
@@ -70,7 +71,13 @@ public class ModbusRtuMaster : SerialPortClientBase, IModbusRtuMaster
             TouchSocketModbusThrowHelper.ThrowIfNotSuccess(response.ErrorCode);
 
             response.Request = request;
+            modbusScope.Complete();
             return response;
+        }
+        catch (Exception ex)
+        {
+            modbusScope.Fail(ex);
+            throw;
         }
         finally
         {

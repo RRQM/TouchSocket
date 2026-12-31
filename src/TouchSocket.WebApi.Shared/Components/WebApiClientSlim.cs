@@ -48,62 +48,75 @@ public class WebApiClientSlim : Http.HttpClientSlim, IWebApiClientBase
             throw new Exception(TouchSocket.Core.Strings.HttpClientParameterInvalid);
         }
 
-        var request = new HttpRequestMessage();
-
-        request.Method = new HttpMethod(webApiRequest.Method);
-        if (webApiRequest.Headers != null)
+        using var webApiScope = WebApiTelemetry.Default.StartClientCall(invokeKey);
+        try
         {
-            foreach (var item in webApiRequest.Headers)
+            var request = new HttpRequestMessage();
+
+            request.Method = new HttpMethod(webApiRequest.Method);
+            if (webApiRequest.Headers != null)
             {
-                request.Headers.Add(item.Key, item.Value);
+                foreach (var item in webApiRequest.Headers)
+                {
+                    request.Headers.Add(item.Key, item.Value);
+                }
+            }
+            if (webApiRequest.Querys != null)
+            {
+                invokeKey = invokeKey + "?" + string.Join("&", webApiRequest.Querys.Select(a => $"{a.Key}={a.Value}"));
+            }
+
+            request.RequestUri = new Uri(this.HttpClient.BaseAddress, invokeKey);
+
+            if (webApiRequest.Body != null)
+            {
+                var body = this.Converter.Serialize(request, webApiRequest.Body);
+                request.Content = new StringContent(body);
+            }
+            else if (webApiRequest.Forms != null)
+            {
+                var content = new FormUrlEncodedContent(webApiRequest.Forms);
+                request.Content = content;
+            }
+
+            invokeOption ??= InvokeOption.WaitInvoke;
+
+            await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, default)).ConfigureDefaultAwait();
+
+            var response = await this.HttpClient.SendAsync(request, invokeOption.Token).ConfigureDefaultAwait();
+
+            await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, response)).ConfigureDefaultAwait();
+
+            if (invokeOption.FeedbackType != FeedbackType.WaitInvoke)
+            {
+                webApiScope.Complete();
+                return default;
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                if (returnType != null)
+                {
+                    var result = this.Converter.Deserialize(null, await response.Content.ReadAsStringAsync().ConfigureDefaultAwait(), returnType);
+                    webApiScope.Complete();
+                    return result;
+                }
+                webApiScope.Complete();
+                return default;
+            }
+            else if ((int)response.StatusCode == 422)
+            {
+                throw new RpcException(((ActionResult)this.Converter.Deserialize(null, await response.Content.ReadAsStringAsync().ConfigureDefaultAwait(), typeof(ActionResult))).Message);
+            }
+            else
+            {
+                throw new RpcException(response.ReasonPhrase);
             }
         }
-        if (webApiRequest.Querys != null)
+        catch (Exception ex)
         {
-            invokeKey = invokeKey + "?" + string.Join("&", webApiRequest.Querys.Select(a => $"{a.Key}={a.Value}"));
-        }
-
-        request.RequestUri = new Uri(this.HttpClient.BaseAddress, invokeKey);
-
-        if (webApiRequest.Body != null)
-        {
-            var body = this.Converter.Serialize(request, webApiRequest.Body);
-            request.Content = new StringContent(body);
-        }
-        else if (webApiRequest.Forms != null)
-        {
-            var content = new FormUrlEncodedContent(webApiRequest.Forms);
-            request.Content = content;
-        }
-
-        invokeOption ??= InvokeOption.WaitInvoke;
-
-        await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, default)).ConfigureDefaultAwait();
-
-        var response = await this.HttpClient.SendAsync(request, invokeOption.Token).ConfigureDefaultAwait();
-
-        await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, response)).ConfigureDefaultAwait();
-
-        if (invokeOption.FeedbackType != FeedbackType.WaitInvoke)
-        {
-            return default;
-        }
-
-        if (response.IsSuccessStatusCode)
-        {
-            if (returnType != null)
-            {
-                return this.Converter.Deserialize(null, await response.Content.ReadAsStringAsync().ConfigureDefaultAwait(), returnType);
-            }
-            return default;
-        }
-        else if ((int)response.StatusCode == 422)
-        {
-            throw new RpcException(((ActionResult)this.Converter.Deserialize(null, await response.Content.ReadAsStringAsync().ConfigureDefaultAwait(), typeof(ActionResult))).Message);
-        }
-        else
-        {
-            throw new RpcException(response.ReasonPhrase);
+            webApiScope.Fail(ex);
+            throw;
         }
     }
 }

@@ -17,12 +17,24 @@ internal sealed class SerialPortTransport : BaseTransport
     private readonly object m_closeTaskLock = new object();
     private readonly SerialCore m_serialCore;
     private Task m_shutdownTask;
+    private readonly byte m_telemetryState;
+    private readonly long m_telemetryStartTimestamp;
+    private int m_runningLoops = 2;
 
     public SerialPortTransport(SerialCore serialCore, TransportOption option) : base(option)
     {
         this.m_serialCore = serialCore;
+        this.m_telemetryState = SerialPortsTelemetry.Default.RecordOpened(out this.m_telemetryStartTimestamp);
 
         this.Start();
+    }
+
+    private void OnLoopCompleted()
+    {
+        if (Interlocked.Decrement(ref this.m_runningLoops) == 0)
+        {
+            SerialPortsTelemetry.Default.RecordClosed(this.m_telemetryState, this.m_telemetryStartTimestamp, this.ClosedEventArgs?.Exception);
+        }
     }
 
     public bool IsOpen => !this.m_serialCore.DisposedValue && this.m_serialCore.SerialPort.IsOpen;
@@ -84,6 +96,7 @@ internal sealed class SerialPortTransport : BaseTransport
                 }
 
                 this.m_receiveCounter.Increment(result.BytesTransferred);
+                SerialPortsTelemetry.Default.RecordBytesReceived(result.BytesTransferred);
 
                 this.m_pipeReceive.Writer.Advance(result.BytesTransferred);
                 var flushResult = await this.m_pipeReceive.Writer.FlushAsync(cancellationToken).ConfigureDefaultAwait();
@@ -102,6 +115,7 @@ internal sealed class SerialPortTransport : BaseTransport
         {
             // 取消内置接收和发送任务。
             base.m_tokenSource.SafeCancel();
+            this.OnLoopCompleted();
         }
     }
 
@@ -132,6 +146,7 @@ internal sealed class SerialPortTransport : BaseTransport
                     this.m_pipeSend.Reader.AdvanceTo(readResult.Buffer.End);
 
                     this.m_sentCounter.Increment(readResult.Buffer.Length);
+                    SerialPortsTelemetry.Default.RecordBytesSent(readResult.Buffer.Length);
                 }
                 catch (Exception ex)
                 {
@@ -153,6 +168,7 @@ internal sealed class SerialPortTransport : BaseTransport
         finally
         {
             this.m_pipeSend.Reader.Complete();
+            this.OnLoopCompleted();
         }
     }
 }

@@ -18,6 +18,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\JsonRpcActor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\TcpJsonRpcClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\WebSocketJsonRpcClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\JsonRpcTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\JsonRpcClientExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\JsonRpcConfigExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\JsonRpcPluginsManagerExtension.cs" />

@@ -76,13 +76,23 @@ public class RedisSessionClient : TcpSessionClientBase, IRedisServerSession
     {
         if (e.RequestInfo is RedisValue request)
         {
-            await this.OnRedisReceived(new RedisReceivedEventArgs(request)).ConfigureDefaultAwait();
-            var option = this.Config?.GetValue(RedisConfigExtension.RedisServerOptionProperty);
-            var response = this.m_commandProcessor.Process(this, this.m_database, request, option);
-            await this.SendRedisValueAsync(response).ConfigureDefaultAwait();
-            if (request.ArgumentEquals(0, "QUIT"))
+            using var scope = RedisTelemetry.Default.StartCommand(request, TouchSocketDiagnostics.Roles.Server);
+            try
             {
-                await this.CloseAsync(TouchSocket.Core.Strings.RedisQuit).ConfigureDefaultAwait();
+                await this.OnRedisReceived(new RedisReceivedEventArgs(request)).ConfigureDefaultAwait();
+                var option = this.Config?.GetValue(RedisConfigExtension.RedisServerOptionProperty);
+                var response = this.m_commandProcessor.Process(this, this.m_database, request, option);
+                await this.SendRedisValueAsync(response).ConfigureDefaultAwait();
+                scope.Complete(response.IsError);
+                if (request.ArgumentEquals(0, "QUIT"))
+                {
+                    await this.CloseAsync(TouchSocket.Core.Strings.RedisQuit).ConfigureDefaultAwait();
+                }
+            }
+            catch (Exception ex)
+            {
+                scope.Fail(ex);
+                throw;
             }
         }
 

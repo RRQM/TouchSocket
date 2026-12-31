@@ -158,6 +158,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
         }
 
         var id = invokeOption.FeedbackType == FeedbackType.WaitInvoke ? sign : (int?)0;
+        using var scope = JsonRpcTelemetry.Default.StartCall(TouchSocketDiagnostics.Roles.Client, invokeKey);
 
         try
         {
@@ -168,6 +169,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
                 case FeedbackType.OnlySend:
                 case FeedbackType.WaitSend:
                     {
+                        scope.Complete();
                         return default;
                     }
                 case FeedbackType.WaitInvoke:
@@ -183,18 +185,16 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
                                         throw new RpcException(resultContext.ErrorMessage);
                                     }
 
-                                    if (resultContext.Result == null)
-                                    {
-                                        return default;
-                                    }
-                                    else
-                                    {
-                                        return this.ResultParseToType(resultContext.Result, returnType);
-                                    }
+                                    var result = resultContext.Result == null
+                                        ? default
+                                        : this.ResultParseToType(resultContext.Result, returnType);
+                                    scope.Complete();
+                                    return result;
                                 }
                             case WaitDataStatus.Overtime:
                                 throw new TimeoutException(TouchSocket.Core.Strings.OperationOvertime);
                             case WaitDataStatus.Canceled:
+                                scope.Complete(InvokeStatus.Exception);
                                 return default;
 
                             case WaitDataStatus.Default:
@@ -204,6 +204,11 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
                         }
                     }
             }
+        }
+        catch (Exception ex)
+        {
+            scope.Fail(ex);
+            throw;
         }
         finally
         {
@@ -446,9 +451,14 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
     private async Task ThisInvokeAsync(object obj)
     {
         var callContext = (JsonRpcCallContextBase)obj;
+        using var scope = JsonRpcTelemetry.Default.StartCall(
+            TouchSocketDiagnostics.Roles.Server,
+            callContext.RpcMethod?.Name,
+            callContext.RpcMethod != null);
         try
         {
             var invokeResult = await this.m_rpcServerProvider.ExecuteAsync(callContext, new InvokeResult(InvokeStatus.Ready)).ConfigureDefaultAwait();
+            scope.Complete(invokeResult.Status, invokeResult.Exception);
 
             if (!callContext.JsonRpcId.HasValue)
             {
@@ -459,6 +469,7 @@ public sealed class JsonRpcActor : DisposableObject, IJsonRpcClient
         }
         catch (Exception ex)
         {
+            scope.Fail(ex);
             this.Logger?.LogDebug(ex.Message);
         }
         finally

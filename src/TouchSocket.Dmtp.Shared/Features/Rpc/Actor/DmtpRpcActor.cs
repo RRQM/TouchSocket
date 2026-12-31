@@ -279,6 +279,7 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
         callContext.SetParameters(rpcRequestPackage.Parameters);
         var rpcMethod = callContext.RpcMethod;
 
+        using var rpcScope = DmtpTelemetry.Default.StartRpcServer(rpcRequestPackage.InvokeKey, rpcRequestPackage.Metadata, this.DmtpActor.Id);
         try
         {
             DmtpRpcResponsePackage rpcResponsePackage;
@@ -303,6 +304,7 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
             }
 
             invokeResult = await this.m_rpcServerProvider.ExecuteAsync(callContext, invokeResult).ConfigureDefaultAwait();
+            rpcScope.Complete(invokeResult.Status);
 
             if (rpcRequestPackage.Feedback != FeedbackType.WaitInvoke)
             {
@@ -343,6 +345,7 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
         }
         catch (Exception ex)
         {
+            rpcScope.Fail(ex);
             this.DmtpActor.Logger?.LogError(ex, ex.Message);
         }
         finally
@@ -400,6 +403,9 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
         {
             SourceId = this.DmtpActor.Id
         };
+        var metadata = rpcPackage.Metadata;
+        using var rpcScope = DmtpTelemetry.Default.StartRpcClient(invokeKey, null, ref metadata);
+        rpcPackage.Metadata = metadata;
         var waitData = this.DmtpActor.WaitHandlePool.GetWaitDataAsync(rpcPackage);
 
         try
@@ -411,11 +417,13 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
             {
                 case FeedbackType.OnlySend:
                     {
+                        rpcScope.Complete();
                         return returnType?.GetDefault();
                     }
                 case FeedbackType.WaitSend:
                     {
                         ThrowExceptionIfNotSetRunning(await waitData.WaitAsync(cancellationToken).ConfigureDefaultAwait());
+                        rpcScope.Complete();
                         return returnType?.GetDefault();
                     }
                 case FeedbackType.WaitInvoke:
@@ -428,11 +436,17 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
                         ThrowExceptionIfNotSetRunning(waitDataStatus);
                         var resultRpcPackage = (DmtpRpcResponsePackage)waitData.CompletedData;
                         resultRpcPackage.ThrowStatus();
+                        rpcScope.Complete();
                         return resultRpcPackage.ReturnParameter;
                     }
                 default:
                     throw new Exception();
             }
+        }
+        catch (Exception ex)
+        {
+            rpcScope.Fail(ex);
+            throw;
         }
         finally
         {
@@ -469,6 +483,9 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
             SourceId = this.DmtpActor.Id,
             TargetId = targetId
         };
+        var metadata = rpcPackage.Metadata;
+        using var rpcScope = DmtpTelemetry.Default.StartRpcClient(invokeKey, targetId, ref metadata);
+        rpcPackage.Metadata = metadata;
 
         var waitData = this.DmtpActor.WaitHandlePool.GetWaitDataAsync(rpcPackage);
 
@@ -496,11 +513,13 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
             {
                 case FeedbackType.OnlySend:
                     {
+                        rpcScope.Complete();
                         return returnType?.GetDefault();
                     }
                 case FeedbackType.WaitSend:
                     {
                         ThrowExceptionIfNotSetRunning(await waitData.WaitAsync(cancellationToken).ConfigureDefaultAwait());
+                        rpcScope.Complete();
                         return returnType?.GetDefault();
                     }
                 case FeedbackType.WaitInvoke:
@@ -516,11 +535,17 @@ public class DmtpRpcActor : DisposableObject, IDmtpRpcActor
                         var resultRpcPackage = (DmtpRpcResponsePackage)waitData.CompletedData;
                         resultRpcPackage.ThrowStatus();
 
+                        rpcScope.Complete();
                         return resultRpcPackage.ReturnParameter;
                     }
                 default:
                     throw new Exception();
             }
+        }
+        catch (Exception ex)
+        {
+            rpcScope.Fail(ex);
+            throw;
         }
         finally
         {

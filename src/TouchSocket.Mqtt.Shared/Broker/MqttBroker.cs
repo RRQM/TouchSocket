@@ -27,6 +27,7 @@ public partial class MqttBroker : DisposableObject
 
     private readonly ThreadSafeTopicSubscriptions m_topicToActors = new();
     private long m_subscriptionVersion;
+    private long m_trackedSubscriptions;
     private TimeSpan m_sessionExpiry;
     internal long SubscriptionVersion => Interlocked.Read(ref this.m_subscriptionVersion);
     /// <summary>
@@ -70,7 +71,10 @@ public partial class MqttBroker : DisposableObject
     /// <param name="subscriber">订阅者实例。</param>
     public void AddSubscriber(string topic, Subscription subscriber)
     {
-        this.m_topicToActors.AddSubscriber(topic, subscriber);
+        if (this.m_topicToActors.AddSubscriber(topic, subscriber))
+        {
+            this.TrackSubscriptionAdded();
+        }
         Interlocked.Increment(ref this.m_subscriptionVersion);
     }
 
@@ -85,7 +89,8 @@ public partial class MqttBroker : DisposableObject
             this.m_store?.Clear();
             lock (this.m_sync)
             {
-                this.m_topicToActors.Clear();
+                var removed = this.m_topicToActors.Clear();
+                this.TrackSubscriptionsRemoved(removed);
                 Interlocked.Increment(ref this.m_subscriptionVersion);
                 this.ClearRetained();
             }
@@ -102,7 +107,11 @@ public partial class MqttBroker : DisposableObject
     /// <param name="topic">主题名称。</param>
     public bool ClearTopic(string topic)
     {
-        var changed = this.m_topicToActors.ClearTopic(topic);
+        var changed = this.m_topicToActors.ClearTopic(topic, out var removed);
+        if (removed > 0)
+        {
+            this.TrackSubscriptionsRemoved(removed);
+        }
         Interlocked.Increment(ref this.m_subscriptionVersion);
         return changed;
     }
@@ -153,7 +162,10 @@ public partial class MqttBroker : DisposableObject
     {
         var subscription = new Subscription(clientId, qosLevel);
 
-        this.m_topicToActors.AddSubscriber(topic, subscription);
+        if (this.m_topicToActors.AddSubscriber(topic, subscription))
+        {
+            this.TrackSubscriptionAdded();
+        }
         Interlocked.Increment(ref this.m_subscriptionVersion);
     }
 
@@ -165,6 +177,10 @@ public partial class MqttBroker : DisposableObject
     public bool RemoveSubscriber(string topic, Subscription subscriber)
     {
         var changed = this.m_topicToActors.RemoveSubscriber(topic, subscriber);
+        if (changed)
+        {
+            this.TrackSubscriptionsRemoved(1);
+        }
         Interlocked.Increment(ref this.m_subscriptionVersion);
         return changed;
     }
@@ -178,6 +194,10 @@ public partial class MqttBroker : DisposableObject
     public bool UnregisterActor(string clientId, string topic)
     {
         var changed = this.m_topicToActors.RemoveSubscriber(topic, new Subscription(clientId));
+        if (changed)
+        {
+            this.TrackSubscriptionsRemoved(1);
+        }
         Interlocked.Increment(ref this.m_subscriptionVersion);
         return changed;
     }
@@ -203,6 +223,7 @@ public partial class MqttBroker : DisposableObject
                 this.m_workers.RemoveAll(static task => task.IsCompleted);
                 this.m_workers.Add(session.Completion);
                 this.m_sessions.Add(id, session);
+                session.MarkSessionOpened();
                 this.m_routes.Clear();
             }
             if (present)
@@ -252,61 +273,77 @@ public partial class MqttBroker : DisposableObject
         {
             token.ThrowIfCancellationRequested();
         }
-        IReadOnlyList<Route> routes;
-        SharedPayload payload = null;
-        if (message.Retain)
-        {
-            try
-            {
-                (routes, payload) = await this.RetainAsync(message, publisherId, token).ConfigureDefaultAwait();
-            }
-            catch (Exception ex) when (message.QosLevel == QosLevel.ExactlyOnce && publisherId != null && this.m_store != null)
-            {
-                throw new MqttRetainedWriteException(ex);
-            }
-        }
-        else
-        {
-            lock (this.m_sync)
-            {
-                if (this.m_disposed)
-                {
-                    return 0;
-                }
-                routes = this.GetRoutes(message.TopicName);
-            }
-        }
-        if (routes == null || routes.Count == 0)
-        {
-            return 0;
-        }
-
-        payload ??= new SharedPayload(message.Payload, routes.Count);
-        var delivered = 0;
-        var remaining = routes.Count;
+        var forwardActivity = MqttTelemetry.Default.StartForwardActivity(message);
+        Exception forwardError = null;
         try
         {
-            foreach (var route in routes)
+            IReadOnlyList<Route> routes;
+            SharedPayload payload = null;
+            if (message.Retain)
             {
-                var subscription = route.Subscription;
-                if (subscription.NoLocal && subscription.ClientId == publisherId)
+                try
                 {
-                    continue;
+                    (routes, payload) = await this.RetainAsync(message, publisherId, token).ConfigureDefaultAwait();
                 }
-                var envelope = new DistributeMessage(message.TopicName, message.Retain && subscription.RetainAsPublished,
-                    MqttExtension.MinQosLevel(subscription.QosLevel, message.QosLevel), payload);
-                remaining--;
-                await route.Session.PostAsync(envelope).ConfigureDefaultAwait();
-                delivered++;
+                catch (Exception ex) when (message.QosLevel == QosLevel.ExactlyOnce && publisherId != null && this.m_store != null)
+                {
+                    throw new MqttRetainedWriteException(ex);
+                }
             }
-            return delivered;
+            else
+            {
+                lock (this.m_sync)
+                {
+                    if (this.m_disposed)
+                    {
+                        return 0;
+                    }
+                    routes = this.GetRoutes(message.TopicName);
+                }
+            }
+            if (routes == null || routes.Count == 0)
+            {
+                MqttTelemetry.Default.RecordBrokerPublished(message.QosLevel, 0);
+                return 0;
+            }
+
+            payload ??= new SharedPayload(message.Payload, routes.Count);
+            var delivered = 0;
+            var remaining = routes.Count;
+            try
+            {
+                foreach (var route in routes)
+                {
+                    var subscription = route.Subscription;
+                    if (subscription.NoLocal && subscription.ClientId == publisherId)
+                    {
+                        continue;
+                    }
+                    var envelope = new DistributeMessage(message.TopicName, message.Retain && subscription.RetainAsPublished,
+                        MqttExtension.MinQosLevel(subscription.QosLevel, message.QosLevel), payload);
+                    remaining--;
+                    await route.Session.PostAsync(envelope).ConfigureDefaultAwait();
+                    delivered++;
+                }
+                MqttTelemetry.Default.RecordBrokerPublished(message.QosLevel, delivered);
+                return delivered;
+            }
+            finally
+            {
+                while (remaining-- > 0)
+                {
+                    payload.Dispose();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            forwardError = ex;
+            throw;
         }
         finally
         {
-            while (remaining-- > 0)
-            {
-                payload.Dispose();
-            }
+            MqttTelemetry.Default.CompleteActivity(forwardActivity, forwardError);
         }
     }
 
@@ -441,8 +478,42 @@ public partial class MqttBroker : DisposableObject
             }
 
             this.m_sessions.Clear();
+            var removedSubscriptions = this.m_topicToActors.Clear();
+            this.TrackSubscriptionsRemoved(removedSubscriptions);
             this.ClearRetained();
         }
         base.Dispose(disposing);
+    }
+
+    private void TrackSubscriptionAdded()
+    {
+        if (MqttTelemetry.Default.RecordSubscriptionAdded())
+        {
+            Interlocked.Increment(ref this.m_trackedSubscriptions);
+        }
+    }
+
+    private void TrackSubscriptionsRemoved(long count)
+    {
+        if (count <= 0)
+        {
+            return;
+        }
+
+        while (true)
+        {
+            var current = Volatile.Read(ref this.m_trackedSubscriptions);
+            if (current <= 0)
+            {
+                return;
+            }
+
+            var delta = Math.Min(current, count);
+            if (Interlocked.CompareExchange(ref this.m_trackedSubscriptions, current - delta, current) == current)
+            {
+                MqttTelemetry.Default.RecordSubscriptionsRemoved(delta);
+                return;
+            }
+        }
     }
 }

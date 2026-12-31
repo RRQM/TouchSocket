@@ -41,6 +41,7 @@ public class ModbusUdpMaster : UdpSessionBase, IModbusUdpMaster
 #endif
     public async ValueTask<IModbusResponse> SendModbusRequestAsync(IModbusRequest request, CancellationToken cancellationToken)
     {
+        using var modbusScope = ModbusTelemetry.Default.StartRequest(request.FunctionCode, "modbus-udp");
         var waitData = this.m_waitHandlePool.GetWaitDataAsync(out var sign);
         try
         {
@@ -54,7 +55,13 @@ public class ModbusUdpMaster : UdpSessionBase, IModbusUdpMaster
             var response = waitData.CompletedData;
             response.Request = request;
             TouchSocketModbusThrowHelper.ThrowIfNotSuccess(response.ErrorCode);
+            modbusScope.Complete();
             return response;
+        }
+        catch (Exception ex)
+        {
+            modbusScope.Fail(ex);
+            throw;
         }
         finally
         {

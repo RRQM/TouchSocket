@@ -13,6 +13,7 @@
 using System.IO.Pipelines;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
 
 namespace TouchSocket.Sockets;
 
@@ -26,6 +27,8 @@ internal sealed class TcpTransportConnection : TransportConnection
     private readonly Socket m_socket;
     private readonly System.Net.EndPoint m_localEndPoint;
     private readonly System.Net.EndPoint m_remoteEndPoint;
+    private readonly TcpTlsSession m_tls;
+    private readonly TcpTransportConnection m_underlying;
     private readonly SslStream m_sslStream;
     private readonly Task m_sendTask;
     private readonly bool m_bufferOnDemand;
@@ -35,13 +38,82 @@ internal sealed class TcpTransportConnection : TransportConnection
     private long m_lastSentTicks;
     private TransportCloseReason m_closeReason;
     private int m_sendCompleted;
+    private volatile bool m_carriesTls;
+    private readonly string m_telemetryTransport;
+    private readonly string m_telemetryRole;
+    private readonly byte m_telemetryState;
+    private readonly long m_openedTimestamp;
+    private int m_runningLoops = 2;
 
-    internal TcpTransportConnection(Socket socket, SslStream sslStream = null, TransportOption option = null)
+    internal TcpTransportConnection(Socket socket, SslStream sslStream = null, TransportOption option = null, string telemetryRole = null)
+        : this(socket, sslStream, option, null, null, telemetryRole)
     {
+    }
+
+    internal static async Task<TcpTransportConnection> CreateTlsAsync(Socket socket, ITlsEngine engine,
+        TransportOption option, CancellationToken token, TcpTransportConnection underlying = null, string telemetryRole = null)
+    {
+        var role = telemetryRole ?? TouchSocketDiagnostics.Roles.Client;
+        using var tlsScope = SocketsTelemetry.Default.StartTlsHandshake(role, SocketsTelemetry.TlsEngineTls13);
+        var tls = new TcpTlsSession(engine, option?.BufferOnDemand == true);
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            using (token.Register(() =>
+            {
+                if (underlying == null) socket.SafeDispose();
+                else underlying.Abort(new OperationCanceledException(token));
+            }))
+            {
+                await tls.AuthenticateAsync(socket, underlying?.Transport, token).ConfigureDefaultAwait();
+            }
+            token.ThrowIfCancellationRequested();
+            tlsScope.Complete(tls.NegotiatedProtocol, tls.IsSessionResumed, tls.NegotiatedApplicationProtocol);
+            return new TcpTransportConnection(socket, null, option, tls, underlying, role);
+        }
+        catch (Exception ex)
+        {
+            tlsScope.Fail(ex);
+            tls.Dispose();
+            token.ThrowIfCancellationRequested();
+            throw;
+        }
+    }
+
+    internal Task<TcpTransportConnection> UpgradeAsync(ITlsEngine engine, CancellationToken token)
+    {
+        this.m_carriesTls = true;
+        return CreateTlsAsync(this.m_socket, engine, null, token, this, this.m_telemetryRole);
+    }
+
+    private TcpTransportConnection(Socket socket, SslStream sslStream, TransportOption option,
+        TcpTlsSession tls, TcpTransportConnection underlying, string telemetryRole)
+    {
+        this.m_tls = tls;
+        this.NegotiatedApplicationProtocol = tls?.NegotiatedApplicationProtocol;
+        this.NegotiatedTlsProtocol = tls != null ? tls.NegotiatedProtocol : (sslStream?.SslProtocol ?? SslProtocols.None);
+        this.IsSessionResumed = tls?.IsSessionResumed == true;
+        this.EarlyDataStatus = tls?.EarlyDataStatus ?? TlsEarlyDataStatus.NotSent;
+#if NET6_0_OR_GREATER
+        if (sslStream != null)
+            this.NegotiatedApplicationProtocol = InternalTcpTransport.GetNegotiatedApplicationProtocol(sslStream);
+#endif
+        this.m_underlying = underlying;
         this.m_socket = socket ?? throw new ArgumentNullException(nameof(socket));
         this.m_localEndPoint = socket.LocalEndPoint;
         this.m_remoteEndPoint = socket.RemoteEndPoint;
         this.m_sslStream = sslStream;
+        this.m_telemetryTransport = socket.AddressFamily == AddressFamily.Unix
+            ? TouchSocketDiagnostics.Transports.Unix
+            : TouchSocketDiagnostics.Transports.Tcp;
+        this.m_telemetryRole = telemetryRole ?? TouchSocketDiagnostics.Roles.Client;
+        if (underlying == null)
+        {
+            this.m_telemetryState = SocketsTelemetry.Default.RecordConnectionOpened(
+                this.m_telemetryTransport,
+                this.m_telemetryRole,
+                out this.m_openedTimestamp);
+        }
         var nowTicks = DateTimeOffset.UtcNow.Ticks;
         this.m_lastReceivedTicks = nowTicks;
         this.m_lastSentTicks = nowTicks;
@@ -64,10 +136,40 @@ internal sealed class TcpTransportConnection : TransportConnection
         this.Transport = new DuplexPipe(this.m_input.Reader, this.m_output.Writer);
         var receiveTask = this.ReceiveAsync();
         this.m_sendTask = this.SendAsync();
-        this.Completion = Task.WhenAll(receiveTask, this.m_sendTask);
+        var completion = Task.WhenAll(receiveTask, this.m_sendTask);
+        this.Completion = tls == null ? completion : this.CompleteTlsAsync(completion);
     }
 
-    internal bool UseSsl => this.m_sslStream != null;
+    private async Task CompleteTlsAsync(Task completion)
+    {
+        try
+        {
+            await completion.ConfigureDefaultAwait();
+        }
+        finally
+        {
+            this.m_tls.Dispose();
+            if (this.m_underlying != null)
+            {
+                await this.m_underlying.Transport.Input.CompleteAsync().ConfigureDefaultAwait();
+                await this.m_underlying.CloseAsync("TLS closed").ConfigureDefaultAwait();
+            }
+        }
+    }
+
+    internal bool UseSsl => this.m_tls != null || this.m_sslStream != null;
+
+    /// <inheritdoc/>
+    public override string NegotiatedApplicationProtocol { get; }
+
+    /// <inheritdoc/>
+    public override SslProtocols NegotiatedTlsProtocol { get; }
+
+    /// <inheritdoc/>
+    public override bool IsSessionResumed { get; }
+
+    /// <inheritdoc/>
+    public override TlsEarlyDataStatus EarlyDataStatus { get; }
 
     internal DateTimeOffset LastReceivedTime
     {
@@ -129,7 +231,27 @@ internal sealed class TcpTransportConnection : TransportConnection
 
     public override async Task CloseAsync(string message, CancellationToken cancellationToken = default)
     {
-        this.SignalClose(new TransportCloseReason(message));
+        if (this.m_tls != null && Volatile.Read(ref this.m_closeSignaled) == 0)
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(5));
+            try
+            {
+                await this.CompleteSendAsync(deadline.Token).ConfigureDefaultAwait();
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // 关闭阶段对端可能已断开或超时，继续触发关闭并等待收尾与 TLS 资源释放。
+            }
+            finally
+            {
+                this.SignalClose(new TransportCloseReason(message));
+            }
+        }
+        else
+        {
+            this.SignalClose(new TransportCloseReason(message));
+        }
         await this.Completion.WithCancellation(cancellationToken).ConfigureDefaultAwait();
     }
 
@@ -153,6 +275,7 @@ internal sealed class TcpTransportConnection : TransportConnection
         }
 
         this.m_closed.SafeCancel();
+        this.m_underlying?.Abort(reason.Exception ?? new IOException(reason.Message));
         this.m_input.Reader.CancelPendingRead();
         this.m_input.Writer.CancelPendingFlush();
         this.m_output.Reader.CancelPendingRead();
@@ -182,7 +305,7 @@ internal sealed class TcpTransportConnection : TransportConnection
         SocketReceiver receiver = null;
         try
         {
-            receiver = this.m_sslStream is null ? SocketReceiver.Rent() : null;
+            receiver = !this.UseSsl ? SocketReceiver.Rent() : null;
             while (!cancellationToken.IsCancellationRequested)
             {
                 if (this.m_bufferOnDemand && receiver != null)
@@ -195,9 +318,13 @@ internal sealed class TcpTransportConnection : TransportConnection
                 }
 
                 // 使用管道提供的整块可写内存；持续填满时按需扩容，减少大包接收次数。
-                var memory = writer.GetMemory(receiveBufferSize);
+                var memory = this.m_tls == null ? writer.GetMemory(receiveBufferSize) : default;
                 int count;
-                if (receiver != null)
+                if (this.m_tls != null)
+                {
+                    count = await this.m_tls.ReceiveAsync(writer, cancellationToken).ConfigureDefaultAwait();
+                }
+                else if (receiver != null)
                 {
                     var receiveTask = receiver.ReceiveAsync(this.m_socket, memory);
                     var result = receiveTask.IsCompleted ? receiveTask.Result : await receiveTask.ConfigureDefaultAwait();
@@ -219,13 +346,17 @@ internal sealed class TcpTransportConnection : TransportConnection
                 }
 
                 Volatile.Write(ref this.m_lastReceivedTicks, DateTimeOffset.UtcNow.Ticks);
+                if (this.m_underlying == null)
+                {
+                    SocketsTelemetry.Default.RecordBytesReceived(this.m_telemetryTransport, this.m_telemetryRole, count);
+                }
 
                 if (count == memory.Length && receiveBufferSize < this.m_maxBufferSize)
                 {
                     receiveBufferSize = Math.Min(this.m_maxBufferSize, Math.Max(receiveBufferSize, memory.Length) * 2);
                 }
 
-                writer.Advance(count);
+                if (this.m_tls == null) writer.Advance(count);
                 var flushTask = writer.FlushAsync(cancellationToken);
                 var flush = flushTask.IsCompleted ? flushTask.Result : await flushTask.ConfigureDefaultAwait();
                 if (flush.IsCompleted || flush.IsCanceled)
@@ -247,6 +378,10 @@ internal sealed class TcpTransportConnection : TransportConnection
             SocketReceiver.Return(receiver);
             this.m_receiveClosed.Complete();
             await writer.CompleteAsync(error).ConfigureDefaultAwait();
+            if (Interlocked.Decrement(ref this.m_runningLoops) == 0)
+            {
+                this.RecordConnectionClosedOnce();
+            }
         }
     }
 
@@ -258,7 +393,7 @@ internal sealed class TcpTransportConnection : TransportConnection
         SocketSender sender = null;
         try
         {
-            sender = this.m_sslStream is null ? SocketSender.Rent() : null;
+            sender = !this.UseSsl ? SocketSender.Rent() : null;
             while (!cancellationToken.IsCancellationRequested)
             {
                 var readTask = reader.ReadAsync(cancellationToken);
@@ -272,7 +407,11 @@ internal sealed class TcpTransportConnection : TransportConnection
                     }
                     if (!buffer.IsEmpty)
                     {
-                        if (sender is null)
+                        if (this.m_tls != null)
+                        {
+                            await this.m_tls.SendAsync(buffer, cancellationToken).ConfigureDefaultAwait();
+                        }
+                        else if (sender is null)
                         {
                             foreach (var segment in buffer)
                             {
@@ -301,10 +440,20 @@ internal sealed class TcpTransportConnection : TransportConnection
                         }
 
                         Volatile.Write(ref this.m_lastSentTicks, DateTimeOffset.UtcNow.Ticks);
+                        if (this.m_underlying == null)
+                        {
+                            SocketsTelemetry.Default.RecordBytesSent(this.m_telemetryTransport, this.m_telemetryRole, buffer.Length);
+                        }
                     }
                     if (result.IsCompleted)
                     {
-                        if (this.m_sslStream != null)
+                        if (this.m_tls != null)
+                        {
+                            await this.m_tls.ShutdownAsync(cancellationToken).ConfigureDefaultAwait();
+                            if (this.m_underlying != null)
+                                await this.m_underlying.CompleteSendAsync(cancellationToken).ConfigureDefaultAwait();
+                        }
+                        else if (this.m_sslStream != null)
                         {
                             await this.m_sslStream.FlushAsync(cancellationToken).ConfigureDefaultAwait();
                         }
@@ -330,7 +479,26 @@ internal sealed class TcpTransportConnection : TransportConnection
             SocketSender.Return(sender);
             await reader.CompleteAsync(error).ConfigureDefaultAwait();
             this.m_output.Writer.Complete();
-            this.m_input.Writer.CancelPendingFlush();
+            // TLS 双向独立关闭。发送 close_notify 后仍允许对端发完剩余的应用数据。
+            if (this.m_tls == null && !this.m_carriesTls)
+                this.m_input.Writer.CancelPendingFlush();
+            if (Interlocked.Decrement(ref this.m_runningLoops) == 0)
+            {
+                this.RecordConnectionClosedOnce();
+            }
+        }
+    }
+
+    private void RecordConnectionClosedOnce()
+    {
+        if (this.m_telemetryState != 0)
+        {
+            SocketsTelemetry.Default.RecordConnectionClosed(
+                this.m_telemetryState,
+                this.m_telemetryTransport,
+                this.m_telemetryRole,
+                this.m_openedTimestamp,
+                this.CloseReason);
         }
     }
 }

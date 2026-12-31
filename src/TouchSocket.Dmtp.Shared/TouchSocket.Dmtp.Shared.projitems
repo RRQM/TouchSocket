@@ -23,6 +23,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Common\WaitPing.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\WaitSetID.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\WaitVerify.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\DmtpTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\Http\HttpDmtpClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\Http\HttpDmtpService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\Http\HttpDmtpSessionClient.cs" />

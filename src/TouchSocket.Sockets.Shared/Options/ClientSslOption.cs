@@ -35,4 +35,16 @@ public class ClientSslOption : SslOption
     /// 验证组合
     /// </summary>
     public X509CertificateCollection ClientCertificates { get; set; }
+
+    internal int TargetPort { get; private set; }
+
+    // 连接器可以覆盖协议列表，同时按目标端口隔离会话，不修改多条连接共享的配置。
+    internal ClientSslOption ForConnection(int port, IList<string> protocols = null)
+    {
+        if (protocols == null && (this.TargetPort == port || !this.AllowTlsResume)) return this;
+        var copy = (ClientSslOption)this.MemberwiseClone();
+        copy.ApplicationProtocols = protocols ?? this.ApplicationProtocols;
+        copy.TargetPort = port;
+        return copy;
+    }
 }

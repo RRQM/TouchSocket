@@ -38,24 +38,35 @@ public class HsmsClient : TcpClientBase, IHsmsClient
 #endif
     public async ValueTask<HsmsMessage> SendHsmsMessageAsync(HsmsMessage message, CancellationToken cancellationToken = default)
     {
-        if (!message.ReplyExpected)
-        {
-            await this.PrivateSendAsync(message, cancellationToken).ConfigureDefaultAwait();
-            return null;
-        }
-
-        var waitData = this.m_waitHandlePool.GetWaitDataAsync(message);
+        using var scope = SemiTelemetry.Default.StartMessage(message, TouchSocketDiagnostics.Roles.Client);
         try
         {
-            await this.PrivateSendAsync(message, cancellationToken).ConfigureDefaultAwait();
+            if (!message.ReplyExpected)
+            {
+                await this.PrivateSendAsync(message, cancellationToken).ConfigureDefaultAwait();
+                scope.Complete();
+                return null;
+            }
 
-            var status = await waitData.WaitAsync(cancellationToken).ConfigureDefaultAwait();
-            status.ThrowIfNotRunning();
-            return waitData.CompletedData;
+            var waitData = this.m_waitHandlePool.GetWaitDataAsync(message);
+            try
+            {
+                await this.PrivateSendAsync(message, cancellationToken).ConfigureDefaultAwait();
+
+                var status = await waitData.WaitAsync(cancellationToken).ConfigureDefaultAwait();
+                status.ThrowIfNotRunning();
+                scope.Complete();
+                return waitData.CompletedData;
+            }
+            finally
+            {
+                waitData.Dispose();
+            }
         }
-        finally
+        catch (Exception ex)
         {
-            waitData.Dispose();
+            scope.Fail(ex);
+            throw;
         }
     }
 
@@ -105,7 +116,19 @@ public class HsmsClient : TcpClientBase, IHsmsClient
                     {
                         break;
                     }
-                    await this.OnHsmsReceived(new HsmsReceivedEventArgs(message)).ConfigureDefaultAwait();
+                    using (var receiveScope = SemiTelemetry.Default.StartMessage(message, TouchSocketDiagnostics.Roles.Server))
+                    {
+                        try
+                        {
+                            await this.OnHsmsReceived(new HsmsReceivedEventArgs(message)).ConfigureDefaultAwait();
+                            receiveScope.Complete();
+                        }
+                        catch (Exception ex)
+                        {
+                            receiveScope.Fail(ex);
+                            throw;
+                        }
+                    }
                     break;
                 case HsmsMessageType.SelectRequest:
                     await this.SendHsmsSelectResponseAsync(message).ConfigureDefaultAwait();

@@ -16,8 +16,29 @@ namespace TouchSocket.NamedPipe;
 
 internal sealed class NamedPipeTransport : StreamTransport
 {
-    public NamedPipeTransport(PipeStream stream, TransportOption option) : base(stream, option)
-    {
+    private readonly string m_telemetryRole;
+    private readonly byte m_telemetryState;
+    private readonly long m_telemetryStartTimestamp;
 
+    public NamedPipeTransport(PipeStream stream, TransportOption option, string role = null) : base(stream, option, false)
+    {
+        this.m_telemetryRole = role ?? (stream is NamedPipeServerStream ? TouchSocketDiagnostics.Roles.Server : TouchSocketDiagnostics.Roles.Client);
+        this.m_telemetryState = NamedPipeTelemetry.Default.RecordOpened(this.m_telemetryRole, out this.m_telemetryStartTimestamp);
+        this.Start();
+    }
+
+    protected override void OnBytesReceived(long bytes)
+    {
+        NamedPipeTelemetry.Default.RecordBytesReceived(this.m_telemetryRole, bytes);
+    }
+
+    protected override void OnBytesSent(long bytes)
+    {
+        NamedPipeTelemetry.Default.RecordBytesSent(this.m_telemetryRole, bytes);
+    }
+
+    protected override void OnTransportCompleted()
+    {
+        NamedPipeTelemetry.Default.RecordClosed(this.m_telemetryState, this.m_telemetryRole, this.m_telemetryStartTimestamp, this.ClosedEventArgs?.Exception);
     }
 }

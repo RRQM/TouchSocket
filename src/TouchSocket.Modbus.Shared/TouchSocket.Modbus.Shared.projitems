@@ -27,6 +27,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\ModbusRtuOverUdpMaster.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\ModbusTcpMaster.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\ModbusUdpMaster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\ModbusTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enums\FunctionCode.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enums\ModbusErrorCode.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Exceptions\ModbusResponseException.cs" />

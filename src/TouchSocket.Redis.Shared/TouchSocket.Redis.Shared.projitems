@@ -12,6 +12,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\RedisClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\RedisService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\RedisSessionClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\RedisTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)EventArgs\RedisReceivedEventArgs.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\RedisClientExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\RedisConfigExtension.cs" />

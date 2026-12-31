@@ -95,7 +95,14 @@ public class KcpService : UdpSessionBase
         var ep = e.EndPoint!;
         var conv = BinaryPrimitives.ReadUInt32LittleEndian(e.Memory.Span);
 
-        var session = this.m_sessions.GetOrAdd(ep, _ => this.CreateSession(conv, ep));
+        if (!this.m_sessions.TryGetValue(ep, out var session))
+        {
+            // 多个接收循环可能同时收到新会话的数据包，加锁保证只创建一次。
+            lock (this.m_sessions)
+            {
+                session = this.m_sessions.GetOrAdd(ep, _ => this.CreateSession(conv, ep));
+            }
+        }
 
         await session.InputAsync(e.Memory).ConfigureDefaultAwait();
     }

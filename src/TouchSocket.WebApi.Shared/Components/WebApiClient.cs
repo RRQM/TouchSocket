@@ -64,70 +64,83 @@ public class WebApiClient : HttpClientBase, IWebApiClient
             throw new Exception(TouchSocket.Core.Strings.HttpClientParameterInvalid);
         }
 
-        var request = new HttpRequest();
-        request.URL = invokeKey;
-        request.Method = webApiRequest.Method;
-        request.InitHeaders();
-        if (webApiRequest.Headers != null)
+        using var webApiScope = WebApiTelemetry.Default.StartClientCall(invokeKey);
+        try
         {
-            foreach (var item in webApiRequest.Headers)
+            var request = new HttpRequest();
+            request.URL = invokeKey;
+            request.Method = webApiRequest.Method;
+            request.InitHeaders();
+            if (webApiRequest.Headers != null)
             {
-                request.Headers.TryAdd(item.Key, item.Value);
-            }
-        }
-        if (webApiRequest.Querys != null)
-        {
-            foreach (var item in webApiRequest.Querys)
-            {
-                request.Query.TryAdd(item.Key, item.Value);
-            }
-        }
-        request.SetHost(this.RemoteIPHost.Host);
-
-        if (webApiRequest.Body != null)
-        {
-            request.SetContent(this.Converter.Serialize(request, webApiRequest.Body));
-        }
-        else if (webApiRequest.Forms != null)
-        {
-            request.SetFormUrlEncodedContent(webApiRequest.Forms);
-        }
-
-        invokeOption ??= InvokeOption.WaitInvoke;
-
-        await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, default));
-
-        using (var responseResult = await this.ProtectedRequestAsync(request, invokeOption.Token).ConfigureDefaultAwait())
-        {
-            var response = responseResult.Response;
-            await this.PluginManager.RaiseIWebApiResponsePluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, response));
-
-            if (invokeOption.FeedbackType != FeedbackType.WaitInvoke)
-            {
-                return default;
-            }
-
-            if (response.StatusCode == 200)
-            {
-                if (returnType != null)
+                foreach (var item in webApiRequest.Headers)
                 {
-                    var body = await response.GetBodyAsync().ConfigureDefaultAwait();
-                    return this.Converter.Deserialize(request, body, returnType);
+                    request.Headers.TryAdd(item.Key, item.Value);
                 }
-                else
+            }
+            if (webApiRequest.Querys != null)
+            {
+                foreach (var item in webApiRequest.Querys)
                 {
+                    request.Query.TryAdd(item.Key, item.Value);
+                }
+            }
+            request.SetHost(this.RemoteIPHost.Host);
+
+            if (webApiRequest.Body != null)
+            {
+                request.SetContent(this.Converter.Serialize(request, webApiRequest.Body));
+            }
+            else if (webApiRequest.Forms != null)
+            {
+                request.SetFormUrlEncodedContent(webApiRequest.Forms);
+            }
+
+            invokeOption ??= InvokeOption.WaitInvoke;
+
+            await this.PluginManager.RaiseIWebApiRequestPluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, default));
+
+            using (var responseResult = await this.ProtectedRequestAsync(request, invokeOption.Token).ConfigureDefaultAwait())
+            {
+                var response = responseResult.Response;
+                await this.PluginManager.RaiseIWebApiResponsePluginAsync(this.ServiceProvider, this, new WebApiEventArgs(request, response));
+
+                if (invokeOption.FeedbackType != FeedbackType.WaitInvoke)
+                {
+                    webApiScope.Complete();
                     return default;
                 }
 
+                if (response.StatusCode == 200)
+                {
+                    if (returnType != null)
+                    {
+                        var body = await response.GetBodyAsync().ConfigureDefaultAwait();
+                        var result = this.Converter.Deserialize(request, body, returnType);
+                        webApiScope.Complete();
+                        return result;
+                    }
+                    else
+                    {
+                        webApiScope.Complete();
+                        return default;
+                    }
+
+                }
+                else if (response.StatusCode == 422)
+                {
+                    throw new RpcException(((ActionResult)this.Converter.Deserialize(request, await response.GetBodyAsync().ConfigureDefaultAwait(), typeof(ActionResult))).Message);
+                }
+                else
+                {
+                    throw new RpcException(response.StatusMessage);
+                }
             }
-            else if (response.StatusCode == 422)
-            {
-                throw new RpcException(((ActionResult)this.Converter.Deserialize(request, await response.GetBodyAsync().ConfigureDefaultAwait(), typeof(ActionResult))).Message);
-            }
-            else
-            {
-                throw new RpcException(response.StatusMessage);
-            }
+        }
+        catch (Exception ex)
+        {
+            webApiScope.Fail(ex);
+            throw;
         }
     }
     #endregion Rpc调用

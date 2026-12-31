@@ -27,6 +27,7 @@ public class KcpClient : UdpSessionBase
     private KcpCore m_kcp;
     private CancellationTokenSource m_cts;
     private EndPoint m_remoteEndPoint;
+    private Func<ReadOnlyMemory<byte>, Task> m_onReceived;
     private readonly byte[] m_recvBuf = new byte[64 * 1024];
 
     /// <summary>
@@ -86,10 +87,12 @@ public class KcpClient : UdpSessionBase
         kcp.Output = this.KcpOutput;
         this.m_kcp = kcp;
 
-        this.m_cts = new CancellationTokenSource();
+        var cts = new CancellationTokenSource();
+        var token = cts.Token;
+        this.m_cts = cts;
 
         // 启动 KCP Update 循环
-        _ = EasyTask.SafeRun(() => this.UpdateLoopAsync(this.m_cts.Token));
+        _ = EasyTask.SafeRun(() => this.UpdateLoopAsync(kcp, token));
 
         await this.OnKcpConnected(new ConnectedEventArgs()).ConfigureDefaultAwait();
     }
@@ -173,25 +176,7 @@ public class KcpClient : UdpSessionBase
                 return;
             }
 
-            // 循环取出所有可读消息
-            while (true)
-            {
-                var peekSize = kcp.PeekSize();
-                if (peekSize <= 0)
-                {
-                    break;
-                }
-
-                using var owner = MemoryPool<byte>.Shared.Rent(peekSize);
-                var buf = owner.Memory.Slice(0, peekSize);
-                var n = kcp.Recv(buf.Span);
-                if (n <= 0)
-                {
-                    break;
-                }
-
-                await this.OnKcpReceived(buf.Slice(0, n)).ConfigureDefaultAwait();
-            }
+            await kcp.DrainAsync(this.m_onReceived ??= this.OnKcpReceived).ConfigureDefaultAwait();
         }
     }
 
@@ -221,14 +206,8 @@ public class KcpClient : UdpSessionBase
         });
     }
 
-    private async Task UpdateLoopAsync(CancellationToken token)
+    private async Task UpdateLoopAsync(KcpCore kcp, CancellationToken token)
     {
-        var kcp = this.m_kcp;
-        if (kcp == null)
-        {
-            return;
-        }
-
         while (!token.IsCancellationRequested)
         {
             var now = (uint)Environment.TickCount;

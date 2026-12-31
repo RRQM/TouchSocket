@@ -19,8 +19,7 @@ namespace TouchSocket.Redis;
 /// </summary>
 public class RedisClient : TcpClientBase, IRedisClient
 {
-    private readonly Queue<PendingRequest> m_waiting = new Queue<PendingRequest>();
-    private readonly object m_syncRoot = new object();
+    private volatile ResponseQueue m_responses = new ResponseQueue();
 
     /// <summary>
     /// 连接 Redis 服务端。
@@ -48,11 +47,11 @@ public class RedisClient : TcpClientBase, IRedisClient
     }
 
     /// <summary>
-    /// 发送 Redis 值，并且不等待响应。
+    /// 发送 Redis 值，并且不等待响应。对应的响应会触发 Redis 接收插件。
     /// </summary>
     public ValueTask SendRedisValueAsync(RedisValue value, CancellationToken cancellationToken = default)
     {
-        return this.ProtectedSendAsync<RedisValue>(value, cancellationToken);
+        return this.SendCommandAsync(value, null, cancellationToken);
     }
 
     /// <summary>
@@ -63,22 +62,21 @@ public class RedisClient : TcpClientBase, IRedisClient
 #endif
     public async ValueTask<RedisValue> ExecuteAsync(RedisValue command, CancellationToken cancellationToken = default)
     {
+        using var scope = RedisTelemetry.Default.StartCommand(command, TouchSocketDiagnostics.Roles.Client);
         var pending = new PendingRequest(cancellationToken);
-        lock (this.m_syncRoot)
-        {
-            this.m_waiting.Enqueue(pending);
-        }
 
         try
         {
-            await this.SendRedisValueAsync(command, cancellationToken).ConfigureDefaultAwait();
+            await this.SendCommandAsync(command, pending, cancellationToken).ConfigureDefaultAwait();
             var response = await pending.Task.ConfigureDefaultAwait();
             response.ThrowIfError();
+            scope.Complete();
             return response;
         }
-        catch
+        catch (Exception ex)
         {
             pending.TryCancel();
+            scope.Fail(ex);
             throw;
         }
     }
@@ -86,7 +84,7 @@ public class RedisClient : TcpClientBase, IRedisClient
     /// <inheritdoc/>
     protected override async Task OnTcpClosed(ClosedEventArgs e)
     {
-        this.CancelAllPending();
+        this.m_responses.Close();
         await base.OnTcpClosed(e).ConfigureDefaultAwait();
     }
 
@@ -94,6 +92,7 @@ public class RedisClient : TcpClientBase, IRedisClient
     protected override async Task OnTcpConnecting(ConnectingEventArgs e)
     {
         await base.OnTcpConnecting(e).ConfigureDefaultAwait();
+        this.m_responses = new ResponseQueue();
         this.SetAdapter(new RedisAdapter());
     }
 
@@ -105,7 +104,7 @@ public class RedisClient : TcpClientBase, IRedisClient
     {
         if (e.RequestInfo is RedisValue value)
         {
-            if (!this.TrySetNext(value))
+            if (!this.m_responses.TrySetNext(value))
             {
                 await this.OnRedisReceived(new RedisReceivedEventArgs(value)).ConfigureDefaultAwait();
             }
@@ -122,44 +121,9 @@ public class RedisClient : TcpClientBase, IRedisClient
         await this.PluginManager.RaiseIRedisReceivedPluginAsync(this.ServiceProvider, this, e).ConfigureDefaultAwait();
     }
 
-    private bool TrySetNext(RedisValue value)
+    private ValueTask SendCommandAsync(RedisValue command, PendingRequest pending, CancellationToken cancellationToken)
     {
-        while (true)
-        {
-            PendingRequest pending = null;
-            lock (this.m_syncRoot)
-            {
-                if (this.m_waiting.Count > 0)
-                {
-                    pending = this.m_waiting.Dequeue();
-                }
-            }
-
-            if (pending is null)
-            {
-                return false;
-            }
-
-            if (pending.TrySetResult(value))
-            {
-                return true;
-            }
-        }
-    }
-
-    private void CancelAllPending()
-    {
-        PendingRequest[] requests;
-        lock (this.m_syncRoot)
-        {
-            requests = this.m_waiting.ToArray();
-            this.m_waiting.Clear();
-        }
-
-        for (var i = 0; i < requests.Length; i++)
-        {
-            requests[i].TryCancel();
-        }
+        return this.ProtectedSendAsync(new QueuedCommand(command, pending, this.m_responses), cancellationToken);
     }
 
     private async Task AuthenticateIfNeededAsync(CancellationToken cancellationToken)
@@ -174,6 +138,94 @@ public class RedisClient : TcpClientBase, IRedisClient
             ? RedisValue.Command("AUTH", option.Password)
             : RedisValue.Command("AUTH", option.UserName, option.Password);
         await this.ExecuteAsync(command, cancellationToken).ConfigureDefaultAwait();
+    }
+
+    /// <summary>
+    /// 在连接的写锁内登记响应槽位，使槽位顺序与命令写入顺序一致；未写入的命令不占用槽位。
+    /// </summary>
+    private readonly struct QueuedCommand : IBytesBuilder
+    {
+        private readonly RedisValue m_command;
+        private readonly PendingRequest m_pending;
+        private readonly ResponseQueue m_responses;
+
+        public QueuedCommand(RedisValue command, PendingRequest pending, ResponseQueue responses)
+        {
+            this.m_command = command;
+            this.m_pending = pending;
+            this.m_responses = responses;
+        }
+
+        public int MaxLength => this.m_command.MaxLength;
+
+        public void Build<TWriter>(ref TWriter writer) where TWriter : IBytesWriter
+        {
+            this.m_responses.Enqueue(this.m_pending);
+            this.m_command.Build(ref writer);
+        }
+    }
+
+    /// <summary>
+    /// 单次连接的响应槽位，按命令写入顺序匹配响应，重连后不复用。
+    /// </summary>
+    private sealed class ResponseQueue
+    {
+        private readonly Queue<PendingRequest> m_slots = new Queue<PendingRequest>();
+        private bool m_closed;
+
+        /// <summary>登记一个槽位，只发送不等待的命令使用 <see langword="null"/>。</summary>
+        public void Enqueue(PendingRequest pending)
+        {
+            lock (this.m_slots)
+            {
+                if (this.m_closed)
+                {
+                    ThrowHelper.ThrowClientNotConnectedException();
+                }
+
+                this.m_slots.Enqueue(pending);
+            }
+        }
+
+        /// <summary>将响应交给最早的槽位，没有请求在等待时返回 <see langword="false"/>。</summary>
+        public bool TrySetNext(RedisValue value)
+        {
+            PendingRequest pending;
+            lock (this.m_slots)
+            {
+                if (this.m_slots.Count == 0)
+                {
+                    return false;
+                }
+
+                pending = this.m_slots.Dequeue();
+            }
+
+            if (pending is null)
+            {
+                return false;
+            }
+
+            // 已取消的请求仍要消费自己的响应，否则后续响应会整体错位。
+            pending.TrySetResult(value);
+            return true;
+        }
+
+        public void Close()
+        {
+            PendingRequest[] requests;
+            lock (this.m_slots)
+            {
+                this.m_closed = true;
+                requests = this.m_slots.ToArray();
+                this.m_slots.Clear();
+            }
+
+            foreach (var request in requests)
+            {
+                request?.TryCancel();
+            }
+        }
     }
 
     private sealed class PendingRequest

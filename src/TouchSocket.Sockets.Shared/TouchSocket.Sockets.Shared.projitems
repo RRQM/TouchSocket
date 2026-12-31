@@ -42,6 +42,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\Udp\UdpSession.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\Udp\UdpSessionBase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DelegateCollection.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\SocketsTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enum\CheckClearType.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enum\ConnectionCheckResult.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enum\ReconnectionStrategy.cs" />
@@ -141,6 +142,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransportReader.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\ITransportWriter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\ReceiveClosedSignal.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\ITlsEngine.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Transports\TcpTlsSession.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\TcpTransportConnection.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\TcpTransportConnector.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transports\TcpTransportListener.cs" />

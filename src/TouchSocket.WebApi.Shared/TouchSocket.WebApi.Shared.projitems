@@ -20,6 +20,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\WebApiClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\WebApiClientSlim.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Config\WebApiConfigExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\WebApiTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Enum\RouteMatchStatus.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)EventArgs\WebApiEventArgs.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\WebApiPluginRaiseExtension.cs" />

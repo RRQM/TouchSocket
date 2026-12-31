@@ -20,6 +20,20 @@ namespace TouchSocket.Sockets;
 /// </summary>
 public class ServiceSslOption : SslOption
 {
+    private int m_maxEarlyDataSize;
+
+    /// <summary>自研 TLS 1.3 服务端允许的 0-RTT 明文字节数，范围 0 至 16384，默认 0 表示关闭。</summary>
+    /// <remarks>仅对允许会话恢复的连接生效。早期数据可能重放，仅用于可安全重复执行的请求。握手通过后才交付应用层。</remarks>
+    public int MaxEarlyDataSize
+    {
+        get => this.m_maxEarlyDataSize;
+        set
+        {
+            if ((uint)value > 16384) throw new ArgumentOutOfRangeException(nameof(value));
+            this.m_maxEarlyDataSize = value;
+        }
+    }
+
     /// <summary>
     /// 证书
     /// </summary>

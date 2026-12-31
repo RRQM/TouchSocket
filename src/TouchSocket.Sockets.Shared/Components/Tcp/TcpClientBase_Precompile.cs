@@ -42,6 +42,7 @@ public partial class TcpClientBase
             var iPHost = this.RemoteIPHost;
             ThrowHelper.ThrowIfNull(iPHost, nameof(this.RemoteIPHost));
 
+            using var connectScope = SocketsTelemetry.Default.StartConnect(TouchSocketDiagnostics.Transports.Tcp, iPHost.Host, iPHost.Port);
             Socket socket = null;
             System.Net.Security.SslStream sslStream = null;
             InternalTcpTransport transport = null;
@@ -71,19 +72,28 @@ public partial class TcpClientBase
                 this.SetEndPoints(socket);
 
                 var sslOption = this.ResolveClientSslOption(iPHost);
-                if (sslOption != null)
+                var transportOption = this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty);
+                TcpTransportConnection connection;
+                if (sslOption != null && this.CreateTlsEngine(sslOption.ForConnection(iPHost.Port)) is { } engine)
                 {
-                    sslStream = await InternalTcpTransport.AuthenticateAsClientAsync(socket, sslOption, cancellationToken).ConfigureDefaultAwait();
+                    connection = await TcpTransportConnection.CreateTlsAsync(socket, engine,
+                        transportOption, cancellationToken, null, TouchSocketDiagnostics.Roles.Client).ConfigureDefaultAwait();
                 }
-
-                var connection = new TcpTransportConnection(socket, sslStream, this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty));
+                else
+                {
+                    if (sslOption != null)
+                        sslStream = await InternalTcpTransport.AuthenticateAsClientAsync(socket, sslOption, cancellationToken).ConfigureDefaultAwait();
+                    connection = new TcpTransportConnection(socket, sslStream, transportOption, TouchSocketDiagnostics.Roles.Client);
+                }
                 transport = new InternalTcpTransport(connection);
                 this.m_transport = transport;
+                connectScope.Complete(connection);
 
                 this.StartSession(transport);
             }
-            catch
+            catch (Exception ex)
             {
+                connectScope.Fail(ex);
                 transport.SafeDispose();
                 if (transport == null)
                 {

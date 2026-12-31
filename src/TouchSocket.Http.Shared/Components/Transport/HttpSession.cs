@@ -184,25 +184,31 @@ internal sealed partial class HttpSession
             }
 
             // 阶段二：调度 handler
-            try
+            using (var requestScope = HttpTelemetry.Default.StartServerRequest(this.m_httpContext.Request, this.m_requestRoot.ProtocolVersion ?? "1.1", this.m_owner.Id))
             {
-                await (this.ReceivedHttpRequest?.Invoke(this.m_httpContext) ?? this.OnReceivedHttpRequest(this.m_httpContext)).ConfigureDefaultAwait();
-
-                // 若 handler 未响应，兜底返回 404
-                if (!this.m_serverHttpResponse.Responsed)
+                try
                 {
-                    await this.m_serverHttpResponse.UrlNotFind()
-                        .AnswerAsync(closedToken)
-                        .ConfigureDefaultAwait();
+                    await (this.ReceivedHttpRequest?.Invoke(this.m_httpContext) ?? this.OnReceivedHttpRequest(this.m_httpContext)).ConfigureDefaultAwait();
+
+                    // 若 handler 未响应，兜底返回 404
+                    if (!this.m_serverHttpResponse.Responsed)
+                    {
+                        await this.m_serverHttpResponse.UrlNotFind()
+                            .AnswerAsync(closedToken)
+                            .ConfigureDefaultAwait();
+                    }
+
+                    requestScope.Complete(this.m_serverHttpResponse.StatusCode);
                 }
-            }
-            catch (Exception ex)
-            {
-                this.Logger?.LogError(ex, ex.Message);
-            }
-            finally
-            {
-                this.m_serverHttpResponse.Reset();
+                catch (Exception ex)
+                {
+                    requestScope.Fail(ex, this.m_serverHttpResponse.Responsed ? this.m_serverHttpResponse.StatusCode : 500);
+                    this.Logger?.LogError(ex, ex.Message);
+                }
+                finally
+                {
+                    this.m_serverHttpResponse.Reset();
+                }
             }
 
             if (this.m_isCustomProtocol)

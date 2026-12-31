@@ -65,4 +65,8 @@ public class MqttArrivedMessage
     /// 获取消息的主题名称。
     /// </summary>
     public string TopicName { get; }
+
+    internal string TraceParent { get; set; }
+
+    internal string TraceState { get; set; }
 }

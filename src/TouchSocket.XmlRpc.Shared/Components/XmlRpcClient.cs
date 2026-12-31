@@ -45,38 +45,50 @@ public class XmlRpcClient : HttpClientBase, IXmlRpcClient
     public async Task<object> InvokeAsync(string invokeKey, Type returnType, InvokeOption invokeOption, params object[] parameters)
     {
         invokeOption ??= InvokeOption.WaitInvoke;
+        using var scope = XmlRpcTelemetry.Default.StartCall(TouchSocketDiagnostics.Roles.Client, invokeKey);
 
-        using (var byteBlock = new ByteBlock(1024 * 64))
+        try
         {
-            var request = XmlDataTool.CreateRequest(this, invokeKey, parameters);
-
-            using (var responseResult = await this.ProtectedRequestAsync(request, invokeOption.Token).ConfigureDefaultAwait())
+            using (var byteBlock = new ByteBlock(1024 * 64))
             {
-                var response = responseResult.Response;
+                var request = XmlDataTool.CreateRequest(this, invokeKey, parameters);
 
-                if (invokeOption.FeedbackType != FeedbackType.WaitInvoke)
+                using (var responseResult = await this.ProtectedRequestAsync(request, invokeOption.Token).ConfigureDefaultAwait())
                 {
-                    return default;
-                }
+                    var response = responseResult.Response;
 
-                if (response.StatusCode != 200)
-                {
-                    throw new Exception(response.StatusMessage);
-                }
-                else
-                {
-
-                    if (returnType != null)
+                    if (invokeOption.FeedbackType != FeedbackType.WaitInvoke)
                     {
-                        var xml = new XmlDocument();
-                        xml.LoadXml(await response.GetBodyAsync().ConfigureDefaultAwait());
-                        var paramNode = xml.SelectSingleNode("methodResponse/params/param");
-                        return paramNode != null ? XmlDataTool.GetValue(paramNode.FirstChild.FirstChild, returnType) : default;
+                        scope.Complete();
+                        return default;
                     }
 
-                    return default;
+                    if (response.StatusCode != 200)
+                    {
+                        throw new Exception(response.StatusMessage);
+                    }
+                    else
+                    {
+                        if (returnType != null)
+                        {
+                            var xml = new XmlDocument();
+                            xml.LoadXml(await response.GetBodyAsync().ConfigureDefaultAwait());
+                            var paramNode = xml.SelectSingleNode("methodResponse/params/param");
+                            var result = paramNode != null ? XmlDataTool.GetValue(paramNode.FirstChild.FirstChild, returnType) : default;
+                            scope.Complete();
+                            return result;
+                        }
+
+                        scope.Complete();
+                        return default;
+                    }
                 }
             }
+        }
+        catch (Exception ex)
+        {
+            scope.Fail(ex);
+            throw;
         }
     }
 }

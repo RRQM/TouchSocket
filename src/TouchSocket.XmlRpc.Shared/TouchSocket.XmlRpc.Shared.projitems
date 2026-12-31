@@ -9,6 +9,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Common\XmlRpcCallContext.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\XmlRpcClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Config\XmlRpcConfigExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\XmlRpcTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\XmlRpcPluginsManagerExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\IXmlRpcCallContext.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\IXmlRpcClient.cs" />

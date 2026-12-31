@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Attribute\EnableRateLimitingAttribute.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\RateLimiterOptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\RateLimitingTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\RateLimiterOptionsExtensions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\RateLimitingContainerExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interfaces\IRateLimiterPolicy.cs" />

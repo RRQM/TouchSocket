@@ -216,6 +216,15 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
     /// <inheritdoc/>
     public virtual bool UseSsl => this.m_transport != null && this.m_transport.UseSsl;
 
+    /// <summary>当前连接通过 ALPN 协商的应用协议，未协商时返回 null。</summary>
+    public string NegotiatedApplicationProtocol => this.m_transport?.NegotiatedApplicationProtocol;
+
+    /// <summary>当前连接的自定义 TLS 引擎是否确认恢复了会话。</summary>
+    public bool IsSessionResumed => this.m_transport?.IsSessionResumed == true;
+
+    /// <summary>当前连接的 TLS 1.3 早期数据协商结果。</summary>
+    public TlsEarlyDataStatus EarlyDataStatus => this.m_transport?.EarlyDataStatus ?? TlsEarlyDataStatus.NotSent;
+
     /// <summary>
     /// 获取当前TCP传输层对象。
     /// </summary>
@@ -331,13 +340,16 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
 
     #endregion 断开操作
 
+    /// <summary>为本次 TLS 握手创建独立引擎。默认返回 null，使用系统 SSL 实现。引擎由连接释放。</summary>
+    protected virtual ITlsEngine CreateTlsEngine(ClientSslOption sslOption) => null;
+
     /// <summary>
     /// 异步进行 SSL/TLS 认证。
     /// </summary>
     /// <param name="sslOption">SSL 客户端配置选项。</param>
     protected Task AuthenticateAsync(ClientSslOption sslOption)
     {
-        return this.m_transport.AuthenticateAsync(sslOption);
+        return this.m_transport.AuthenticateAsync(sslOption, option => this.CreateTlsEngine(option.ForConnection(this.RemoteIPHost?.Port ?? 0)));
     }
 
     /// <summary>
@@ -541,6 +553,8 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
         this.m_localEndPoint = socket.LocalEndPoint;
     }
 
+    private ClientSslOption m_defaultTls;
+
     private ClientSslOption ResolveClientSslOption(IPHost iPHost)
     {
         if (!this.Config.TryGetValue(TouchSocketConfigExtension.ClientSslOptionProperty, out var sslOption))
@@ -550,10 +564,9 @@ public abstract partial class TcpClientBase : SetupConfigObject, ITcpSession, IR
                 return null;
             }
 
-            sslOption = new ClientSslOption()
-            {
-                TargetHost = iPHost.Host
-            };
+            if (this.m_defaultTls?.TargetHost != iPHost.Host)
+                this.m_defaultTls = new ClientSslOption { TargetHost = iPHost.Host };
+            sslOption = this.m_defaultTls;
         }
 
         sslOption.TargetHost ??= iPHost.Host;

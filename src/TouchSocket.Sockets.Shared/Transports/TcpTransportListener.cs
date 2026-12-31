@@ -13,19 +13,27 @@
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography.X509Certificates;
 
 namespace TouchSocket.Sockets;
 
 /// <summary>监听 TCP Socket 并将已建立的连接交给上层协议。</summary>
+/// <remarks>启用 TLS 时各连接独立握手，<see cref="AcceptAsync"/> 按握手完成的先后返回，慢连接不影响其他连接。</remarks>
 public sealed class TcpTransportListener : ITransportListener
 {
+    /// <summary>握手中与等待领取的 TLS 连接总数上限，达到后暂停接收，由系统监听队列承接。</summary>
+    private const int MaxPendingTlsConnections = 256;
     private readonly IPEndPoint m_endPoint;
     private readonly bool m_requiresSsl;
     private TimeSpan m_handshakeTimeout;
     private ServiceSslOption m_ssl;
+    private Func<ServiceSslOption, ITlsEngine> m_createEngine;
     private readonly CancellationTokenSource m_stopped = new();
     private readonly object m_sync = new();
+    private readonly AsyncQueue<TlsAcceptResult> m_tlsResults = new();
+    private readonly SemaphoreSlim m_tlsSlots = new(MaxPendingTlsConnections, MaxPendingTlsConnections);
+    private Task m_tlsAcceptTask;
 #if !NET6_0_OR_GREATER
     private readonly SemaphoreSlim m_acceptGate = new(1, 1);
     private Task<Socket> m_pendingAccept;
@@ -77,6 +85,12 @@ public sealed class TcpTransportListener : ITransportListener
     /// <summary>可选的服务器 TLS 配置；启动时复制，默认不启用 TLS。</summary>
     public ServiceSslOption ServiceSslOption { get; set; }
 
+    /// <summary>按服务端偏好排序的 TLS 应用协议。非 null 时覆盖 ServiceSslOption 中的列表，启动时复制。</summary>
+    public IList<string> ApplicationProtocols { get; set; }
+
+    /// <summary>启动时保存的 TLS 引擎工厂。指定后为每条连接创建独立引擎，连接负责释放引擎。</summary>
+    public Func<ServiceSslOption, ITlsEngine> TlsEngineFactory { get; set; }
+
     /// <summary>TLS 握手超时，默认 10 秒；启动时校验并复制。</summary>
     public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
@@ -114,6 +128,8 @@ public sealed class TcpTransportListener : ITransportListener
             }
 
             var ssl = this.ServiceSslOption;
+            var createEngine = this.TlsEngineFactory;
+            if (createEngine != null) ssl ??= new ServiceSslOption();
             if (this.m_requiresSsl && ssl is null)
             {
                 throw new InvalidOperationException(TouchSocket.Core.Strings.TlsServerCertificateRequired);
@@ -123,6 +139,9 @@ public sealed class TcpTransportListener : ITransportListener
             {
                 ssl = new ServiceSslOption
                 {
+                    ApplicationProtocols = (this.ApplicationProtocols ?? ssl.ApplicationProtocols)?.ToArray(),
+                    AllowTlsResume = ssl.AllowTlsResume,
+                    MaxEarlyDataSize = ssl.MaxEarlyDataSize,
                     Certificate = ssl.Certificate,
                     ClientCertificateRequired = ssl.ClientCertificateRequired,
                     SslProtocols = ssl.SslProtocols,
@@ -141,6 +160,7 @@ public sealed class TcpTransportListener : ITransportListener
                 socket.Listen(this.Backlog);
                 this.m_noDelay = this.NoDelay;
                 this.m_ssl = ssl;
+                this.m_createEngine = createEngine;
                 this.m_handshakeTimeout = timeout;
                 this.m_listener = socket;
             }
@@ -157,7 +177,7 @@ public sealed class TcpTransportListener : ITransportListener
     public async Task<TransportConnection> AcceptAsync(CancellationToken cancellationToken = default)
     {
         Socket listener;
-        CancellationTokenSource linked;
+        CancellationTokenSource linked = null;
         lock (this.m_sync)
         {
             if (this.m_isStopped)
@@ -165,54 +185,185 @@ public sealed class TcpTransportListener : ITransportListener
                 return null;
             }
             listener = this.m_listener ?? throw new InvalidOperationException(TouchSocket.Core.Strings.ListenerNotStarted);
-            linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, this.m_stopped.Token);
+            if (this.m_ssl is null)
+            {
+                linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, this.m_stopped.Token);
+            }
+            else if (this.m_tlsAcceptTask is null)
+            {
+                var stoppedToken = this.m_stopped.Token;
+                this.m_tlsAcceptTask = Task.Run(() => this.AcceptTlsLoopAsync(listener, stoppedToken));
+            }
+        }
+
+        if (linked is null)
+        {
+            // 停止监听会完成队列，使等待中的调用取消。
+            var result = await this.m_tlsResults.DequeueAsync(cancellationToken).ConfigureDefaultAwait();
+            return result.Claim(this.m_tlsSlots);
         }
 
         using (linked)
         {
             var token = linked.Token;
-            while (true)
+            token.ThrowIfCancellationRequested();
+            Socket socket;
+            try
+            {
+                socket = await this.AcceptCoreAsync(listener, token).ConfigureDefaultAwait();
+            }
+            catch (Exception) when (token.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(token);
+            }
+
+            try
             {
                 token.ThrowIfCancellationRequested();
+                socket.NoDelay = this.m_noDelay;
+                return new TcpTransportConnection(socket, null, null, TouchSocketDiagnostics.Roles.Server);
+            }
+            catch
+            {
+                socket.SafeDispose();
+                throw;
+            }
+        }
+    }
+
+    private Task<Socket> AcceptCoreAsync(Socket listener, CancellationToken cancellationToken)
+    {
+#if NET6_0_OR_GREATER
+        return listener.AcceptAsync(cancellationToken).AsTask();
+#else
+        return this.AcceptSocketAsync(listener, cancellationToken);
+#endif
+    }
+
+    private async Task AcceptTlsLoopAsync(Socket listener, CancellationToken stoppedToken)
+    {
+        try
+        {
+            while (true)
+            {
+                await this.m_tlsSlots.WaitAsync(stoppedToken).ConfigureDefaultAwait();
                 Socket socket;
                 try
                 {
-#if NET6_0_OR_GREATER
-                    socket = await listener.AcceptAsync(token).ConfigureDefaultAwait();
-#else
-                    socket = await this.AcceptSocketAsync(listener, token).ConfigureDefaultAwait();
-#endif
+                    socket = await this.AcceptCoreAsync(listener, stoppedToken).ConfigureDefaultAwait();
                 }
-                catch (Exception) when (token.IsCancellationRequested)
+                catch (Exception ex) when (!stoppedToken.IsCancellationRequested)
                 {
-                    throw new OperationCanceledException(token);
+                    // 监听错误交给一次 AcceptAsync，被领取后再重试，既不会空转也不会丢失后续连接。
+                    var failure = new TlsAcceptResult(ex);
+                    if (!this.m_tlsResults.TryEnqueue(failure))
+                    {
+                        return;
+                    }
+                    await failure.Claimed.WithCancellation(stoppedToken).ConfigureDefaultAwait();
+                    continue;
                 }
 
-                SslStream ssl = null;
-                try
-                {
-                    token.ThrowIfCancellationRequested();
-                    socket.NoDelay = this.m_noDelay;
-                    if (this.m_ssl is { } option)
-                    {
-                        ssl = new SslStream(new NetworkStream(socket), false, option.CertificateValidationCallback);
-                        await this.AuthenticateAsync(socket, ssl, option, token).ConfigureDefaultAwait();
-                    }
+                _ = this.HandshakeAsync(socket, stoppedToken);
+            }
+        }
+        catch (Exception) when (stoppedToken.IsCancellationRequested)
+        {
+            // 停止监听。
+        }
+    }
 
-                    token.ThrowIfCancellationRequested();
-                    return new TcpTransportConnection(socket, ssl);
-                }
-                catch
-                {
-                    ssl.SafeDispose();
-                    socket.SafeDispose();
-                    token.ThrowIfCancellationRequested();
-                    if (this.m_ssl is null)
-                    {
-                        throw;
-                    }
-                    // TLS 握手失败后可以继续接受其他连接。
-                }
+    private async Task HandshakeAsync(Socket socket, CancellationToken stoppedToken)
+    {
+        TcpTransportConnection connection;
+        SslStream ssl = null;
+        try
+        {
+            socket.NoDelay = this.m_noDelay;
+            var option = this.m_ssl;
+            if (this.m_createEngine != null)
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppedToken);
+                timeout.CancelAfter(this.m_handshakeTimeout);
+                connection = await TcpTransportConnection.CreateTlsAsync(socket, this.m_createEngine(option), null, timeout.Token, null, TouchSocketDiagnostics.Roles.Server).ConfigureDefaultAwait();
+            }
+            else
+            {
+                ssl = new SslStream(new NetworkStream(socket), false, option.CertificateValidationCallback);
+                await this.AuthenticateAsync(socket, ssl, option, stoppedToken).ConfigureDefaultAwait();
+                connection = new TcpTransportConnection(socket, ssl, null, TouchSocketDiagnostics.Roles.Server);
+            }
+        }
+        catch
+        {
+            // 单个连接握手失败不影响其他连接。
+            ssl.SafeDispose();
+            socket.SafeDispose();
+            this.m_tlsSlots.Release();
+            return;
+        }
+
+        // 连接被领取后才归还名额，未领取的连接不会无限堆积。
+        if (!this.m_tlsResults.TryEnqueue(new TlsAcceptResult(connection)))
+        {
+            await DisposeUnclaimedAsync(connection).ConfigureDefaultAwait();
+        }
+    }
+
+    private static async Task DisposeUnclaimedAsync(TransportConnection connection)
+    {
+        try
+        {
+            connection.Abort(new ObjectDisposedException(nameof(TcpTransportListener)));
+            try
+            {
+                await connection.Transport.Input.CompleteAsync().ConfigureDefaultAwait();
+                await connection.Transport.Output.CompleteAsync().ConfigureDefaultAwait();
+            }
+            finally
+            {
+                await connection.DisposeAsync().ConfigureDefaultAwait();
+            }
+        }
+        catch
+        {
+            // 连接未交给上层，关闭错误无处通知。
+        }
+    }
+
+    /// <summary>一次 TLS 接收的结果：握手完成的连接，或监听错误。</summary>
+    private sealed class TlsAcceptResult
+    {
+        private readonly TransportConnection m_connection;
+        private readonly ExceptionDispatchInfo m_error;
+        private readonly TaskCompletionSource<bool> m_claimed;
+
+        public TlsAcceptResult(TransportConnection connection)
+        {
+            this.m_connection = connection;
+        }
+
+        public TlsAcceptResult(Exception error)
+        {
+            this.m_error = ExceptionDispatchInfo.Capture(error);
+            this.m_claimed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+
+        public Task Claimed => this.m_claimed.Task;
+
+        public TransportConnection Claim(SemaphoreSlim slots)
+        {
+            slots.Release();
+            this.m_claimed?.TrySetResult(true);
+            this.m_error?.Throw();
+            return this.m_connection;
+        }
+
+        public void Discard()
+        {
+            if (this.m_connection != null)
+            {
+                _ = DisposeUnclaimedAsync(this.m_connection);
             }
         }
     }
@@ -249,6 +400,11 @@ public sealed class TcpTransportListener : ITransportListener
         this.m_stopped.SafeCancel();
         listener.SafeDispose();
         this.m_stopped.Dispose();
+        this.m_tlsResults.Complete();
+        while (this.m_tlsResults.TryDequeue(out var result))
+        {
+            result.Discard();
+        }
 #if !NET6_0_OR_GREATER
         if (pending != null)
         {
@@ -259,26 +415,42 @@ public sealed class TcpTransportListener : ITransportListener
 
     private async Task AuthenticateAsync(Socket socket, SslStream ssl, ServiceSslOption option, CancellationToken cancellationToken)
     {
+        using var tlsScope = SocketsTelemetry.Default.StartTlsHandshake(TouchSocketDiagnostics.Roles.Server, SocketsTelemetry.TlsEngineSslStream);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(this.m_handshakeTimeout);
+        try
+        {
 #if NET6_0_OR_GREATER
-        var selectCertificate = option.ServerCertificateSelectionCallback;
-        await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
-        {
-            ServerCertificate = selectCertificate is null ? option.Certificate : null,
-            ServerCertificateSelectionCallback = selectCertificate is null ? null : (sender, name) => selectCertificate(sender, name) ?? option.Certificate,
-            ClientCertificateRequired = option.ClientCertificateRequired,
-            EnabledSslProtocols = option.SslProtocols,
-            CertificateRevocationCheckMode = option.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck
-        }, timeout.Token).ConfigureDefaultAwait();
-#else
-        using (timeout.Token.Register(() => socket.SafeDispose()))
-        {
-            await ssl.AuthenticateAsServerAsync(option.Certificate, option.ClientCertificateRequired, option.SslProtocols,
-                option.CheckCertificateRevocation).ConfigureDefaultAwait();
-        }
+            var selectCertificate = option.ServerCertificateSelectionCallback;
+            await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+            {
+                ServerCertificate = selectCertificate is null ? option.Certificate : null,
+#if NET8_0_OR_GREATER
+                AllowTlsResume = option.AllowTlsResume,
 #endif
-        timeout.Token.ThrowIfCancellationRequested();
+                ApplicationProtocols = option.GetNativeApplicationProtocols(),
+                ServerCertificateSelectionCallback = selectCertificate is null ? null : (sender, name) => selectCertificate(sender, name) ?? option.Certificate,
+                ClientCertificateRequired = option.ClientCertificateRequired,
+                EnabledSslProtocols = option.SslProtocols,
+                CertificateRevocationCheckMode = option.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck
+            }, timeout.Token).ConfigureDefaultAwait();
+            timeout.Token.ThrowIfCancellationRequested();
+            tlsScope.Complete(ssl.SslProtocol, false, InternalTcpTransport.GetNegotiatedApplicationProtocol(ssl));
+#else
+            using (timeout.Token.Register(() => socket.SafeDispose()))
+            {
+                await ssl.AuthenticateAsServerAsync(option.Certificate, option.ClientCertificateRequired, option.SslProtocols,
+                    option.CheckCertificateRevocation).ConfigureDefaultAwait();
+            }
+            timeout.Token.ThrowIfCancellationRequested();
+            tlsScope.Complete(ssl.SslProtocol, false, null);
+#endif
+        }
+        catch (Exception ex)
+        {
+            tlsScope.Fail(ex);
+            throw;
+        }
     }
 
 #if !NET6_0_OR_GREATER

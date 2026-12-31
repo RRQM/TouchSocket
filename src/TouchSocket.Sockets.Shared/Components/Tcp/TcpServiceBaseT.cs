@@ -29,6 +29,9 @@ internal interface ITcpServiceInternal
 /// <typeparam name="TClient">TCP客户端会话的类型，必须继承自TcpSessionClientBase，并实现IIdClient和IClient接口。</typeparam>
 public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITcpServiceBase<TClient>, ITcpServiceInternal where TClient : TcpSessionClientBase, IIdClient, IClient
 {
+    /// <summary>为每条启用 TLS 的连接创建独立引擎。默认返回 null，使用系统 SSL 实现。引擎由连接释放。</summary>
+    protected virtual ITlsEngine CreateTlsEngine(ServiceSslOption sslOption) => null;
+
     #region 变量
 
     private readonly InternalClientCollection<TClient> m_clients = new InternalClientCollection<TClient>();
@@ -380,12 +383,23 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
                     return;
                 }
 
+                var transportOption = this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty);
+                TcpTransportConnection connection = null;
                 if (monitor.Option.UseSsl)
                 {
                     try
                     {
-                        sslStream = await InternalTcpTransport.AuthenticateAsServerAsync(socket, monitor.Option.ServiceSslOption)
-                            .ConfigureDefaultAwait();
+                        var ssl = monitor.Option.ServiceSslOption;
+                        if (this.CreateTlsEngine(ssl) is { } engine)
+                        {
+                            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                            connection = await TcpTransportConnection.CreateTlsAsync(socket, engine,
+                                transportOption, deadline.Token, null, TouchSocketDiagnostics.Roles.Server).ConfigureDefaultAwait();
+                        }
+                        else
+                        {
+                            sslStream = await InternalTcpTransport.AuthenticateAsServerAsync(socket, ssl).ConfigureDefaultAwait();
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -394,7 +408,7 @@ public abstract class TcpServiceBase<TClient> : ConnectableService<TClient>, ITc
                     }
                 }
 
-                var connection = new TcpTransportConnection(socket, sslStream, this.Config.GetValue(TouchSocketConfigExtension.TransportOptionProperty));
+                connection ??= new TcpTransportConnection(socket, sslStream, transportOption, TouchSocketDiagnostics.Roles.Server);
                 transport = new InternalTcpTransport(connection);
 
                 if (this.m_clients.TryAdd(client))

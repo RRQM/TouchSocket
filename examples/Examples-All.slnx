@@ -291,6 +291,9 @@
   <Folder Name="/Pro/NamedPipe/">
     
   </Folder>
+  <Folder Name="/Pro/OpcUa/">
+    
+  </Folder>
   <Folder Name="/Pro/PlcBridges/">
     
     

@@ -23,7 +23,7 @@ namespace TouchSocket.Sockets;
 internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport, IReceiveClosed
 {
     private static readonly ClosedEventArgs s_defaultClosedEventArgs = new(TouchSocket.Core.Strings.RemoteEndpointDisconnected);
-    private readonly TcpTransportConnection m_connection;
+    private TcpTransportConnection m_connection;
     private readonly SemaphoreSlim m_readLocker = new(1, 1);
     private readonly SemaphoreSlim m_writeLocker = new(1, 1);
     private readonly object m_closeTaskLock = new();
@@ -39,6 +39,7 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
     {
         this.m_connection = connection ?? throw new ArgumentNullException(nameof(connection));
         this.m_useSsl = connection.UseSsl;
+        this.NegotiatedApplicationProtocol = connection.NegotiatedApplicationProtocol;
     }
 
     public PipeReader Reader => this.m_sslReader ?? this.m_connection.Transport.Input;
@@ -54,6 +55,19 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
     public CancellationToken ReceiveClosedToken => this.m_connection.ReceiveClosedToken;
 
     public bool UseSsl => this.m_useSsl;
+
+    internal string NegotiatedApplicationProtocol { get; private set; }
+
+    internal bool IsSessionResumed => this.m_connection.IsSessionResumed;
+    internal TlsEarlyDataStatus EarlyDataStatus => this.m_connection.EarlyDataStatus;
+
+#if NET6_0_OR_GREATER
+    internal static string GetNegotiatedApplicationProtocol(SslStream ssl)
+    {
+        var protocol = ssl.NegotiatedApplicationProtocol.Protocol;
+        return protocol.IsEmpty ? null : System.Text.Encoding.UTF8.GetString(protocol.Span);
+    }
+#endif
 
     public DateTimeOffset LastReceivedTime => this.m_connection.LastReceivedTime;
 
@@ -93,6 +107,7 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
     /// </summary>
     public static async Task<SslStream> AuthenticateAsClientAsync(Socket socket, ClientSslOption sslOption, CancellationToken cancellationToken = default)
     {
+        using var tlsScope = SocketsTelemetry.Default.StartTlsHandshake(TouchSocketDiagnostics.Roles.Client, SocketsTelemetry.TlsEngineSslStream, sslOption.TargetHost);
         var sslStream = sslOption.CertificateValidationCallback != null
             ? new SslStream(new NetworkStream(socket), false, sslOption.CertificateValidationCallback)
             : new SslStream(new NetworkStream(socket), false);
@@ -103,10 +118,15 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
             await sslStream.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
             {
                 TargetHost = sslOption.TargetHost,
+#if NET8_0_OR_GREATER
+                AllowTlsResume = sslOption.AllowTlsResume,
+#endif
+                ApplicationProtocols = sslOption.GetNativeApplicationProtocols(),
                 ClientCertificates = sslOption.ClientCertificates,
                 EnabledSslProtocols = sslOption.SslProtocols,
                 CertificateRevocationCheckMode = sslOption.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck
             }, cancellationToken).ConfigureDefaultAwait();
+            tlsScope.Complete(sslStream.SslProtocol, false, GetNegotiatedApplicationProtocol(sslStream));
 #else
             using (cancellationToken.Register(() => socket.SafeDispose()))
             {
@@ -116,11 +136,13 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
                     sslOption.SslProtocols,
                     sslOption.CheckCertificateRevocation).ConfigureDefaultAwait();
             }
+            tlsScope.Complete(sslStream.SslProtocol, false, null);
 #endif
             return sslStream;
         }
-        catch
+        catch (Exception ex)
         {
+            tlsScope.Fail(ex);
             sslStream.SafeDispose();
             throw;
         }
@@ -131,6 +153,7 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
     /// </summary>
     public static async Task<SslStream> AuthenticateAsServerAsync(Socket socket, ServiceSslOption sslOption, CancellationToken cancellationToken = default)
     {
+        using var tlsScope = SocketsTelemetry.Default.StartTlsHandshake(TouchSocketDiagnostics.Roles.Server, SocketsTelemetry.TlsEngineSslStream);
         var sslStream = sslOption.CertificateValidationCallback != null
             ? new SslStream(new NetworkStream(socket), false, sslOption.CertificateValidationCallback)
             : new SslStream(new NetworkStream(socket), false);
@@ -145,6 +168,10 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
                 await sslStream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
                 {
                     ServerCertificateSelectionCallback = (sender, hostName) => serverCertificateSelectionCallback(sender, hostName) ?? serverCertificate,
+#if NET8_0_OR_GREATER
+                    AllowTlsResume = sslOption.AllowTlsResume,
+#endif
+                    ApplicationProtocols = sslOption.GetNativeApplicationProtocols(),
                     RemoteCertificateValidationCallback = sslOption.CertificateValidationCallback,
                     ClientCertificateRequired = sslOption.ClientCertificateRequired,
                     EnabledSslProtocols = sslOption.SslProtocols,
@@ -156,12 +183,17 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
                 await sslStream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
                 {
                     ServerCertificate = sslOption.Certificate,
+#if NET8_0_OR_GREATER
+                    AllowTlsResume = sslOption.AllowTlsResume,
+#endif
+                    ApplicationProtocols = sslOption.GetNativeApplicationProtocols(),
                     RemoteCertificateValidationCallback = sslOption.CertificateValidationCallback,
                     ClientCertificateRequired = sslOption.ClientCertificateRequired,
                     EnabledSslProtocols = sslOption.SslProtocols,
                     CertificateRevocationCheckMode = sslOption.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck
                 }, cancellationToken).ConfigureDefaultAwait();
             }
+            tlsScope.Complete(sslStream.SslProtocol, false, GetNegotiatedApplicationProtocol(sslStream));
 #else
             using (cancellationToken.Register(() => socket.SafeDispose()))
             {
@@ -171,11 +203,13 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
                     sslOption.SslProtocols,
                     sslOption.CheckCertificateRevocation).ConfigureDefaultAwait();
             }
+            tlsScope.Complete(sslStream.SslProtocol, false, null);
 #endif
             return sslStream;
         }
-        catch
+        catch (Exception ex)
         {
+            tlsScope.Fail(ex);
             sslStream.SafeDispose();
             throw;
         }
@@ -184,10 +218,50 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
     /// <summary>
     /// 延迟客户端 TLS 升级（用于代理隧道 CONNECT 等已建立明文连接后升级的场景）。
     /// </summary>
-    public async Task AuthenticateAsync(ClientSslOption sslOption)
+    public async Task AuthenticateAsync(ClientSslOption sslOption, Func<ClientSslOption, ITlsEngine> createEngine = null)
     {
         if (this.m_useSsl)
         {
+            return;
+        }
+
+        if (createEngine?.Invoke(sslOption) is { } engine)
+        {
+            // CONNECT 后的原管道可能已经预读密文。只有原读写者已退出时才能交接。
+            if (!this.m_readLocker.Wait(0))
+            {
+                engine.Dispose();
+                throw new InvalidOperationException("Release the active TCP reader before upgrading to TLS.");
+            }
+            var plain = this.m_connection;
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(plain.ConnectionClosed);
+                deadline.CancelAfter(TimeSpan.FromSeconds(10));
+                await this.m_writeLocker.WaitAsync(deadline.Token).ConfigureDefaultAwait();
+                try
+                {
+                    var upgrade = plain.UpgradeAsync(engine, deadline.Token);
+                    engine = null; // 升级开始后由连接负责释放，包括握手失败的情况。
+                    this.m_connection = await upgrade.ConfigureDefaultAwait();
+                    this.NegotiatedApplicationProtocol = this.m_connection.NegotiatedApplicationProtocol;
+                    this.m_useSsl = true;
+                }
+                finally
+                {
+                    this.m_writeLocker.Release();
+                }
+            }
+            catch (Exception error)
+            {
+                plain.Abort(error);
+                throw;
+            }
+            finally
+            {
+                engine?.Dispose();
+                this.m_readLocker.Release();
+            }
             return;
         }
 
@@ -198,11 +272,26 @@ internal sealed class InternalTcpTransport : SafetyDisposableObject, ITransport,
 
         try
         {
+#if NET6_0_OR_GREATER
+            await sslStream.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+            {
+                TargetHost = sslOption.TargetHost,
+#if NET8_0_OR_GREATER
+                AllowTlsResume = sslOption.AllowTlsResume,
+#endif
+                ApplicationProtocols = sslOption.GetNativeApplicationProtocols(),
+                ClientCertificates = sslOption.ClientCertificates,
+                EnabledSslProtocols = sslOption.SslProtocols,
+                CertificateRevocationCheckMode = sslOption.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck
+            }).ConfigureDefaultAwait();
+            this.NegotiatedApplicationProtocol = GetNegotiatedApplicationProtocol(sslStream);
+#else
             await sslStream.AuthenticateAsClientAsync(
                 sslOption.TargetHost,
                 sslOption.ClientCertificates,
                 sslOption.SslProtocols,
                 sslOption.CheckCertificateRevocation).ConfigureDefaultAwait();
+#endif
 
             this.m_upgradedSslStream = sslStream;
             this.m_sslReader = PipeReader.Create(sslStream);

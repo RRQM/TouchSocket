@@ -19,6 +19,8 @@ namespace TouchSocket.Sockets;
 /// <summary>使用指定的远程地址建立 TCP 字节连接，可通过属性配置 TLS。</summary>
 public sealed class TcpTransportConnector : ITransportConnector
 {
+    private readonly ClientSslOption m_defaultTls = new();
+
     /// <summary>创建连接器并指定远程地址。</summary>
     /// <param name="remoteIPHost">远程地址。</param>
     public TcpTransportConnector(IPHost remoteIPHost)
@@ -38,15 +40,23 @@ public sealed class TcpTransportConnector : ITransportConnector
     /// <summary>客户端 TLS 选项。</summary>
     public ClientSslOption ClientSslOption { get; set; }
 
-    /// <summary>TLS 应用协议协商列表，例如 h2；需要 .NET 6 或更高版本的 TLS 实现。</summary>
+    /// <summary>每次连接按 SSL 配置和目标主机创建 TLS 引擎。指定后启用 TLS，连接负责释放引擎。</summary>
+    public Func<ClientSslOption, string, ITlsEngine> TlsEngineFactory { get; set; }
+
+    /// <summary>TLS 应用协议列表。非 null 时覆盖 ClientSslOption 中的列表，仅对本连接器生效。</summary>
     public IList<string> ApplicationProtocols { get; set; }
+
+    internal IList<string> OverrideApplicationProtocols { get; set; }
 
     /// <inheritdoc/>
     public async Task<TransportConnection> ConnectAsync(CancellationToken cancellationToken = default)
     {
         var host = this.RemoteIPHost;
         var option = this.ClientSslOption;
+        var protocols = this.OverrideApplicationProtocols ?? this.ApplicationProtocols;
+        var createEngine = this.TlsEngineFactory;
         cancellationToken.ThrowIfCancellationRequested();
+        using var connectScope = SocketsTelemetry.Default.StartConnect(TouchSocketDiagnostics.Transports.Tcp, host.DnsSafeHost, host.Port);
         var socket = host.HostNameType == UriHostNameType.Dns
             ? new Socket(SocketType.Stream, ProtocolType.Tcp)
             : new Socket(host.EndPoint.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
@@ -66,32 +76,56 @@ public sealed class TcpTransportConnector : ITransportConnector
                 await Task.Factory.FromAsync(socket.BeginConnect, socket.EndConnect, host.DnsSafeHost, host.Port, null).ConfigureDefaultAwait();
 #endif
                 this.SocketConnected?.Invoke();
-                if (option != null || host.IsSsl)
+                if (option != null || host.IsSsl || createEngine != null)
                 {
-                    option ??= new ClientSslOption();
+                    option = (option ?? this.m_defaultTls).ForConnection(host.Port, protocols);
+                    if (createEngine != null)
+                    {
+                        var engine = createEngine(option, option.TargetHost ?? host.DnsSafeHost);
+                        var tlsConnection = await TcpTransportConnection.CreateTlsAsync(socket, engine, null, cancellationToken, null, TouchSocketDiagnostics.Roles.Client).ConfigureDefaultAwait();
+                        connectScope.Complete(tlsConnection);
+                        return tlsConnection;
+                    }
                     ssl = new SslStream(new NetworkStream(socket), false, option.CertificateValidationCallback);
                     var targetHost = option.TargetHost ?? host.DnsSafeHost;
-#if NET6_0_OR_GREATER
-                    await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+                    using var tlsScope = SocketsTelemetry.Default.StartTlsHandshake(TouchSocketDiagnostics.Roles.Client, SocketsTelemetry.TlsEngineSslStream, targetHost);
+                    try
                     {
-                        TargetHost = targetHost,
-                        ClientCertificates = option.ClientCertificates,
-                        EnabledSslProtocols = option.SslProtocols,
-                        CertificateRevocationCheckMode = option.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck,
-                        ApplicationProtocols = this.ApplicationProtocols?.Select(protocol => new SslApplicationProtocol(protocol)).ToList()
-                    }, cancellationToken).ConfigureDefaultAwait();
-#else
-                    await ssl.AuthenticateAsClientAsync(targetHost, option.ClientCertificates, option.SslProtocols,
-                        option.CheckCertificateRevocation).ConfigureDefaultAwait();
+#if NET6_0_OR_GREATER
+                        await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+                        {
+                            TargetHost = targetHost,
+                            ClientCertificates = option.ClientCertificates,
+                            EnabledSslProtocols = option.SslProtocols,
+                            CertificateRevocationCheckMode = option.CheckCertificateRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck,
+#if NET8_0_OR_GREATER
+                            AllowTlsResume = option.AllowTlsResume,
 #endif
+                            ApplicationProtocols = option.GetNativeApplicationProtocols()
+                        }, cancellationToken).ConfigureDefaultAwait();
+                        tlsScope.Complete(ssl.SslProtocol, false, InternalTcpTransport.GetNegotiatedApplicationProtocol(ssl));
+#else
+                        await ssl.AuthenticateAsClientAsync(targetHost, option.ClientCertificates, option.SslProtocols,
+                            option.CheckCertificateRevocation).ConfigureDefaultAwait();
+                        tlsScope.Complete(ssl.SslProtocol, false, null);
+#endif
+                    }
+                    catch (Exception ex)
+                    {
+                        tlsScope.Fail(ex);
+                        throw;
+                    }
                 }
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            return new TcpTransportConnection(socket, ssl);
+            var connection = new TcpTransportConnection(socket, ssl, null, TouchSocketDiagnostics.Roles.Client);
+            connectScope.Complete(connection);
+            return connection;
         }
-        catch
+        catch (Exception ex)
         {
+            connectScope.Fail(ex);
             ssl.SafeDispose();
             socket.SafeDispose();
             cancellationToken.ThrowIfCancellationRequested();

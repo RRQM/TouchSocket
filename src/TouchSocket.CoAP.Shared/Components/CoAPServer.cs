@@ -47,7 +47,21 @@ public class CoAPServer : UdpSessionBase, ICoAPSession
 #endif
     protected override async ValueTask OnUdpReceived(UdpReceivedDataEventArgs e)
     {
-        if (e.RequestInfo is CoAPMessage message)
+        if (e.RequestInfo is CoAPRequest request)
+        {
+            using var scope = CoapTelemetry.Default.StartRequest(request, TouchSocketDiagnostics.Roles.Server);
+            try
+            {
+                await this.OnCoAPReceived(new CoAPMessageReceivedEventArgs(e.EndPoint, request)).ConfigureDefaultAwait();
+                scope.Complete();
+            }
+            catch (Exception ex)
+            {
+                scope.Fail(ex);
+                throw;
+            }
+        }
+        else if (e.RequestInfo is CoAPMessage message)
         {
             await this.OnCoAPReceived(new CoAPMessageReceivedEventArgs(e.EndPoint, message)).ConfigureDefaultAwait();
         }

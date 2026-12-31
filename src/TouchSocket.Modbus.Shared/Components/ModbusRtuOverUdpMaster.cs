@@ -52,6 +52,7 @@ public class ModbusRtuOverUdpMaster : UdpSessionBase, IModbusRtuOverUdpMaster
 #endif
     public async ValueTask<IModbusResponse> SendModbusRequestAsync(IModbusRequest request, CancellationToken cancellationToken)
     {
+        using var modbusScope = ModbusTelemetry.Default.StartRequest(request.FunctionCode, "modbus-rtu-over-udp");
         await this.m_semaphoreSlimForRequest.WaitAsync(cancellationToken).ConfigureDefaultAwait();
 
         try
@@ -65,7 +66,13 @@ public class ModbusRtuOverUdpMaster : UdpSessionBase, IModbusRtuOverUdpMaster
             var response = await this.m_waitDataAsync.Task.WithCancellation(cancellationToken).ConfigureDefaultAwait();
             response.Request = request;
             TouchSocketModbusThrowHelper.ThrowIfNotSuccess(response.ErrorCode);
+            modbusScope.Complete();
             return response;
+        }
+        catch (Exception ex)
+        {
+            modbusScope.Fail(ex);
+            throw;
         }
         finally
         {

@@ -58,6 +58,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Cors\Services\CorsService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Cors\Services\ICorsService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DelegateCollection.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\HttpTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)EventArgs\HttpContextEventArgs.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Exceptions\ProxyAuthenticationException.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Exceptions\ProxyConnectionException.cs" />

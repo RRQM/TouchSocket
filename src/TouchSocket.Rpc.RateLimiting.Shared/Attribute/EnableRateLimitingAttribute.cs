@@ -48,11 +48,13 @@ public class EnableRateLimitingAttribute : RpcActionFilterAttribute
         var rateLimitLease = await rateLimiter.AcquireAsync().ConfigureDefaultAwait();
         if (rateLimitLease.IsAcquired)
         {
+            RateLimitingTelemetry.Default.RecordLease(this.PolicyName, true);
             this.m_rateLimitLease = rateLimitLease;
             return new InvokeResult() { Status = InvokeStatus.Ready };
         }
         else
         {
+            RateLimitingTelemetry.Default.RecordLease(this.PolicyName, false);
             return new InvokeResult() { Status = InvokeStatus.Exception, Message = TouchSocket.Core.Strings.RateLimitAccessRestricted };
         }
     }

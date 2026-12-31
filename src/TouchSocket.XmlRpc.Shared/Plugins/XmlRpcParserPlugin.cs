@@ -73,7 +73,9 @@ public class XmlRpcParserPlugin : PluginBase, IHttpPlugin
 
                     object[] ps = null;
                     var invokeResult = new InvokeResult();
-                    if (this.ActionMap.TryGetRpcMethod(actionKey, out var rpcMethod))
+                    var found = this.ActionMap.TryGetRpcMethod(actionKey, out var rpcMethod);
+                    using var scope = XmlRpcTelemetry.Default.StartCall(TouchSocketDiagnostics.Roles.Server, rpcMethod?.Name ?? actionKey, found);
+                    if (found)
                     {
                         try
                         {
@@ -127,6 +129,7 @@ public class XmlRpcParserPlugin : PluginBase, IHttpPlugin
 
                     callContext.SetParameters(ps);
                     invokeResult = await this.m_rpcServerProvider.ExecuteAsync(callContext, invokeResult).ConfigureDefaultAwait();
+                    scope.Complete(invokeResult.Status, invokeResult.Exception);
 
                     var httpResponse = e.Context.Response;
 

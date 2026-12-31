@@ -8,6 +8,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Common\SocketIoUtility.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\SocketIoClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Config\SocketIoConfigExtension.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\SocketIoTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)EngineIo\EngineIoMessage.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)EngineIo\EngineIoMessageType.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)EngineIo\EngineIoTransportType.cs" />

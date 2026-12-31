@@ -22,6 +22,7 @@ internal sealed partial class HttpSession
 {
     private InternalWebSocket m_webSocket;
     private Task m_webSocketReceiveTask;
+    private int m_wsTelemetryTracked;
 
     /// <inheritdoc/>
     public IWebSocket WebSocket => this.m_webSocket;
@@ -46,6 +47,10 @@ internal sealed partial class HttpSession
     private async Task PrivateWebSocketClosed(ClosedEventArgs e)
     {
         this.m_webSocket.Online = false;
+        if (Interlocked.Exchange(ref this.m_wsTelemetryTracked, 0) == 1)
+        {
+            HttpTelemetry.Default.RecordWebSocketClosed(TouchSocketDiagnostics.Roles.Server);
+        }
         await (this.WebSocketClosed?.Invoke(this.m_webSocket, e) ?? this.OnWebSocketClosed(this.m_webSocket, e)).ConfigureDefaultAwait();
     }
 
@@ -156,6 +161,7 @@ internal sealed partial class HttpSession
 
                     this.m_webSocket = webSocket;
                     webSocket.Online = true;
+                    this.m_wsTelemetryTracked = HttpTelemetry.Default.RecordWebSocketOpened(TouchSocketDiagnostics.Roles.Server);
 
                     await response.AnswerAsync().ConfigureDefaultAwait();
 

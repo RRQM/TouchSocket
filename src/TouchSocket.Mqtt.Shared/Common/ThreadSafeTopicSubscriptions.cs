@@ -31,7 +31,7 @@ class ThreadSafeTopicSubscriptions
     /// </summary>
     /// <param name="topic">主题名称（非空）</param>
     /// <param name="subscriber">订阅者实例（非空）</param>
-    public void AddSubscriber(string topic, Subscription subscriber)
+    public bool AddSubscriber(string topic, Subscription subscriber)
     {
         ValidateTopic(topic);
 
@@ -45,9 +45,10 @@ class ThreadSafeTopicSubscriptions
                 this.m_topicToSubscribers[topic] = subscribers;
             }
 
-            subscribers.Remove(subscriber);
+            var existed = subscribers.Remove(subscriber);
             // 添加新的订阅者（若已存在会被自动去重，但此处因已提前移除，必然添加成功）
             subscribers.Add(subscriber);
+            return !existed;
         }
         finally
         {
@@ -58,12 +59,18 @@ class ThreadSafeTopicSubscriptions
     /// <summary>
     /// 清空所有主题和订阅者
     /// </summary>
-    public void Clear()
+    public int Clear()
     {
         this.m_lock.EnterWriteLock();
         try
         {
+            var removed = 0;
+            foreach (var subscribers in this.m_topicToSubscribers.Values)
+            {
+                removed += subscribers.Count;
+            }
             this.m_topicToSubscribers.Clear();
+            return removed;
         }
         finally
         {
@@ -74,14 +81,20 @@ class ThreadSafeTopicSubscriptions
     /// <summary>
     /// 移除指定主题的所有订阅者（保留空主题）
     /// </summary>
-    public bool ClearTopic(string topic)
+    public bool ClearTopic(string topic, out int removedCount)
     {
         ValidateTopic(topic);
 
         this.m_lock.EnterWriteLock();
         try
         {
-            return this.m_topicToSubscribers.Remove(topic);
+            if (this.m_topicToSubscribers.TryGetValue(topic, out var subscribers))
+            {
+                removedCount = subscribers.Count;
+                return this.m_topicToSubscribers.Remove(topic);
+            }
+            removedCount = 0;
+            return false;
         }
         finally
         {

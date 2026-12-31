@@ -375,6 +375,10 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
 
                     if (result.BytesTransferred > 0)
                     {
+                        SocketsTelemetry.Default.RecordBytesReceived(
+                            TouchSocketDiagnostics.Transports.Udp,
+                            this.IsClient ? TouchSocketDiagnostics.Roles.Client : TouchSocketDiagnostics.Roles.Server,
+                            result.BytesTransferred);
                         await this.HandleReceivingData(memory.Slice(0, result.BytesTransferred), result.RemoteEndPoint).ConfigureDefaultAwait();
                     }
                     else if (result.SocketError != SocketError.Success)
@@ -639,6 +643,10 @@ public abstract class UdpSessionBase : ServiceBase, IUdpSessionBase
         this.ThrowIfCannotSend();
         await this.OnUdpSending(endPoint, memory).ConfigureDefaultAwait();
         await this.Monitor.Socket.SendToAsync(memory, SocketFlags.None, endPoint, cancellationToken);
+        SocketsTelemetry.Default.RecordBytesSent(
+            TouchSocketDiagnostics.Transports.Udp,
+            this.IsClient ? TouchSocketDiagnostics.Roles.Client : TouchSocketDiagnostics.Roles.Server,
+            memory.Length);
         this.m_lastSendTime = DateTimeOffset.UtcNow;
     }
 #else

@@ -21,6 +21,38 @@ namespace TouchSocket.Sockets;
 /// </summary>
 public abstract class SslOption
 {
+    /// <summary>允许复用已认证的 TLS 会话，默认为 true。自研引擎按配置实例隔离票据，0-RTT 需单独启用。</summary>
+    /// <remarks>设为 false 后重新开启时从完整握手开始。系统 SSL 路径在 .NET 8 及以上传递此设置。</remarks>
+    public bool AllowTlsResume
+    {
+        get => this.SessionScope != null;
+        set
+        {
+            if (!value) this.SessionScope = null;
+            else this.SessionScope ??= new object();
+        }
+    }
+
+    // 仅表示本配置的会话范围。每次连接复制配置时保留标识，不在配置内保存密钥或引擎。
+    internal object SessionScope { get; private set; } = new object();
+
+    /// <summary>TLS 应用协议列表，按本端优先级排列，例如 h2、http/1.1。为空时不启用 ALPN。</summary>
+    /// <remarks>自研 TLS 1.3 支持 net462。系统 SSL 路径需要 .NET 6 或更高版本。</remarks>
+    public IList<string> ApplicationProtocols { get; set; }
+
+#if NET6_0_OR_GREATER
+    internal List<SslApplicationProtocol> GetNativeApplicationProtocols()
+    {
+        return this.ApplicationProtocols?.Count > 0
+            ? this.ApplicationProtocols.Select(protocol => new SslApplicationProtocol(protocol)).ToList()
+            : null;
+    }
+#endif
+
+    internal bool HasCustomValidation => this.CertificateValidationCallback != null &&
+        !(this.CertificateValidationCallback.Target is SslOption owner &&
+          this.CertificateValidationCallback == owner.OnCertificateValidationCallback);
+
     /// <summary>
     /// 构造函数，初始化Ssl配置
     /// </summary>

@@ -47,28 +47,39 @@ public class CoAPClient : UdpSessionBase, ICoAPSession
     /// <returns>收到的 CoAP 响应。</returns>
     public async Task<CoAPResponse> SendCoAPRequestAsync(EndPoint remoteEndPoint, CoAPRequest request, CancellationToken cancellationToken = default)
     {
-        if (request.Type != CoAPMessageType.CON)
-        {
-            await this.ProtectedSendAsync(remoteEndPoint, request, cancellationToken).ConfigureDefaultAwait();
-            return null;
-        }
-
-        var waitData = this.m_waitHandlePool.GetWaitDataAsync(out var sign);
+        using var scope = CoapTelemetry.Default.StartRequest(request, TouchSocketDiagnostics.Roles.Client);
         try
         {
-            request.MessageId = (ushort)sign;
-            await this.ProtectedSendAsync(remoteEndPoint, request, cancellationToken).ConfigureDefaultAwait();
+            if (request.Type != CoAPMessageType.CON)
+            {
+                await this.ProtectedSendAsync(remoteEndPoint, request, cancellationToken).ConfigureDefaultAwait();
+                scope.Complete();
+                return null;
+            }
 
-            var status = await waitData.WaitAsync(cancellationToken).ConfigureDefaultAwait();
-            status.ThrowIfNotRunning();
+            var waitData = this.m_waitHandlePool.GetWaitDataAsync(out var sign);
+            try
+            {
+                request.MessageId = (ushort)sign;
+                await this.ProtectedSendAsync(remoteEndPoint, request, cancellationToken).ConfigureDefaultAwait();
 
-            var response = waitData.CompletedData;
-            CoAPThrowHelper.ThrowIfErrorResponse(response.ResponseCode);
-            return response;
+                var status = await waitData.WaitAsync(cancellationToken).ConfigureDefaultAwait();
+                status.ThrowIfNotRunning();
+
+                var response = waitData.CompletedData;
+                CoAPThrowHelper.ThrowIfErrorResponse(response.ResponseCode);
+                scope.Complete(response.ResponseCode);
+                return response;
+            }
+            finally
+            {
+                waitData.Dispose();
+            }
         }
-        finally
+        catch (Exception ex)
         {
-            waitData.Dispose();
+            scope.Fail(ex);
+            throw;
         }
     }
 

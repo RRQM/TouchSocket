@@ -363,65 +363,76 @@ public abstract class McpClientBase : IMcpClient
 
     private async Task<T> InvokeAsync<T>(string method, object paramObj, CancellationToken cancellationToken)
     {
-        var waitResult = new McpWaitResult();
-        using var waitData = this.m_waitHandlePool.GetWaitDataAsync(waitResult);
-
-        var sign = waitResult.Sign;
-        using var signDoc = JsonDocument.Parse(sign.ToString());
-        var idElement = signDoc.RootElement.Clone();
-
-        JsonElement? paramsElement = null;
-        if (paramObj != null)
+        using var mcpScope = McpTelemetry.Default.StartClientRequest(method, paramObj);
+        try
         {
-            var json = JsonSerializer.Serialize(paramObj, this.ClientOptions.JsonSerializerOptions.GetTypeInfo(paramObj.GetType()));
-            using var doc = JsonDocument.Parse(json);
-            paramsElement = doc.RootElement.Clone();
+            var waitResult = new McpWaitResult();
+            using var waitData = this.m_waitHandlePool.GetWaitDataAsync(waitResult);
+
+            var sign = waitResult.Sign;
+            using var signDoc = JsonDocument.Parse(sign.ToString());
+            var idElement = signDoc.RootElement.Clone();
+
+            JsonElement? paramsElement = null;
+            if (paramObj != null)
+            {
+                var json = JsonSerializer.Serialize(paramObj, this.ClientOptions.JsonSerializerOptions.GetTypeInfo(paramObj.GetType()));
+                using var doc = JsonDocument.Parse(json);
+                paramsElement = doc.RootElement.Clone();
+            }
+
+            var request = new McpRequest
+            {
+                Id = idElement,
+                Method = method,
+                Params = paramsElement,
+                SerializerOptions = this.ClientOptions.JsonSerializerOptions
+            };
+
+            await this.SendMessageAsync(request, cancellationToken).ConfigureAwait(false);
+
+            this.ThrowIfNotConnected();
+
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(this.ClientOptions.Timeout);
+
+            var status = await waitData.WaitAsync(cts.Token).ConfigureAwait(false);
+
+            if (status == WaitDataStatus.Canceled)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
+
+            if (status != WaitDataStatus.Success)
+            {
+                throw new TimeoutException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedRequestTimedOut, method));
+            }
+
+            var completedResult = waitData.CompletedData;
+            if (completedResult?.Response == null)
+            {
+                throw new InvalidOperationException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedRequestReceivedNullResponse, method));
+            }
+
+            var response = completedResult.Response;
+            if (!response.IsSuccess)
+            {
+                throw new InvalidOperationException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedError, response.Error.Code, response.Error.Message));
+            }
+
+            mcpScope.Complete();
+
+            if (!response.Result.HasValue || response.Result.Value.ValueKind == JsonValueKind.Null)
+            {
+                return default;
+            }
+
+            return (T)JsonSerializer.Deserialize(response.Result.Value.GetRawText(), this.ClientOptions.JsonSerializerOptions.GetTypeInfo(typeof(T)));
         }
-
-        var request = new McpRequest
+        catch (Exception ex)
         {
-            Id = idElement,
-            Method = method,
-            Params = paramsElement,
-            SerializerOptions = this.ClientOptions.JsonSerializerOptions
-        };
-
-        await this.SendMessageAsync(request, cancellationToken).ConfigureAwait(false);
-
-        this.ThrowIfNotConnected();
-
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        cts.CancelAfter(this.ClientOptions.Timeout);
-
-        var status = await waitData.WaitAsync(cts.Token).ConfigureAwait(false);
-
-        if (status == WaitDataStatus.Canceled)
-        {
-            throw new OperationCanceledException(cancellationToken);
+            mcpScope.Fail(ex);
+            throw;
         }
-
-        if (status != WaitDataStatus.Success)
-        {
-            throw new TimeoutException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedRequestTimedOut, method));
-        }
-
-        var completedResult = waitData.CompletedData;
-        if (completedResult?.Response == null)
-        {
-            throw new InvalidOperationException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedRequestReceivedNullResponse, method));
-        }
-
-        var response = completedResult.Response;
-        if (!response.IsSuccess)
-        {
-            throw new InvalidOperationException(string.Format(TouchSocket.Core.Strings.McpConnectionRunFailedError, response.Error.Code, response.Error.Message));
-        }
-
-        if (!response.Result.HasValue || response.Result.Value.ValueKind == JsonValueKind.Null)
-        {
-            return default;
-        }
-
-        return (T)JsonSerializer.Deserialize(response.Result.Value.GetRawText(), this.ClientOptions.JsonSerializerOptions.GetTypeInfo(typeof(T)));
     }
 }

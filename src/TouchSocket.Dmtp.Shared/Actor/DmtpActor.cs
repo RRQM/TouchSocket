@@ -138,6 +138,8 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
     private string m_id;
     // 0=可用，1=关闭中。
     private int m_closeState;
+    private int m_sessionTelemetryTracked;
+    private string m_sessionTelemetryRole;
 
     #endregion 字段
 
@@ -210,6 +212,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                             this.HandshakeResponseMetadata = response.Metadata;
                             this.m_online = true;
                             this.m_connecting = false;
+                            this.TrackSessionOpened(TouchSocketDiagnostics.Roles.Client);
                         }
                         this.m_handshakeFinished.Set();
                         _ = EasyTask.SafeRun(this.PrivateOnConnected, new DmtpVerifyEventArgs
@@ -293,6 +296,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
             notify = this.m_online || this.m_connecting;
             this.m_online = false;
             this.m_connecting = false;
+            this.TrackSessionClosed();
             Interlocked.Exchange(ref this.m_closeState, 1);
             actors = this.m_actors.Values.ToArray();
             this.m_actors.Clear();
@@ -566,6 +570,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
                             waitVerify.Message = args.Message ?? TouchSocket.Core.Strings.OperationSuccessful;
                             await this.SendJsonObjectAsync(P2_Handshake_Response, waitVerify).ConfigureDefaultAwait();
                             this.m_online = true;
+                            this.TrackSessionOpened(TouchSocketDiagnostics.Roles.Server);
                             Volatile.Write(ref this.m_closeState, 0);
                             args.Message ??= TouchSocket.Core.Strings.OperationSuccessful;
                             this.m_connecting = false;
@@ -1129,6 +1134,7 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
             lock (this.m_syncRoot)
             {
                 this.m_online = false;
+                this.TrackSessionClosed();
                 foreach (var item in this.m_userChannels.Values)
                 {
                     item.SafeDispose();
@@ -1142,6 +1148,26 @@ public abstract class DmtpActor : DisposableObject, IDmtpActor
             }
         }
         base.Dispose(disposing);
+    }
+
+    private void TrackSessionOpened(string role)
+    {
+        if (Interlocked.Exchange(ref this.m_sessionTelemetryTracked, 1) == 0)
+        {
+            this.m_sessionTelemetryRole = role;
+            if (DmtpTelemetry.Default.RecordSessionOpened(role) == 0)
+            {
+                Volatile.Write(ref this.m_sessionTelemetryTracked, 0);
+            }
+        }
+    }
+
+    private void TrackSessionClosed()
+    {
+        if (Interlocked.Exchange(ref this.m_sessionTelemetryTracked, 0) == 1)
+        {
+            DmtpTelemetry.Default.RecordSessionClosed(this.m_sessionTelemetryRole ?? TouchSocketDiagnostics.Roles.Client);
+        }
     }
 
     #endregion 断开

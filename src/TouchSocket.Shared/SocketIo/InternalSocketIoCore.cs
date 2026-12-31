@@ -56,6 +56,7 @@ internal sealed class SocketIoCore : ISocketIoCore
 
     public EngineIoTransportType TransportType { get; set; }
     public Func<List<DataItem>, CancellationToken, ValueTask> SendAsyncAction { get; set; }
+    internal string TelemetryRole { get; set; } = TouchSocketDiagnostics.Roles.Client;
 
     public void ResetConnection()
     {
@@ -139,27 +140,58 @@ internal sealed class SocketIoCore : ISocketIoCore
 
     public async Task AckAsync(int packetId, object[] data, CancellationToken cancellationToken)
     {
-        var dataItems = this.SerializeAck(packetId, this.Namespace, data);
-        await this.SendAsync(dataItems, cancellationToken);
+        using var scope = SocketIoTelemetry.Default.StartEvent(this.TelemetryRole, "ack", null, false);
+        try
+        {
+            var dataItems = this.SerializeAck(packetId, this.Namespace, data);
+            await this.SendAsync(dataItems, cancellationToken);
+            scope.Complete();
+        }
+        catch (Exception ex)
+        {
+            scope.Fail(ex);
+            throw;
+        }
     }
 
     public async Task EmitAsync(string eventName, object[] data, CancellationToken cancellationToken)
     {
-        var dataItems = this.SerializeEvent(eventName, null, this.Namespace, data);
-        await this.SendAsync(dataItems, cancellationToken);
+        using var scope = SocketIoTelemetry.Default.StartEvent(this.TelemetryRole, "event", eventName, false);
+        try
+        {
+            var dataItems = this.SerializeEvent(eventName, null, this.Namespace, data);
+            await this.SendAsync(dataItems, cancellationToken);
+            scope.Complete();
+        }
+        catch (Exception ex)
+        {
+            scope.Fail(ex);
+            throw;
+        }
     }
 
     public async Task<ISocketIoResponse> EmitWithAckAsync(string eventName, object[] data, CancellationToken cancellationToken)
     {
-        using var waitData = this.m_waitHandlePoolForEmit.GetWaitDataAsync(out var sign);
-        var dataItems = this.SerializeEvent(eventName, sign, this.Namespace, data);
-        await this.SendAsync(dataItems, cancellationToken);
+        using var scope = SocketIoTelemetry.Default.StartEvent(this.TelemetryRole, "event_ack", eventName, true);
+        try
+        {
+            using var waitData = this.m_waitHandlePoolForEmit.GetWaitDataAsync(out var sign);
+            var dataItems = this.SerializeEvent(eventName, sign, this.Namespace, data);
+            await this.SendAsync(dataItems, cancellationToken);
 
-        WaitDataStatus status;
-        status = await waitData.WaitAsync(cancellationToken);
+            WaitDataStatus status;
+            status = await waitData.WaitAsync(cancellationToken);
 
-        status.ThrowIfNotRunning();
-        return new InternalSocketIoResponse(waitData.CompletedData, this);
+            status.ThrowIfNotRunning();
+            var response = new InternalSocketIoResponse(waitData.CompletedData, this);
+            scope.Complete();
+            return response;
+        }
+        catch (Exception ex)
+        {
+            scope.Fail(ex);
+            throw;
+        }
     }
 
     #endregion Emit

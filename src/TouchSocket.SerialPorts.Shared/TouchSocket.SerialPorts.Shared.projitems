@@ -11,6 +11,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\SerialPortClient.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\SerialPortClientBase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\WaitingSerialPortClient.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\SerialPortsTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extension\SerialPortConfigExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extension\SerialPortExtensions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extension\SerialPortPluginManagerExtension.cs" />

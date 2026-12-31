@@ -354,13 +354,21 @@ public sealed class McpActor : DisposableObject
 
         if (request != null)
         {
+            using var mcpScope = McpTelemetry.Default.StartServerRequest(request);
             try
             {
                 await this.HandleRequestAsync(request, callContext).ConfigureDefaultAwait();
+                mcpScope.Complete();
             }
             catch (Exception error) when (error is JsonException or ArgumentException or FormatException or OverflowException)
             {
+                mcpScope.Fail(error);
                 await this.SendErrorResponseAsync(request.Id, McpErrorCodes.InvalidParams, error.Message, CancellationToken.None, callContext).ConfigureDefaultAwait();
+            }
+            catch (Exception error)
+            {
+                mcpScope.Fail(error);
+                throw;
             }
         }
     }

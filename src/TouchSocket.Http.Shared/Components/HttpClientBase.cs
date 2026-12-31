@@ -129,8 +129,26 @@ public abstract partial class HttpClientBase : TcpClientBase, ITcpHttpSession
 
             config.SetRemoteIPHost(proxyIPHost);
 
-            // 连接到代理服务器
-            await base.TcpConnectAsync(cancellationToken).ConfigureDefaultAwait();
+            // 目标证书只用于 CONNECT 成功后的握手，不能提前发给代理。
+            var targetTls = config.GetValue(TouchSocketConfigExtension.ClientSslOptionProperty);
+            if (proxyIPHost.IsSsl && (targetTls != null || targetHost.IsSsl))
+                throw new NotSupportedException("TLS over a TLS proxy is not supported by this transport.");
+            if (targetTls != null)
+            {
+                config.RemoveValue(TouchSocketConfigExtension.ClientSslOptionProperty);
+                try
+                {
+                    await base.TcpConnectAsync(cancellationToken).ConfigureDefaultAwait();
+                }
+                finally
+                {
+                    config.SetValue(TouchSocketConfigExtension.ClientSslOptionProperty, targetTls);
+                }
+            }
+            else
+            {
+                await base.TcpConnectAsync(cancellationToken).ConfigureDefaultAwait();
+            }
 
             // 发送 CONNECT 请求建立隧道
             await this.EstablishProxyTunnelAsync(proxy, targetHost, cancellationToken).ConfigureDefaultAwait();
@@ -158,6 +176,7 @@ public abstract partial class HttpClientBase : TcpClientBase, ITcpHttpSession
                 TargetHost = iPHost.Host
             };
         }
+        sslOption.TargetHost ??= iPHost.Host;
         await this.AuthenticateAsync(sslOption).ConfigureDefaultAwait();
     }
 
@@ -246,57 +265,71 @@ public abstract partial class HttpClientBase : TcpClientBase, ITcpHttpSession
 #endif
     protected async ValueTask<HttpResponseResult> ProtectedRequestAsync(HttpRequest request, bool allowRedirect, CancellationToken cancellationToken)
     {
-        if (this.m_http2Active)
-        {
-            return await this.Http2ProtectedRequestAsync(request, cancellationToken).ConfigureDefaultAwait();
-        }
-
-        await this.m_connectSemaphore.WaitAsync(cancellationToken);
-
+        var protocolVersion = this.m_http2Active ? "2" : (request.ProtocolVersion ?? "1.1");
+        using var requestScope = HttpTelemetry.Default.StartClientRequest(request, protocolVersion);
         try
         {
-            var redirectCount = 0;
-            var currentRequest = request;
-            var originalHost = this.RemoteIPHost;
-
-            while (true)
+            if (this.m_http2Active)
             {
-                currentRequest.Headers.TryAdd(HttpHeaders.Host, this.RemoteIPHost.Authority);
+                var h2Result = await this.Http2ProtectedRequestAsync(request, cancellationToken).ConfigureDefaultAwait();
+                requestScope.Complete(h2Result.Response.StatusCode);
+                return h2Result;
+            }
 
-                await this.BuildAndSendAsync(currentRequest, cancellationToken).ConfigureDefaultAwait();
+            await this.m_connectSemaphore.WaitAsync(cancellationToken);
 
-                var response = await this.ReadHttpResponseAsync(cancellationToken)
-                    .ConfigureDefaultAwait();
+            try
+            {
+                var redirectCount = 0;
+                var currentRequest = request;
+                var originalHost = this.RemoteIPHost;
 
-                if (!allowRedirect || !this.IsRedirectStatusCode(response.StatusCode))
+                while (true)
                 {
-                    return new HttpResponseResult(response);
+                    currentRequest.Headers.TryAdd(HttpHeaders.Host, this.RemoteIPHost.Authority);
+
+                    await this.BuildAndSendAsync(currentRequest, cancellationToken).ConfigureDefaultAwait();
+
+                    var response = await this.ReadHttpResponseAsync(cancellationToken)
+                        .ConfigureDefaultAwait();
+
+                    if (!allowRedirect || !this.IsRedirectStatusCode(response.StatusCode))
+                    {
+                        requestScope.Complete(response.StatusCode);
+                        return new HttpResponseResult(response);
+                    }
+
+                    var location = response.Headers.Get(HttpHeaders.Location);
+                    if (location.IsEmpty)
+                    {
+                        requestScope.Complete(response.StatusCode);
+                        return new HttpResponseResult(response);
+                    }
+
+                    redirectCount++;
+                    if (redirectCount > MaximumRedirectCount)
+                    {
+                        throw new TooManyRedirectsException(TouchSocket.Core.Strings.RedirectCountExceeded(MaximumRedirectCount));
+                    }
+
+                    var redirectUri = this.BuildRedirectUri(location.First);
+
+                    await this.HandleRedirectConnectionAsync(redirectUri, originalHost, cancellationToken).ConfigureDefaultAwait();
+
+                    currentRequest = this.CreateRedirectRequest(currentRequest, response.StatusCode, redirectUri);
+
+                    response.Reset();
                 }
-
-                var location = response.Headers.Get(HttpHeaders.Location);
-                if (location.IsEmpty)
-                {
-                    return new HttpResponseResult(response);
-                }
-
-                redirectCount++;
-                if (redirectCount > MaximumRedirectCount)
-                {
-                    throw new TooManyRedirectsException(TouchSocket.Core.Strings.RedirectCountExceeded(MaximumRedirectCount));
-                }
-
-                var redirectUri = this.BuildRedirectUri(location.First);
-
-                await this.HandleRedirectConnectionAsync(redirectUri, originalHost, cancellationToken).ConfigureDefaultAwait();
-
-                currentRequest = this.CreateRedirectRequest(currentRequest, response.StatusCode, redirectUri);
-
-                response.Reset();
+            }
+            finally
+            {
+                this.m_connectSemaphore.Release();
             }
         }
-        finally
+        catch (Exception ex)
         {
-            this.m_connectSemaphore.Release();
+            requestScope.Fail(ex);
+            throw;
         }
     }
 

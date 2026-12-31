@@ -35,9 +35,12 @@ internal sealed class InternalRpcServerProvider : IRpcServerProvider
         }
         var ps = callContext.Parameters;
         var method = callContext.RpcMethod;
+        var rpcScope = RpcTelemetry.Default.StartExecution(method);
         if (method is null)
         {
-            return new InvokeResult(InvokeStatus.UnFound);
+            var notFound = new InvokeResult(InvokeStatus.UnFound);
+            rpcScope.Complete(notFound);
+            return notFound;
         }
 
         var filters = method.GetFilters(this.m_rpcStore.Filters, callContext.ServiceProvider);
@@ -85,6 +88,7 @@ internal sealed class InternalRpcServerProvider : IRpcServerProvider
                     .ConfigureDefaultAwait();
             }
 
+            rpcScope.Complete(invokeResult);
             rpcCallContextAccessor?.CallContext = default;
         }
 

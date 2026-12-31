@@ -26,6 +26,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Common\RpcMethod.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\RpcParameter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Common\RpcStore.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\RpcTelemetry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Dispatcher\ConcurrencyRpcDispatcher.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Dispatcher\ImmediateRpcDispatcher.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Dispatcher\IRpcDispatcher.cs" />

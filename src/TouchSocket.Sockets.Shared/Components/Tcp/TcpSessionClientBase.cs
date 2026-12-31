@@ -127,6 +127,15 @@ public abstract partial class TcpSessionClientBase : ServiceProviderConfigObject
     /// <inheritdoc/>
     public bool UseSsl => this.m_transport != null && this.m_transport.UseSsl;
 
+    /// <summary>当前连接通过 ALPN 协商的应用协议，未协商时返回 null。</summary>
+    public string NegotiatedApplicationProtocol => this.m_transport?.NegotiatedApplicationProtocol;
+
+    /// <summary>当前连接的自定义 TLS 引擎是否确认恢复了会话。</summary>
+    public bool IsSessionResumed => this.m_transport?.IsSessionResumed == true;
+
+    /// <summary>当前连接的 TLS 1.3 早期数据协商结果。</summary>
+    public TlsEarlyDataStatus EarlyDataStatus => this.m_transport?.EarlyDataStatus ?? TlsEarlyDataStatus.NotSent;
+
     /// <summary>
     /// 获取底层传输对象
     /// </summary>

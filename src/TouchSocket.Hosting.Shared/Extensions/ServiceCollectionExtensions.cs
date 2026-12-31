@@ -93,6 +93,16 @@ public static class ServiceCollectionExtensions
         var configObject = ActivatorUtilities.CreateInstance<TObject>(provider);
         var instanceConfig = config.Clone();
         instanceConfig.SetServiceProvider(provider);
+#if NET8_0_OR_GREATER
+        if (!instanceConfig.TryGetValue(TouchSocketCoreConfigExtension.MeterFactoryProperty, out var meterFactory) || meterFactory == null)
+        {
+            var hostMeterFactory = TouchSocketDiagnostics.ResolveMeterFactory(provider);
+            if (hostMeterFactory != null)
+            {
+                instanceConfig.SetMeterFactory(hostMeterFactory);
+            }
+        }
+#endif
         configObject.SetupAsync(instanceConfig).GetFalseAwaitResult();
         return configObject;
     }

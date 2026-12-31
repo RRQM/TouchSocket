@@ -27,6 +27,7 @@ public sealed class KcpSessionClient : IDisposable
 {
     private readonly KcpService m_service;
     private readonly KcpCore m_kcp;
+    private readonly Func<ReadOnlyMemory<byte>, Task> m_onReceived;
     private CancellationTokenSource m_cts;
 
     internal KcpSessionClient(KcpService service, uint conv, EndPoint remoteEndPoint, IServiceProvider resolver)
@@ -38,6 +39,7 @@ public sealed class KcpSessionClient : IDisposable
 
         this.m_kcp = new KcpCore(conv);
         this.m_kcp.Output = this.KcpOutput;
+        this.m_onReceived = data => this.m_service.OnKcpSessionReceived(this, data);
     }
 
     #region 属性
@@ -73,8 +75,10 @@ public sealed class KcpSessionClient : IDisposable
 
     internal void Start()
     {
-        this.m_cts = new CancellationTokenSource();
-        _ = EasyTask.SafeRun(() => this.UpdateLoopAsync(this.m_cts.Token));
+        var cts = new CancellationTokenSource();
+        var token = cts.Token;
+        this.m_cts = cts;
+        _ = EasyTask.SafeRun(() => this.UpdateLoopAsync(token));
     }
 
     /// <summary>
@@ -90,24 +94,7 @@ public sealed class KcpSessionClient : IDisposable
             return;
         }
 
-        while (true)
-        {
-            var peekSize = this.m_kcp.PeekSize();
-            if (peekSize <= 0)
-            {
-                break;
-            }
-
-            using var owner = MemoryPool<byte>.Shared.Rent(peekSize);
-            var buf = owner.Memory.Slice(0, peekSize);
-            var n = this.m_kcp.Recv(buf.Span);
-            if (n <= 0)
-            {
-                break;
-            }
-
-            await this.m_service.OnKcpSessionReceived(this, buf.Slice(0, n)).ConfigureDefaultAwait();
-        }
+        await this.m_kcp.DrainAsync(this.m_onReceived).ConfigureDefaultAwait();
     }
 
     #endregion

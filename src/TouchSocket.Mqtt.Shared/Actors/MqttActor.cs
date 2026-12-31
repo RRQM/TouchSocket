@@ -275,7 +275,9 @@ public abstract partial class MqttActor : DisposableObject, IOnlineClient
 
                 if (!this.m_messages.ContainsKey(message.MessageId))
                 {
-                    this.m_messages.Add(message.MessageId, DistributeMessage.CopyFrom(message.TopicName, message.QosLevel, message.Retain, message.Payload));
+                    var stored = DistributeMessage.CopyFrom(message.TopicName, message.QosLevel, message.Retain, message.Payload);
+                    MqttTelemetry.Default.CopyTraceContext(message, stored);
+                    this.m_messages.Add(message.MessageId, stored);
                 }
             }
         }

@@ -177,6 +177,7 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
                 }
 
                 this.m_hasGivenUp = false;
+                SocketsTelemetry.Default.RecordReconnect(TouchSocketDiagnostics.Transports.Tcp, true);
                 await this.InvokeReconnectionLogAsync(
                     client,
                     ReconnectionLogType.Success,
@@ -192,6 +193,7 @@ public class ReconnectionPlugin<TClient> : PluginBase, ILoadedConfigPlugin
             }
             catch (Exception ex)
             {
+                SocketsTelemetry.Default.RecordReconnect(TouchSocketDiagnostics.Transports.Tcp, false, ex);
                 await this.InvokeReconnectionLogAsync(
                     client,
                     ReconnectionLogType.Failed,
