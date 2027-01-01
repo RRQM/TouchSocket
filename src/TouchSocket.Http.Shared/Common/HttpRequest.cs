@@ -206,11 +206,11 @@ public class HttpRequest : HttpBase
         var urlEnd = TouchSocketHttpUtility.FindNextWhitespace(requestLineSpan, start);
         if (urlEnd == -1)
         {
-            this.URL = TouchSocketHttpUtility.UnescapeDataString(requestLineSpan.Slice(start));
+            this.ParseReceivedUrl(requestLineSpan.Slice(start));
             return;
         }
 
-        this.URL = TouchSocketHttpUtility.UnescapeDataString(requestLineSpan.Slice(start, urlEnd - start));
+        this.ParseReceivedUrl(requestLineSpan.Slice(start, urlEnd - start));
         start = TouchSocketHttpUtility.SkipSpaces(requestLineSpan, urlEnd + 1);
 
         var protocolSpan = requestLineSpan.Slice(start);
@@ -311,6 +311,22 @@ public class HttpRequest : HttpBase
 
             // 移动到下一对（跳过“&”）
             querySpan = querySpan.Slice(ampIndex + 1);
+        }
+    }
+
+    /// <summary>
+    /// 解析请求行中的URL。必须先按原始的“?”、“&amp;”、“=”拆分，再分别解码，
+    /// 否则参数值中经过编码的“%26”、“%3D”等会被误认为分隔符。
+    /// </summary>
+    private void ParseReceivedUrl(ReadOnlySpan<byte> urlSpan)
+    {
+        var url = urlSpan.ToString(Encoding.UTF8);
+        this.URL = url;
+
+        if (url.IndexOf('%') >= 0)
+        {
+            this.m_relativeURL = TouchSocketHttpUtility.UnescapeDataString(this.m_relativeURL.AsSpan());
+            this.m_url = TouchSocketHttpUtility.UnescapeDataString(urlSpan);
         }
     }
 
